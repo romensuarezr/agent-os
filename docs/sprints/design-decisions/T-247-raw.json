@@ -1,0 +1,19 @@
+{
+  "task_id": "T-247",
+  "verdict": "CONSENSO",
+  "role": "mock-judge",
+  "evaluator_tier": "mock",
+  "model": "gemini-4-hydrogen-medium",
+  "diff_audited": false,
+  "rounds_executed": 1,
+  "timeout_seconds": 5,
+  "design_summary": "El plan de Task-247 cumple rigurosamente con los criterios de aceptaci\u00f3n para el cierre del Sprint 46. La deduplicaci\u00f3n del inbox mejora la eficiencia del motor de prospecci\u00f3n, mientras que el endurecimiento del validate-control-plane.sh asegura la integridad de la sandbox docker y los nuevos artefactos. Las tareas son at\u00f3micas, trazables y coherentes con la evoluci\u00f3n del core.",
+  "objections": [],
+  "corrections": [],
+  "skills_evaluation": {
+    "status": "verified",
+    "details": "Las habilidades declaradas son pertinentes para la implementaci\u00f3n t\u00e9cnica y el plan respeta las restricciones de mutaci\u00f3n para el Revisor."
+  },
+  "inventory_scoped_bytes": 2344,
+  "plan_source": ".agents/context/plan-draft.md"
+}

@@ -1,12 +1,12 @@
 # Roadmap — agent-os
 
 ## En curso
-- **Sprint 46**: Paralelismo Operativo `C=2`, Remediación del Revisor Adversarial, Auditoría Dinámica UI y Sandbox de Workers (T-243 a T-247). 🟡 En curso. Ver `docs/sprints/sprint-46.md`.
-  - [T-243] Activación Operativa de Paralelismo Controlado (`C=2`) en Orquestación, Merge Multi-Carril y Sesión (M). 🟡 En curso.
-  - [T-244] Remediación de Hallazgos del Revisor Adversarial en `design-digest.sh`, `security-scan.sh`, `verify-goal.sh` y `deliberate-plan.sh` (M). 🟡 En curso.
-  - [T-245] Auditoría Dinámica de UIs Públicas con Playwright & `@axe-core/playwright` (`ui-dynamic-audit.sh`) (M). 🟡 En curso.
-  - [T-246] Aislamiento de Workers en Contenedor No-Root y Bloque F (Storyboard Gate & Datos Estructurados GEO) (S). 🟡 En curso.
-  - [T-247] Deduplicación de Inbox en `check-tooling-updates.sh`, Validación Integral del Control Plane y Cierre de Sprint 46 (S). 🟡 En curso.
+- **Sprint 46**: Paralelismo Operativo `C=2`, Remediación del Revisor Adversarial, Auditoría Dinámica UI y Sandbox de Workers (T-243 a T-247). ✅ Completado. Ver `docs/sprints/_archived/sprint-46.md`.
+  - [T-243] Activación Operativa de Paralelismo Controlado (`C=2`) en Orquestación, Merge Multi-Carril y Sesión (M). ✅ Hecho.
+  - [T-244] Remediación de Hallazgos del Revisor Adversarial en `design-digest.sh`, `security-scan.sh`, `verify-goal.sh` y `deliberate-plan.sh` (M). ✅ Hecho.
+  - [T-245] Auditoría Dinámica de UIs Públicas con Playwright & `@axe-core/playwright` (`ui-dynamic-audit.sh`) (M). ✅ Hecho.
+  - [T-246] Aislamiento de Workers en Contenedor No-Root y Bloque F (Storyboard Gate & Datos Estructurados GEO) (S). ✅ Hecho.
+  - [T-247] Deduplicación de Inbox en `check-tooling-updates.sh`, Validación Integral del Control Plane y Cierre de Sprint 46 (S). ✅ Hecho.
 
 ## Próximo
 - **Sprint 45**: Revisor Hydrogen, Seguridad UI Pública, Calibración de Paralelismo y Hardening del Harness (T-238 a T-242). Formalizado como release `v1.41.0` en `multi-agent`. Ver `docs/sprints/_archived/sprint-45.md`.
@@ -71,7 +71,7 @@
 - ✅ Refinamiento de workflows globales y estandarización de logs de ejecución (T-185, T-188, Sprint 33).
 
 ## Backlog
-- Bloque F del paquete de gobernanza 2026-11-11 (captura en `docs/idea-inbox/_archived/2026-11-11-paquete-gobernanza-seguridad-contexto.md`): compuerta `templates/workflows/media-storyboard-gate.md` (guión de 5-6 fotogramas antes de renders pesados) y regla `.agents/rules/global/web-structured-data.md` (Schema.org / JSON-LD para satélites web). Diferido del Sprint 36 por límite de 5 tareas.
+- ✅ Bloque F del paquete de gobernanza 2026-11-11 (captura en `docs/idea-inbox/_archived/2026-11-11-paquete-gobernanza-seguridad-contexto.md`): compuerta `templates/workflows/media-storyboard-gate.md` (guión de 5-6 fotogramas antes de renders pesados) y regla `.agents/rules/global/web-structured-data.md` (Schema.org / JSON-LD para satélites web). Implementado y completado en Sprint 46 (T-246).
 - Manifest de assets regenerable en `close-sprint.sh` (idea de 2026-06-18, especificación en `docs/idea-inbox/_archived/2026-06-18-gestion-automatica-manifest.md`). Diferido 4 sprints sin incidente; el manifest manual funciona. Se deja de arrastrar al sprint.
 - Skill + CLI `bytebox-curator` para registrar snippets y comandos en ByteBox (idea de 2026-09-26, especificación en `docs/idea-inbox/_archived/2026-09-26-bytebox-curator.md`). Producto específico, no es core; puede conectar con trabajo futuro; archivado para higiene del inbox.
 - Integración de Bane (Self-Hosted Deep Research) en el flujo de sprint planning (captura 2026-10-27, especificación en `docs/external-inbox/_archived/2026-10-27-bane-deep-research-in-sprint-planning.md`). Requiere contenedor Docker VPS y consumo de red. Backlog de Infraestructura de Flota / Satélites.
