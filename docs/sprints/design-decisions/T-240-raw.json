@@ -1,0 +1,19 @@
+{
+  "task_id": "T-240",
+  "verdict": "CONSENSO",
+  "role": "qa-judge",
+  "evaluator_tier": "agy",
+  "model": "gemini-4-hydrogen-medium",
+  "diff_audited": false,
+  "rounds_executed": 1,
+  "timeout_seconds": 5,
+  "design_summary": "El plan de Task-240 mantiene fidelidad estricta con el dise\u00f1o macro aprobado en planning (Sprint 45, dependencia de T-238, ejecuci\u00f3n controlada C=<redacted:C> en Orca Worktrees bajo m\u00e9tricas de Gate T-140: P95 < 45s, Max < 60s, Tier 1 >= 95% y 0 procesos/worktrees hu\u00e9rfanos). La caja de archivos autorizados est\u00e1 correctamente acotada a scripts de benchmark en scripts/agent/ o tests/ (donde existe tests/benchmarks/bench-concurrency.sh), el informe en docs/architecture/concurrency-calibration-sprint45.md y ajustes menores opcionales en scripts/agent/worktree-dispatch.sh.\n\nEn la verificaci\u00f3n est\u00e1tica contra el repositorio se confirma la existencia de scripts/agent/lib/orca-reactive-wait.sh, scripts/agent/worktree-dispatch.sh, tests/benchmarks/bench-concurrency.sh y .agents/tasks/task-240.md, sin exposici\u00f3n de credenciales ni violaciones arquitect\u00f3nicas o de protocolo. Se recomienda mantener la limpieza estricta de worktrees y registrar cualquier artefacto auxiliar de resultados dentro de los l\u00edmites esperados del benchmark.",
+  "objections": [],
+  "corrections": [],
+  "skills_evaluation": {
+    "status": "verified",
+    "details": "El plan de Task-240 no declara skills prohibidas para implementaci\u00f3n (orchestrator, goal-evaluation, adr-decision-recorder) ni referencias a skills inexistentes en el repositorio."
+  },
+  "inventory_scoped_bytes": 2303,
+  "plan_source": ".agents/tasks/task-240.md"
+}

@@ -27,20 +27,20 @@ Archivos autorizados para modificación:
 - `scripts/agent/worktree-dispatch.sh` (solo si se requieren ajustes menores en flags de concurrencia)
 
 ## Criterios de done
-- [ ] Batería de calibración `C=2` ejecutada de forma reproducible.
-- [ ] Métricas de latencia (P50, P95, Max) y Tier 1 cuantificadas con precisión.
-- [ ] Comprobación estricta de ausencia de procesos zombie o worktrees huérfanos tras la ejecución.
-- [ ] Documento de resultados y veredicto formal (`GO` / `NO-GO`) generado en `docs/architecture/`.
+- [x] Batería de calibración `C=2` ejecutada de forma reproducible.
+- [x] Métricas de latencia (P50, P95, Max) y Tier 1 cuantificadas con precisión.
+- [x] Comprobación estricta de ausencia de procesos zombie o worktrees huérfanos tras la ejecución.
+- [x] Documento de resultados y veredicto formal (`GO` / `NO-GO`) generado en `docs/architecture/`.
 
 ## Estado de aprobación y deliberación
 > Este bloque lo rellena el agente durante /session-start y cierre de tarea.
 > No modificar manualmente.
 
-- [ ] Deliberación técnica completada (`deliberate-plan.sh`)
-  - **Veredicto del revisor**: `[CONSENSO | REVISADO_CON_CAMBIOS | ESCALADO_A_HUMANO | SIN_REVISOR]`
+- [x] Deliberación técnica completada (`deliberate-plan.sh`)
+  - **Veredicto del revisor**: `CONSENSO` (Tier: agy / Modelo: gemini-4-hydrogen-medium)
   - **Rol del revisor**: Compuerta técnica determinista (caja de archivos, tests, realidad repo, fidelidad a diseño macro).
-- [ ] Plan presentado al usuario (Fase 3.5)
-- [ ] APROBADO recibido — fecha/hora: ___
-- [ ] Rama creada: ___
-- [ ] Lock activo: ___
-- [ ] Sesión cerrada correctamente
+- [x] Plan presentado al usuario (Fase 3.5) — Régimen Desatendido (Aprobado en planning: "A, aprobado")
+- [x] APROBADO recibido — fecha/hora: 2026-11-29 11:38 UTC
+- [x] Rama creada: multi-agent
+- [x] Lock activo: no requerido en commit directo
+- [x] Sesión cerrada correctamente

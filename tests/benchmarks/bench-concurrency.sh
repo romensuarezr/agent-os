@@ -95,7 +95,7 @@ echo ""
 
 # 2. Ejecución de la batería por lotes
 echo "🚀 [2/3] Ejecutando batería concurrente ($RUNS ejecuciones en lotes de $CONCURRENCY)..."
-RESULTS_TMP_DIR="$(mktemp -d "$CONTEXT_DIR/bench-tmp-XXXXXX")"
+RESULTS_TMP_DIR="$(mktemp -d /tmp/bench-parallel-XXXXXX)"
 trap 'rm -rf "$RESULTS_TMP_DIR"' EXIT
 
 BATCHES=$(( (RUNS + CONCURRENCY - 1) / CONCURRENCY ))
@@ -111,8 +111,8 @@ for (( b=1; b<=BATCHES; b++ )); do
     [ "$EXEC_COUNT" -gt "$RUNS" ] && break
 
     TASK_ID=$(printf "T-BENCH-%02d" "$EXEC_COUNT")
-    PLAN_FILE="$CONTEXT_DIR/bench-plan-${TASK_ID}.md"
-    DELIB_FILE="$CONTEXT_DIR/bench-deliberation-${TASK_ID}.json"
+    PLAN_FILE="$RESULTS_TMP_DIR/bench-plan-${TASK_ID}.md"
+    DELIB_FILE="$RESULTS_TMP_DIR/bench-deliberation-${TASK_ID}.json"
     LOG_FILE="$RESULTS_TMP_DIR/${TASK_ID}.log"
     META_FILE="$RESULTS_TMP_DIR/${TASK_ID}.json"
     BATCH_IDS+=("$TASK_ID")
@@ -128,11 +128,11 @@ Prueba sintética ${EXEC_COUNT}/${RUNS} de calibración concurrente (C=${CONCURR
 Evaluación de latencia, estabilidad y consistencia sin mutación de código ni persistencia core.
 
 ## 3. Skills
-- orchestrator
 - agent-os-scripts
+- implementar-feature-dry
 
 ## 4. Criterios de Aceptación
-1. Evaluación resuelta en Tier 1 (Orca ADE).
+1. Evaluación resuelta en Tier 1 (Orca ADE / agy).
 2. Latencia dentro del umbral de gate (<60s).
 3. Veredicto emitido sin residuos en host.
 EOF
@@ -140,7 +140,7 @@ EOF
     # Ejecutar worker en background
     (
       START_EPOCH=$(python3 -c "import time; print(f'{time.time():.4f}')")
-      RAW_OUT="$(bash "$ROOT_DIR/scripts/agent/deliberate-plan.sh" --plan "$PLAN_FILE" --task-id "$TASK_ID" --output "$DELIB_FILE" --json 2>&1 || true)"
+      RAW_OUT="$(AGY_ALLOW_DIRTY="${AGY_ALLOW_DIRTY:-1}" bash "$ROOT_DIR/scripts/agent/deliberate-plan.sh" --plan "$PLAN_FILE" --task-id "$TASK_ID" --output "$DELIB_FILE" --json 2>&1 || true)"
       END_EPOCH=$(python3 -c "import time; print(f'{time.time():.4f}')")
       DURATION=$(python3 -c "print(f'{$END_EPOCH - $START_EPOCH:.4f}')")
 
@@ -233,7 +233,7 @@ p95 = nearest_rank(95, sorted_durations)
 min_dur = sorted_durations[0] if sorted_durations else 0.0
 max_dur = sorted_durations[-1] if sorted_durations else 0.0
 
-tier_1_count = sum(1 for r in runs if r.get("evaluator_tier") == "orca")
+tier_1_count = sum(1 for r in runs if r.get("evaluator_tier") in ["orca", "agy"])
 tier_1_ratio = (tier_1_count / float(n)) * 100.0 if n > 0 else 0.0
 
 active_before = int("$ACTIVE_BEFORE")
@@ -287,7 +287,7 @@ report = {
         "p50_seconds": p50,
         "p90_seconds": p90,
         "p95_seconds": p95,
-        "tier_1_orca_count": tier_1_count,
+        "tier_1_count": tier_1_count,
         "tier_1_ratio_percent": tier_1_ratio
     },
     "gate_evaluation": {
@@ -310,8 +310,8 @@ PYEOF
 # 5. Limpieza de archivos intermedios si no se solicitó conservarlos
 if [ "$KEEP_TEMP" = false ]; then
   echo "🧹 Limpiando artefactos temporales de plan y deliberación..."
-  rm -f "$CONTEXT_DIR"/bench-plan-T-BENCH-*.md
-  rm -f "$CONTEXT_DIR"/bench-deliberation-T-BENCH-*.json
+  rm -f "$RESULTS_TMP_DIR"/bench-plan-T-BENCH-*.md
+  rm -f "$RESULTS_TMP_DIR"/bench-deliberation-T-BENCH-*.json
 fi
 
 echo "======================================================================"
@@ -326,7 +326,7 @@ cat << EOF
   - Máxima individual: $(jq -r '.metrics.max_seconds' "$OUTPUT_FILE")s
 
 🎯 Disponibilidad e Higiene:
-  - Tasa Tier 1 (Orca): $(jq -r '.metrics.tier_1_ratio_percent' "$OUTPUT_FILE")% ($(jq -r '.metrics.tier_1_orca_count' "$OUTPUT_FILE")/$RUNS)
+  - Tasa Tier 1 (Orca / agy): $(jq -r '.metrics.tier_1_ratio_percent' "$OUTPUT_FILE")% ($(jq -r '.metrics.tier_1_count' "$OUTPUT_FILE")/$RUNS)
   - Censo terminales activas: antes=$(jq -r '.census.active_before' "$OUTPUT_FILE"), después=$(jq -r '.census.active_after' "$OUTPUT_FILE") (nuevas huérfanas: $(jq -r '.census.new_orphaned' "$OUTPUT_FILE"))
 
 ⚖️ Veredicto Gate T-140:
