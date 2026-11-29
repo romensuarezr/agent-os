@@ -5,6 +5,11 @@ thresholds:
   direct_max_files: 3
   direct_rationale: "Tareas con <= 3 archivos incurren en mayor gasto de tokens por floor cost de delegación y transcripts que ejecutadas directamente en mono-agente."
 
+concurrency:
+  max_concurrent_workers: 2
+  saturation_fallback: "sequential_degradation"
+  description: "Límite máximo empírico de concurrencia simultánea (C=2) validado en T-240 (P95=9.93s, Tier 1=100%, 0 huérfanos). Ante saturación o contienda, degrada limpiamente a 1 worker secuencial."
+
 heartbeat:
   enabled: true
   interval_minutes: 3
@@ -50,6 +55,8 @@ playbooks:
     trigger: "Múltiples tareas del sprint en carriles DAG independientes con cajas de archivos disjuntas."
     strategy: "parallel_worktrees"
     isolation_level: "worktree"
+    max_concurrency: 2
+    fallback_strategy: "direct"
     roles:
       dispatcher: "coordinator"
       workers: ["coder"]

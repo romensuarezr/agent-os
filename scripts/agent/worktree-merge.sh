@@ -27,6 +27,7 @@ cd "$ROOT_DIR" || exit 1
 TASK_ID=""
 TARGET_BRANCH=""
 WORKTREE_PATH=""
+REGISTRY="${WORKTREE_REGISTRY:-$ROOT_DIR/.agents/context/dispatched.jsonl}"
 STRATEGY="fast-forward"
 SKIP_VERIFY=false
 KEEP_WORKTREE=false
@@ -39,9 +40,11 @@ Uso: scripts/agent/worktree-merge.sh [OPCIONES]
 Opciones:
   --task-id <ID>          ID de la tarea a integrar (obligatorio, ej: T-055).
   --target <RAMA>         Rama de integración destino (default: rama actual).
-  --path <DIR>            Ruta al worktree (default: <padre>/<repo>-<task-id>/,
-                            el mismo canónico de worktree-dispatch.sh).
-  --strategy <STRATEGY>   Estrategia de merge: fast-forward (default), squash, no-ff.
+  --path <DIR>            Ruta al worktree (default: resuelta desde registro
+                            o <padre>/<repo>-<task-id>/, canónico T-107).
+  --registry <PATH>       Ruta al registro de despachos (default: .agents/context/dispatched.jsonl).
+  --strategy <STRATEGY>   Estrategia de merge: fast-forward (default con fallback seguro),
+                            squash, no-ff.
   --skip-verify           Omite la ejecución de verify-goal.sh previa al merge.
   --keep-worktree         Conserva el worktree en disco tras el merge.
   --json                  Emite únicamente JSON plano a stdout.
@@ -61,6 +64,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --path)
       WORKTREE_PATH="$2"
+      shift 2
+      ;;
+    --registry)
+      REGISTRY="$2"
       shift 2
       ;;
     --strategy)
@@ -111,8 +118,36 @@ log() {
   fi
 }
 
-# Mismo default canónico que worktree-dispatch.sh (T-107): hermano al checkout.
-[ -z "$WORKTREE_PATH" ] && WORKTREE_PATH="${ROOT_DIR%/*}/${ROOT_DIR##*/}-${TASK_ID}"
+# Resolución de ruta al worktree: consultar registro primero si no se indicó --path
+if [ -z "$WORKTREE_PATH" ]; then
+  if [ -f "$REGISTRY" ]; then
+    RESOLVED_FROM_REGISTRY="$(python3 -c "
+import json, sys
+task_id = sys.argv[1]
+reg = sys.argv[2]
+path = ''
+try:
+    with open(reg, 'r') as f:
+        for line in f:
+            line = line.strip()
+            if not line: continue
+            try:
+                entry = json.loads(line)
+                if entry.get('task_id') == task_id and entry.get('worktree_path'):
+                    path = entry.get('worktree_path')
+            except Exception:
+                pass
+except Exception:
+    pass
+print(path)
+" "$TASK_ID" "$REGISTRY" 2>/dev/null || echo "")"
+    if [ -n "$RESOLVED_FROM_REGISTRY" ] && [ -d "$RESOLVED_FROM_REGISTRY" ]; then
+      WORKTREE_PATH="$RESOLVED_FROM_REGISTRY"
+    fi
+  fi
+  # Mismo default canónico que worktree-dispatch.sh (T-107): hermano al checkout.
+  [ -z "$WORKTREE_PATH" ] && WORKTREE_PATH="${ROOT_DIR%/*}/${ROOT_DIR##*/}-${TASK_ID}"
+fi
 [ -z "$TARGET_BRANCH" ] && TARGET_BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo 'main')"
 
 log "🔄 [worktree-merge] Iniciando proceso de integración para '$TASK_ID'..."
@@ -211,21 +246,35 @@ fi
 MERGE_SUCCESS=false
 
 case "$STRATEGY" in
-  fast-forward)
+  fast-forward|auto)
     if git merge --ff-only "$WORKTREE_BRANCH" >/dev/null 2>&1; then
       MERGE_SUCCESS=true
-    elif git merge "$WORKTREE_BRANCH" -m "merge: integrate $WORKTREE_BRANCH into $TARGET_BRANCH" >/dev/null 2>&1; then
-      MERGE_SUCCESS=true
+    else
+      log "ℹ️  Fast-forward no aplica (posible avance de HEAD por carril concurrente previo). Intentando merge no-ff..."
+      if git merge --no-ff "$WORKTREE_BRANCH" -m "merge(multi-lane): integrate $WORKTREE_BRANCH into $TARGET_BRANCH" >/dev/null 2>&1; then
+        MERGE_SUCCESS=true
+      else
+        # Limpieza fail-closed inmediata ante conflicto de merge
+        git merge --abort >/dev/null 2>&1 || true
+      fi
     fi
     ;;
   squash)
-    if git merge --squash "$WORKTREE_BRANCH" >/dev/null 2>&1 && git commit -m "feat($TASK_ID): squash merge $WORKTREE_BRANCH" >/dev/null 2>&1; then
-      MERGE_SUCCESS=true
+    if git merge --squash "$WORKTREE_BRANCH" >/dev/null 2>&1; then
+      if git commit -m "feat($TASK_ID): squash merge $WORKTREE_BRANCH" >/dev/null 2>&1; then
+        MERGE_SUCCESS=true
+      else
+        git reset --hard HEAD >/dev/null 2>&1 || true
+      fi
+    else
+      git merge --abort >/dev/null 2>&1 || true
     fi
     ;;
   no-ff)
     if git merge --no-ff "$WORKTREE_BRANCH" -m "merge: integrate $WORKTREE_BRANCH into $TARGET_BRANCH" >/dev/null 2>&1; then
       MERGE_SUCCESS=true
+    else
+      git merge --abort >/dev/null 2>&1 || true
     fi
     ;;
 esac

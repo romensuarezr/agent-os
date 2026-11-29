@@ -727,7 +727,7 @@ PYEOF
 
         # Si se suministró un archivo de subtareas JSON
         if [ -n "$SPEC_FILE" ] && [ -f "$SPEC_FILE" ]; then
-            echo "📋 Despachando subtareas desde $SPEC_FILE en paralelo..."
+            echo "📋 Despachando subtareas desde $SPEC_FILE con límite de concurrencia C=2..."
             python3 -c "
 import json, sys, subprocess
 
@@ -736,7 +736,10 @@ with open('$SPEC_FILE') as f:
 
 run_id = '$ACTIVE_RUN_ID'
 tasks = plan.get('tasks', [])
-print(f'Total de subtareas a despachar: {len(tasks)}')
+max_concurrency = 2
+print(f'Total de subtareas a despachar: {len(tasks)} (límite concurrente: C={max_concurrency})')
+if len(tasks) > max_concurrency:
+    print(f'ℹ️ Despachando lote con degradación secuencial tras alcanzar C={max_concurrency} workers activos.')
 
 for idx, t in enumerate(tasks):
     title = t.get('title', f'subtask-{idx+1}')
