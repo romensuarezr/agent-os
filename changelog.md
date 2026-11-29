@@ -9,6 +9,28 @@ Historial de cambios y releases del núcleo de Agent OS.
 4. **Única fuente de verdad**: `changelog.md` es la única fuente canónica de versiones; no se duplica la versión estática en ningún otro archivo.
 5. **Breaking Changes**: Los cambios breaking incrementan `MAJOR` (ej. `2.0.0`), documentándose con su correspondiente ADR en `docs/adrs/`.
 
+## [1.41.0] — sprint-45 — 2026-11-29
+
+### ✨ Features
+
+- feat(T-242): absorcion de actualizaciones de flota (hermes e infisical) y validacion integral
+- feat(T-240): bateria de calibracion de paralelismo de workers (C=2 y hydrogen)
+- feat(T-239): auditoria heuristica de seguridad para uis publicas
+- feat(T-238): revisor adversarial con hydrogen y auditoria de diffs
+- feat: promote brevo-transactional-email (skill) from romensuarez-web
+- feat: promote cloudflare-admin (skill) from romensuarez-web
+- feat: promote twenty-crm-admin (skill) from romensuarez-web
+
+### 🐛 Bug Fixes
+
+- fix(T-241): correccion de anomalias del harness del core
+- fix(homepage): support direct url in infisical, healthz ping in twenty, and portfolio card
+
+### 📚 Documentación
+
+- docs(planning): materializar sprint-45 y tareas T-238 a T-242
+- docs(skills): catalog twenty-crm-admin, cloudflare-admin and brevo-transactional-email in skills-manifest
+
 ## [1.40.0] — sprint-44 — 2026-11-21
 
 ### ✨ Features
@@ -2024,6 +2046,7 @@ Historial de cambios y releases del núcleo de Agent OS.
   - `inventory-check.sh` y `update-mvp-tracker.sh`.
 - **Workflows Base**: `session-start.md`, `session-close.md`, `sprint-planning.md`, `changelog.md`, `honesto.md`.
 
+[1.41.0]: https://github.com/romensuarezr/agent-os/compare/v1.40.0...v1.41.0
 [1.40.0]: https://github.com/romensuarezr/agent-os/compare/v1.38.0...v1.40.0
 [1.39.0]: https://github.com/romensuarezr/agent-os/compare/v1.38.0...v1.39.0
 [1.38.0]: https://github.com/romensuarezr/agent-os/compare/v1.37.0...v1.38.0
