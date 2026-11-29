@@ -1,70 +1,76 @@
 ---
 name: security-audit
-description: Escáner estático determinista para satélites — autorización de rutas, firma JWT e IDOR — con digest de severidad archivo:línea, sin red ni ejecución de exploits.
+description: Escáner estático determinista para satélites — autorización de rutas, firma JWT, IDOR, sinks XSS en UIs públicas y exposición de secretos en builds cliente — con digest de severidad archivo:línea, sin red ni ejecución de exploits.
+tools:
+  - scripts/agent/security-scan.sh
+  - grep
+  - rg
 ---
 
-# Skill: Security Audit (Auditoría Defensiva Estática de Satélites)
+# Skill: Security Audit (Auditoría Defensiva Estática de UIs y Satélites)
 
-Escanea código de aplicaciones satélite (web, APIs) con patrones estáticos deterministas para detectar fallos de autorización: rutas sin validación de propiedad, JWT sin verificación de firma e IDOR en parámetros de identidad. Coste $0, sin dependencias, sin red.
+Escanea código de aplicaciones satélite (web, UIs públicas, APIs) con patrones estáticos deterministas y la utilidad ejecutable `scripts/agent/security-scan.sh` ($0 tokens, sin red).
+
+Detecta fallos de autorización, sinks XSS en el DOM (`dangerouslySetInnerHTML`, `innerHTML`, `eval`), exposición accidental de secretos en variables de build públicas (`NEXT_PUBLIC_`, `VITE_`), políticas CSP permisivas, Server Actions desprotegidas y vulnerabilidades JWT/IDOR.
 
 ---
 
 ## 1. Cuándo Activar este Skill
 
-- Auditoría defensiva de un satélite (web/app/API) antes de publicar o tras tocar autenticación/autorización.
+- Auditoría defensiva de un satélite (web/app/API) antes de publicar o tras tocar autenticación, autorización o componentes UI frontend.
 - Revisión de seguridad solicitada explícitamente por el operador.
+- Pre-flight de seguridad antes del merge y despliegue en Coolify.
 - NO para: escaneo de vulnerabilidades dinámico, pentesting activo o explotación (fuera de alcance).
 
-## 2. Invocación y Método
+---
 
-No hay binario propio: la skill dirige un escaneo estático con las utilidades del sistema (grep/ripgrep), siempre desde la raíz del satélite:
+## 2. Invocación y Herramienta Canónica
+
+El núcleo proporciona el script determinista ejecutable:
 
 ```bash
-# Familia A — rutas sin autorización (ver ejemplo de patrón en §3)
-grep -rnE "<patrón>" <src/|routes/|api/> --include='*.{js,ts,py,go,rb,php}'
+# Escaneo estándar del proyecto o directorio
+bash scripts/agent/security-scan.sh --path src
 
-# Familia B — JWT débil
-grep -rnE "alg[\"' :=]+none|verify\s*\(\s*None|jwt\.decode\([^)]*\)(,\s*['\"]{0}|,\s*algorithms\s*=\s*\[\s*\])" <src/>
+# Escaneo estricto con salida JSON estructurada
+bash scripts/agent/security-scan.sh --path . --strict --json
 
-# Familia C — IDOR: identidad en entrada sin comprobación de propiedad
-grep -rnE "(req(uest)?\.(params|query|body)\.(user_?id|owner_?id|account_?id))" <src/>
-# → exigir traza de comprobación ownership/authorize en la misma función o middleware
+# Escaneo incremental acotado a los archivos modificados en un diff
+bash scripts/agent/security-scan.sh --diff HEAD~1
 ```
 
-Salida obligatoria por hallazgo: `severidad | familia | archivo:línea | evidencia`.
+Opcionalmente, `security-scan.sh` aprovecha herramientas del sistema presentes en `$PATH` (`gitleaks`, `semgrep`, `osv-scanner`) con fallback limpio a reglas nativas si no están instaladas.
+
+---
 
 ## 3. Familias de Patrones y Severidades
 
 | Familia | Patrón detectado | Severidad |
 |---|---|---|
-| A. Autorización de rutas | Endpoint que acepta identidad (path/body/query) sin pasar por middleware o función de autorización/propiedad | HIGH |
-| B. Firma JWT | `alg: none`, verificación desactivada (`verify=False`), ausencia de lista blanca de algoritmos | HIGH |
-| C. IDOR | Parámetro de identidad ajena sin comprobación de titular en la misma cadena de ejecución | HIGH (evidencia directa) / MED (traza incompleta) |
+| A. Sinks XSS y DOM | `dangerouslySetInnerHTML`, `innerHTML =`, `document.write(`, `eval(`, `new Function(` | HIGH / CRITICAL |
+| B. Variables Públicas | `NEXT_PUBLIC_*KEY*`, `VITE_*SECRET*`, `REACT_APP_*TOKEN*` con credenciales | CRITICAL |
+| C. CSP Permisivo | Cabeceras con `'unsafe-eval'` o `'unsafe-inline'` sin hash o nonce | MED |
+| D. Server Actions | Archivos con `'use server'` exportando funciones async sin comprobación de sesión | HIGH |
+| E. Autorización / JWT | `alg: none`, `verify: false`, endpoints con ID ajena sin middleware de propiedad | CRITICAL / HIGH |
 
-Reglas de evidencia: sin traza de código que muestre la comprobación, el hallazgo es `MED` (posible positivo); con traza ausente confirmada, `HIGH`. LOW reservado a higiene (headers de seguridad ausentes).
+---
 
-## 4. Salida (Digest)
+## 4. Salida (Digest Estándar)
 
 ```markdown
 ## Security Audit — <satélite> (<fecha>)
-| Sev | Familia | Ubicación | Evidencia |
+| Sev | Regla | Ubicación | Evidencia |
 |---|---|---|---|
-| HIGH | B | src/auth/jwt.ts:42 | decode sin verificación de firma |
+| CRITICAL | EXPOSED_PUBLIC_SECRET | .env.production:4 | NEXT_PUBLIC_PRIVATE_KEY=... |
+| HIGH | XSS_DANGEROUS_HTML | src/components/Post.tsx:42 | dangerouslySetInnerHTML={{...}} |
 
-Resumen: HIGH=n MED=n LOW=n | Método: estático grep/ripgrep | Red: no ejecutada
+Resumen: CRITICAL=1 HIGH=1 MED=0 LOW=0 | Método: security-scan.sh ($0 tokens) | Red: no ejecutada
 ```
+
+---
 
 ## 5. Límites (declarar siempre)
 
-- Solo estático: no detecta flujos dinámicos, race conditions ni lógica de negocio fuera de patrones.
-- No sustituye auditoría dinámica ni pentesting.
-- Sin ejecución de exploits y sin llamadas de red durante el escaneo.
-- Dependencias: `grep`/`rg` del sistema. Sin paquetes npm/pip nuevos.
-
-## 6. Contrato de Dependencias (frontmatter `tools`)
-
-```yaml
-tools:
-  - grep
-  - rg
-```
+- Solo análisis estático: no detecta flujos dinámicos en runtime, condiciones de carrera ni lógica de negocio fuera de patrones.
+- No sustituye auditorías dinámicas de penetración ni escaneos DAST.
+- Sin llamadas de red externas no autorizadas y sin ejecución de exploits durante el escaneo.

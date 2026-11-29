@@ -149,6 +149,7 @@ Tabla canónica de utilidades operativas y diagnóstico determinista:
 | `scripts/agent/secret-locate.sh` | Localizador y auditoría de referencias a secretos sin filtrar valores | $0 |
 | `scripts/agent/inventory-check.sh` | Firewall anti-duplicación de código antes de nuevas implementaciones | $0 |
 | `scripts/agent/verify-goal.sh` | Validador desacoplado de metas de orquestación | $0 |
+| `scripts/agent/security-scan.sh` | Escáner heurístico de seguridad estática para UIs públicas y satélites | $0 |
 | `scripts/agent/promote-to-main.sh` | Promoción controlada de ramas de trabajo hacia `main` | $0 |
 | `scripts/agent/audit-satellites.sh` | Auditoría determinista de integridad, permisos (+x) y desvíos en satélites | $0 |
 

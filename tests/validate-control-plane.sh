@@ -305,7 +305,7 @@ fi
 # ------------------------------------------------------------------------------
 echo ""
 echo -e "🔍 [9/38] Verificando sintaxis y permisos de scripts de metas, orquestación, promoción, tooling y auditoría..."
-ORCH_SCRIPTS=("scripts/agent/verify-goal.sh" "scripts/agent/worktree-dispatch.sh" "scripts/agent/worktree-merge.sh" "scripts/agent/promote-to-main.sh" "scripts/agent/check-tooling-updates.sh" "scripts/agent/audit-satellites.sh" "scripts/ops/coolify.sh")
+ORCH_SCRIPTS=("scripts/agent/verify-goal.sh" "scripts/agent/worktree-dispatch.sh" "scripts/agent/worktree-merge.sh" "scripts/agent/promote-to-main.sh" "scripts/agent/check-tooling-updates.sh" "scripts/agent/audit-satellites.sh" "scripts/agent/security-scan.sh" "scripts/ops/coolify.sh")
 
 for s in "${ORCH_SCRIPTS[@]}"; do
   if [ ! -f "$s" ]; then
@@ -345,6 +345,19 @@ if AUDIT_HELP="$(bash scripts/agent/audit-satellites.sh --help 2>&1)"; then
   fi
 else
   echo -e "  ❌ audit-satellites.sh falló al invocar --help."
+  ERRORS=$((ERRORS + 1))
+fi
+
+if SEC_HELP="$(bash scripts/agent/security-scan.sh --help 2>&1)"; then
+  echo -e "  ✅ security-scan.sh expone ayuda estándar (--help)."
+  if echo "$SEC_HELP" | grep -q -- "--strict" && echo "$SEC_HELP" | grep -q -- "--json"; then
+    echo -e "  ✅ security-scan.sh expone los flags deterministas --strict y --json (T-239)."
+  else
+    echo -e "  ❌ security-scan.sh no expone --strict o --json en --help."
+    ERRORS=$((ERRORS + 1))
+  fi
+else
+  echo -e "  ❌ security-scan.sh falló al invocar --help."
   ERRORS=$((ERRORS + 1))
 fi
 

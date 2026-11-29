@@ -326,6 +326,24 @@ else
 fi
 
 # ------------------------------------------------------------------------------
+# 4b. Escaneo heurístico determinista de seguridad ($0 tokens)
+# ------------------------------------------------------------------------------
+SECURITY_PASS=true
+SEC_SCRIPT="$ROOT_DIR/scripts/agent/security-scan.sh"
+if [ -f "$SEC_SCRIPT" ] && [ -x "$SEC_SCRIPT" ]; then
+  SEC_DIFF_OPT=()
+  if [ -n "$BASE" ]; then
+    SEC_DIFF_OPT=(--diff "$BASE")
+  fi
+  if ! bash "$SEC_SCRIPT" "${SEC_DIFF_OPT[@]}" >/dev/null 2>&1; then
+    SECURITY_PASS=false
+    log "⚠️  security-scan.sh detectó hallazgos de seguridad en el escaneo heurístico."
+  else
+    log "🛡️  security-scan.sh validado sin hallazgos bloqueantes."
+  fi
+fi
+
+# ------------------------------------------------------------------------------
 # 5. Determinación de Veredicto Final y Código de Salida
 # ------------------------------------------------------------------------------
 OVERALL_STATUS="PASS"

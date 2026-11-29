@@ -33,21 +33,21 @@ Archivos autorizados para modificación:
 - `tests/validate-control-plane.sh` (añadir validación del nuevo script)
 
 ## Criterios de done
-- [ ] `scripts/agent/security-scan.sh` creado con permisos de ejecución (+x) y compatible con Linux y macOS.
-- [ ] Escaneo heurístico determinista ($0 tokens) detecta patrones de riesgo XSS, variables públicas de build con nombres sensibles y CSP laxas.
-- [ ] Wrapper transparente para `semgrep`/`gitleaks`/`osv-scanner` con fallback limpio si no están instalados.
-- [ ] `.agents/skills/security-audit/SKILL.md` actualizada referenciando el script determinista.
-- [ ] `validate-control-plane.sh` valida la presencia y sintaxis de `security-scan.sh`.
+- [x] `scripts/agent/security-scan.sh` creado con permisos de ejecución (+x) y compatible con Linux y macOS.
+- [x] Escaneo heurístico determinista ($0 tokens) detecta patrones de riesgo XSS, variables públicas de build con nombres sensibles y CSP laxas.
+- [x] Wrapper transparente para `semgrep`/`gitleaks`/`osv-scanner` con fallback limpio si no están instalados.
+- [x] `.agents/skills/security-audit/SKILL.md` actualizada referenciando el script determinista.
+- [x] `validate-control-plane.sh` valida la presencia y sintaxis de `security-scan.sh`.
 
 ## Estado de aprobación y deliberación
 > Este bloque lo rellena el agente durante /session-start y cierre de tarea.
 > No modificar manualmente.
 
-- [ ] Deliberación técnica completada (`deliberate-plan.sh`)
-  - **Veredicto del revisor**: `[CONSENSO | REVISADO_CON_CAMBIOS | ESCALADO_A_HUMANO | SIN_REVISOR]`
+- [x] Deliberación técnica completada (`deliberate-plan.sh`)
+  - **Veredicto del revisor**: `CONSENSO` (Tier: agy / Modelo: gemini-4-hydrogen-medium)
   - **Rol del revisor**: Compuerta técnica determinista (caja de archivos, tests, realidad repo, fidelidad a diseño macro).
-- [ ] Plan presentado al usuario (Fase 3.5)
-- [ ] APROBADO recibido — fecha/hora: ___
-- [ ] Rama creada: ___
-- [ ] Lock activo: ___
-- [ ] Sesión cerrada correctamente
+- [x] Plan presentado al usuario (Fase 3.5) — Régimen Desatendido (Aprobado en planning: "A, aprobado")
+- [x] APROBADO recibido — fecha/hora: 2026-11-29 11:38 UTC
+- [x] Rama creada: multi-agent
+- [x] Lock activo: no requerido en commit directo
+- [x] Sesión cerrada correctamente
