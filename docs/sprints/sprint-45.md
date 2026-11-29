@@ -10,7 +10,7 @@
 | T-239 | Auditoría Heurística de Seguridad para UIs Públicas (`security-scan.sh`) | M | ✅ Hecho | — | [.agents/tasks/task-239.md](.agents/tasks/_archived/task-239.md) |
 | T-240 | Batería de Calibración de Paralelismo de Workers (Orca Worktrees `C=2` & Hydrogen) | M | ✅ Hecho | T-238 | [.agents/tasks/task-240.md](.agents/tasks/_archived/task-240.md) |
 | T-241 | Corrección de Anomalías del Harness del Core (Rutas `file:///`, Inventory Check Hot-Folders, Sanitización de Digests) | S | ✅ Hecho | — | [.agents/tasks/task-241.md](.agents/tasks/_archived/task-241.md) |
-| T-242 | Absorción de Actualizaciones de Flota (Hermes v0.23.5, Infisical v0.45.15), Validación Integral del Control Plane y Cierre de Sprint 45 | S | 🟡 Pendiente | T-238, T-239, T-240, T-241 | [.agents/tasks/task-242.md](.agents/tasks/task-242.md) |
+| T-242 | Absorción de Actualizaciones de Flota (Hermes v0.23.5, Infisical v0.45.15), Validación Integral del Control Plane y Cierre de Sprint 45 | S | ✅ Hecho | T-238, T-239, T-240, T-241 | [.agents/tasks/task-242.md](.agents/tasks/_archived/task-242.md) |
 
 ## Régimen Operativo del Sprint
 > Sellado en arranque tras confirmación explícita del operador: A, aprobado (Régimen Desatendido).

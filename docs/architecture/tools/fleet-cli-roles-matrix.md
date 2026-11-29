@@ -30,7 +30,7 @@ La flota de Agent OS incorpora diversos CLIs agénticos y motores de ejecución 
 | **OpenCode 2 (`opencode`)** | `@opencode/cli` (npm v2.3.2) | `local` / `<nodo-inferencia>` | **Worker / Coder acotado** | Autonomía acotada en worktree | Restringido a commits en rama de trabajo efímera; **Merge Prohibido** |
 | **Claude Code** | `anthropic/claude-code` | Entorno CLI experimental | *Descartado como Juez* | — | **Descartado del Control Plane** |
 | **Aider CLI** | `aider-chat/aider` | Entorno CLI experimental | *Descartado para Merges* | — | **Prohibido para resolución de merges** |
-| **Hermes Agent** | `NousResearch/hermes-agent` (v0.23.3) | `<nodo-inferencia>` / host | **Agente de Mensajería & Triage** | Autónomo en canal propio | Opera sobre su propio bridge; **Descartado como front door separado** |
+| **Hermes Agent** | `NousResearch/hermes-agent` (v0.23.5) | `<nodo-inferencia>` / host | **Agente de Mensajería & Triage** | Autónomo en canal propio | Opera sobre su propio bridge; **Descartado como front door separado** |
 
 ---
 

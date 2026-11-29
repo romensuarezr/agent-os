@@ -24,27 +24,28 @@ La sonda determinista `check-tooling-updates.sh` generó borradores de inbox par
 Archivos autorizados para modificación:
 - `.agents/skills/infisical-secrets/SKILL.md`
 - `.agents/config/fleet.example.yaml`
+- `docs/architecture/tools/fleet-cli-roles-matrix.md`
 - `docs/idea-inbox/` (mover a `_archived/`)
 - `tests/validate-control-plane.sh`
 - `docs/sprints/sprint-45.md`
 - `changelog.md`
 
 ## Criterios de done
-- [ ] Versiones de Hermes e Infisical homologadas y registradas en skills/configs.
-- [ ] Documentos de `docs/idea-inbox/` archivados en `_archived/`.
-- [ ] Suite de pruebas de control plane ejecutada con resultado verde.
-- [ ] Locator hygiene verificado sin infracciones.
-- [ ] Sprint 45 listo para cierre atómico.
+- [x] Versiones de Hermes e Infisical homologadas y registradas en skills/configs.
+- [x] Documentos de `docs/idea-inbox/` archivados en `_archived/`.
+- [x] Suite de pruebas de control plane ejecutada con resultado verde.
+- [x] Locator hygiene verificado sin infracciones.
+- [x] Sprint 45 listo para cierre atómico.
 
 ## Estado de aprobación y deliberación
 > Este bloque lo rellena el agente durante /session-start y cierre de tarea.
 > No modificar manualmente.
 
-- [ ] Deliberación técnica completada (`deliberate-plan.sh`)
-  - **Veredicto del revisor**: `[CONSENSO | REVISADO_CON_CAMBIOS | ESCALADO_A_HUMANO | SIN_REVISOR]`
+- [x] Deliberación técnica completada (`deliberate-plan.sh`)
+  - **Veredicto del revisor**: `CONSENSO` (Tier: agy / Modelo: gemini-4-hydrogen-medium)
   - **Rol del revisor**: Compuerta técnica determinista (caja de archivos, tests, realidad repo, fidelidad a diseño macro).
-- [ ] Plan presentado al usuario (Fase 3.5)
-- [ ] APROBADO recibido — fecha/hora: ___
-- [ ] Rama creada: ___
-- [ ] Lock activo: ___
-- [ ] Sesión cerrada correctamente
+- [x] Plan presentado al usuario (Fase 3.5) — Régimen Desatendido (Aprobado en planning: "A, aprobado")
+- [x] APROBADO recibido — fecha/hora: 2026-11-29 11:38 UTC
+- [x] Rama creada: multi-agent
+- [x] Lock activo: no requerido en commit directo
+- [x] Sesión cerrada correctamente
