@@ -74,13 +74,13 @@ while [[ $# -gt 0 ]]; do
       fi
       ;;
     --no-tools) SKIP_TOOLS=true; shift ;;
-    *) echo "❌ ERROR: Argumento desconocido: $1" >&2; exit 64 ;;
+    *) echo "❌ ERROR: Argumento desconocido: $1" >&2; exit 2 ;;
   esac
 done
 
 if [ ! -e "$TARGET_PATH" ]; then
   echo "❌ ERROR: La ruta especificada no existe: $TARGET_PATH" >&2
-  exit 64
+  exit 2
 fi
 
 # ==============================================================================
@@ -125,8 +125,7 @@ if diff_target:
                     files_to_scan.append(f)
     except Exception:
         pass
-
-if not files_to_scan:
+else:
     if os.path.isfile(target_path):
         files_to_scan.append(target_path)
     else:
@@ -157,7 +156,9 @@ DOM_SINKS = [
 # B. Exposición de secretos en variables de build públicas del cliente
 PUBLIC_ENV_PATTERNS = [
     (r"(NEXT_PUBLIC|VITE|REACT_APP|PUBLIC)_[A-Z0-9_]*(SECRET|PRIVATE_KEY|TOKEN|PASSWORD|API_KEY|CREDENTIAL|AUTH_KEY)[A-Z0-9_]*\s*=",
-     "EXPOSED_PUBLIC_SECRET", "CRITICAL", "Variable pública de cliente con nombre de clave secreta/privada")
+     "EXPOSED_PUBLIC_SECRET", "CRITICAL", "Variable pública de cliente con nombre de clave secreta/privada"),
+    (r"process\.env\.(NEXT_PUBLIC|VITE|REACT_APP|PUBLIC)_[A-Z0-9_]*(SECRET|PRIVATE_KEY|TOKEN|PASSWORD|API_KEY|CREDENTIAL|AUTH_KEY)[A-Z0-9_]*",
+     "EXPOSED_PUBLIC_SECRET_REF", "CRITICAL", "Referencia en código a variable pública que sugiere secreto o clave privada")
 ]
 
 # C. Políticas CSP inseguras
@@ -283,13 +284,56 @@ if not skip_tools:
 
     # 2. semgrep
     if subprocess.run(["which", "semgrep"], capture_output=True).returncode == 0:
-        tools_status["semgrep"] = "available"
+        try:
+            sg_cmd = ["semgrep", "scan", "--config=auto", "--json", target_path]
+            sg_res = subprocess.run(sg_cmd, capture_output=True, text=True, timeout=15, check=False)
+            tools_status["semgrep"] = "active"
+            if sg_res.stdout:
+                try:
+                    sg_data = json.loads(sg_res.stdout)
+                    for item in sg_data.get("results", []):
+                        extra = item.get("extra", {})
+                        sg_sev = extra.get("severity", "WARNING").upper()
+                        norm_sev = "HIGH" if sg_sev == "ERROR" else ("MED" if sg_sev == "WARNING" else "LOW")
+                        findings.append({
+                            "rule": f"SEMGREP_{item.get('check_id', 'finding')}",
+                            "severity": norm_sev,
+                            "file": item.get("path", target_path),
+                            "line": item.get("start", {}).get("line", 1),
+                            "snippet": extra.get("message", "")[:120],
+                            "description": f"Semgrep finding: {item.get('check_id')}"
+                        })
+                except Exception:
+                    pass
+        except Exception:
+            tools_status["semgrep"] = "error"
     else:
         tools_status["semgrep"] = "not_installed"
 
     # 3. osv-scanner
     if subprocess.run(["which", "osv-scanner"], capture_output=True).returncode == 0:
-        tools_status["osv-scanner"] = "available"
+        try:
+            osv_cmd = ["osv-scanner", "scan", "--json", target_path]
+            osv_res = subprocess.run(osv_cmd, capture_output=True, text=True, timeout=15, check=False)
+            tools_status["osv-scanner"] = "active"
+            if osv_res.stdout:
+                try:
+                    osv_data = json.loads(osv_res.stdout)
+                    for res_item in osv_data.get("results", []):
+                        for pkg in res_item.get("packages", []):
+                            for vuln in pkg.get("vulnerabilities", []):
+                                findings.append({
+                                    "rule": f"OSV_{vuln.get('id', 'VULN')}",
+                                    "severity": "HIGH",
+                                    "file": res_item.get("source", {}).get("path", target_path),
+                                    "line": 1,
+                                    "snippet": f"Paquete vulnerable: {pkg.get('package', {}).get('name')}",
+                                    "description": f"Vulnerabilidad detectada por osv-scanner: {vuln.get('id')}"
+                                })
+                except Exception:
+                    pass
+        except Exception:
+            tools_status["osv-scanner"] = "error"
     else:
         tools_status["osv-scanner"] = "not_installed"
 

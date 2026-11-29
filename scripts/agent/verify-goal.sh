@@ -32,6 +32,7 @@ ALLOWLIST_ARG=""
 ALLOWLIST_FILE=""
 JSON_MODE=false
 SKIP_TESTS=false
+SKIP_SECURITY=false
 ALLOW_DIRTY=false
 FAST_MODE=false
 TEST_CMD=""
@@ -48,6 +49,7 @@ Opciones:
   --test-cmd <CMD>        Comando para ejecutar tests (ej: "npm test").
   --fast                  Ejecuta verificación rápida (tipos + tests unitarios) sin build estático masivo.
   --skip-tests            Omite la ejecución de tests.
+  --skip-security         Omite el escaneo heurístico de seguridad (security-scan.sh).
   --allow-dirty           Permite working tree con cambios sin commitear (modo WIP).
   --json                  Emite únicamente JSON plano a stdout.
   -h, --help              Muestra esta ayuda.
@@ -83,6 +85,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --skip-tests)
       SKIP_TESTS=true
+      shift
+      ;;
+    --skip-security)
+      SKIP_SECURITY=true
       shift
       ;;
     --allow-dirty)
@@ -329,18 +335,23 @@ fi
 # 4b. Escaneo heurístico determinista de seguridad ($0 tokens)
 # ------------------------------------------------------------------------------
 SECURITY_PASS=true
-SEC_SCRIPT="$ROOT_DIR/scripts/agent/security-scan.sh"
-if [ -f "$SEC_SCRIPT" ] && [ -x "$SEC_SCRIPT" ]; then
-  SEC_DIFF_OPT=()
-  if [ -n "$BASE" ]; then
-    SEC_DIFF_OPT=(--diff "$BASE")
+if [ "$SKIP_SECURITY" = false ]; then
+  SEC_SCRIPT="$ROOT_DIR/scripts/agent/security-scan.sh"
+  if [ -f "$SEC_SCRIPT" ] && [ -x "$SEC_SCRIPT" ]; then
+    SEC_DIFF_OPT=()
+    if [ -n "$BASE" ]; then
+      SEC_DIFF_OPT=(--diff "$BASE")
+    fi
+    if ! bash "$SEC_SCRIPT" "${SEC_DIFF_OPT[@]}" >/dev/null 2>&1; then
+      SECURITY_PASS=false
+      VIOLATIONS+=("Fallo en escaneo de seguridad (security-scan.sh detectó riesgos bloqueantes)")
+      log "⚠️  security-scan.sh detectó hallazgos de seguridad en el escaneo heurístico."
+    else
+      log "🛡️  security-scan.sh validado sin hallazgos bloqueantes."
+    fi
   fi
-  if ! bash "$SEC_SCRIPT" "${SEC_DIFF_OPT[@]}" >/dev/null 2>&1; then
-    SECURITY_PASS=false
-    log "⚠️  security-scan.sh detectó hallazgos de seguridad en el escaneo heurístico."
-  else
-    log "🛡️  security-scan.sh validado sin hallazgos bloqueantes."
-  fi
+else
+  log "⏩ Escaneo de seguridad omitido (--skip-security)."
 fi
 
 # ------------------------------------------------------------------------------
@@ -349,7 +360,7 @@ fi
 OVERALL_STATUS="PASS"
 FINAL_EXIT_CODE=0
 
-if [ "$ALLOWLIST_PASS" = false ] || [ "$TESTS_PASS" = false ] || { [ "$WORKING_TREE_CLEAN" = false ] && [ "$ALLOW_DIRTY" = false ]; }; then
+if [ "$ALLOWLIST_PASS" = false ] || [ "$TESTS_PASS" = false ] || [ "$SECURITY_PASS" = false ] || { [ "$WORKING_TREE_CLEAN" = false ] && [ "$ALLOW_DIRTY" = false ]; }; then
   OVERALL_STATUS="FAIL"
   FINAL_EXIT_CODE=1
 fi
@@ -370,11 +381,12 @@ data = {
     'status': sys.argv[2],
     'allowlist_pass': sys.argv[3] == 'true',
     'tests_pass': sys.argv[4] == 'true',
+    'security_pass': sys.argv[7] == 'true',
     'violations': json.loads(sys.argv[5]),
     'exit_code': int(sys.argv[6])
 }
 print(json.dumps(data))
-" "$TASK_ID" "$OVERALL_STATUS" "$ALLOWLIST_PASS" "$TESTS_PASS" "$VIOLATIONS_JSON" "$FINAL_EXIT_CODE"
+" "$TASK_ID" "$OVERALL_STATUS" "$ALLOWLIST_PASS" "$TESTS_PASS" "$VIOLATIONS_JSON" "$FINAL_EXIT_CODE" "$SECURITY_PASS"
 else
   echo ""
   echo "======================================================"
@@ -388,6 +400,7 @@ else
   echo "  Working tree:   $( [ "$WORKING_TREE_CLEAN" = true ] && echo "Clean" || echo "Dirty" )"
   echo "  Allowlist Pass: $ALLOWLIST_PASS (${#VIOLATIONS[@]} violaciones)"
   echo "  Tests Pass:     $TESTS_PASS"
+  echo "  Security Pass:  $SECURITY_PASS"
   echo "  Código salida:  $FINAL_EXIT_CODE"
   echo "======================================================"
 fi

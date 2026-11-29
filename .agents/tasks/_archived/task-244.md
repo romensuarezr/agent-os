@@ -43,21 +43,21 @@ Archivos autorizados para modificación:
 - `implementar-feature-dry`
 
 ## Criterios de done
-- [ ] `design-digest.sh` + `close-task.sh` generan digests con los archivos y mensaje propios de la tarea en stage (0 contaminación de commits previos).
-- [ ] `verify-goal.sh` bloquea el veredicto cuando `SECURITY_PASS=false` (salvo opt-out explícito).
-- [ ] `security-scan.sh --diff` sin ficheros de código escaneables no escanea todo el árbol, detecta `process.env.NEXT_PUBLIC_*SECRET*`, ejecuta herramientas opcionales si existen y usa `exit 2` en errores CLI.
-- [ ] `deliberate-plan.sh --diff` resuelve correctamente el task file asociado a `--task-id` sin confundirlo con borradores obsoletos de otros IDs.
-- [ ] Compatibilidad Linux/macOS y permisos `+x` preservados en los 5 scripts.
+- [x] `design-digest.sh` + `close-task.sh` generan digests con los archivos y mensaje propios de la tarea en stage (0 contaminación de commits previos).
+- [x] `verify-goal.sh` bloquea el veredicto cuando `SECURITY_PASS=false` (salvo opt-out explícito).
+- [x] `security-scan.sh --diff` sin ficheros de código escaneables no escanea todo el árbol, detecta `process.env.NEXT_PUBLIC_*SECRET*`, ejecuta herramientas opcionales si existen y usa `exit 2` en errores CLI.
+- [x] `deliberate-plan.sh --diff` resuelve correctamente el task file asociado a `--task-id` sin confundirlo con borradores obsoletos de otros IDs.
+- [x] Compatibilidad Linux/macOS y permisos `+x` preservados en los 5 scripts.
 
 ## Estado de aprobación y deliberación
 > Este bloque lo rellena el agente durante /session-start y cierre de tarea.
 > No modificar manualmente.
 
-- [ ] Deliberación técnica completada (`deliberate-plan.sh`)
-  - **Veredicto del revisor**: `[CONSENSO | REVISADO_CON_CAMBIOS | ESCALADO_A_HUMANO | SIN_REVISOR]`
+- [x] Deliberación técnica completada (`deliberate-plan.sh`)
+  - **Veredicto del revisor**: `[CONSENSO]`
   - **Rol del revisor**: Compuerta técnica determinista (caja de archivos, tests, realidad repo, fidelidad a diseño macro).
-- [ ] Plan presentado al usuario (Fase 3.5)
-- [ ] APROBADO recibido — fecha/hora: 2026-11-29 13:33 UTC (Régimen Desatendido sellado en Planning)
-- [ ] Rama creada: ___
-- [ ] Lock activo: ___
+- [x] Plan presentado al usuario (Fase 3.5)
+- [x] APROBADO recibido — fecha/hora: 2026-11-29 13:33 UTC (Régimen Desatendido sellado en Planning)
+- [x] Rama creada: feat/T-244-adversarial-findings-remediation
+- [x] Lock activo: .agent-session.lock (T-244)
 - [ ] Sesión cerrada correctamente
