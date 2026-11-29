@@ -32,19 +32,23 @@ TASK_ID=""
 OUTPUT_FILE=""
 JSON_OUTPUT=false
 EXPLICIT_KEYS=""
+USE_STAGED=false
+COMMIT_MSG=""
 
 for arg in "$@"; do
   if [ "$arg" = "-h" ] || [ "$arg" = "--help" ]; then
     show_help "design-digest.sh" \
-      "bash scripts/agent/design-digest.sh --task-id <ID> [--output <PATH>] [--keys <K1,K2>] [--check-scout] [--json]" \
+      "bash scripts/agent/design-digest.sh --task-id <ID> [--output <PATH>] [--keys <K1,K2>] [--staged] [--commit-msg <MSG>] [--check-scout] [--json]" \
       "Genera el registro histórico de diseño y deliberación de una tarea, redactando secretos con lib/redact.sh." \
       "--task-id <ID>       ID de la tarea que se cierra (ej: T-121) o número de sprint para --check-scout." \
       "--output <PATH>      Ruta de destino del digest (defecto: docs/sprints/design-decisions/T-XXX-digest.md)." \
       "--keys <K1,K2>       Nombres de claves explícitas a redactar (separadas por comas)." \
+      "--staged             Lee ficheros tocados desde el staging actual (git diff --cached) en vez de HEAD~1." \
+      "--commit-msg <MSG>   Mensaje de commit de la tarea activa para evitar contaminación de HEAD~1." \
       "--check-scout        Valida la presencia y completitud de docs/sprints/sprint-XX-research.md en planning." \
       "--json               Emite la información generada como JSON a stdout." \
       "-h, --help           Muestra este mensaje de ayuda." \
-      "ejemplo: bash scripts/agent/design-digest.sh --task-id T-121"
+      "ejemplo: bash scripts/agent/design-digest.sh --task-id T-121 --staged --commit-msg 'feat(T-121): core'"
   fi
 done
 
@@ -55,6 +59,8 @@ while [[ $# -gt 0 ]]; do
     --task-id) TASK_ID="$2"; shift 2 ;;
     --output) OUTPUT_FILE="$2"; shift 2 ;;
     --keys) EXPLICIT_KEYS="$2"; shift 2 ;;
+    --staged) USE_STAGED=true; shift ;;
+    --commit-msg) COMMIT_MSG="$2"; shift 2 ;;
     --check-scout) CHECK_SCOUT=true; shift ;;
     --json) JSON_OUTPUT=true; shift ;;
     T-[0-9]*|[0-9]*)
@@ -157,6 +163,8 @@ root = "'"$ROOT_DIR"'"
 task_id = "'"$TASK_ID"'"
 delib_json_path = "'"$DELIBERATION_JSON"'"
 task_file_path = "'"$TASK_FILE"'"
+use_staged = "'"$USE_STAGED"'" == "true"
+custom_commit_msg = """'"$COMMIT_MSG"'"""
 
 objective = "Objetivo no especificado."
 verdict = "N/A"
@@ -217,19 +225,35 @@ if os.path.isfile(task_file_path):
     except Exception:
         pass
 
-# 3. Fallback en frío para ficheros tocados (git diff HEAD~1) y mensaje (git log -1)
+# 3. Ficheros tocados y mensaje de commit
+staged_files = []
 try:
-    cmd_diff = ["git", "diff", "--name-only", "HEAD~1"]
-    out_diff = subprocess.check_output(cmd_diff, cwd=root, text=True, stderr=subprocess.DEVNULL)
-    files_touched = [f.strip() for f in out_diff.splitlines() if f.strip()]
+    cmd_staged = ["git", "diff", "--cached", "--name-only"]
+    out_staged = subprocess.check_output(cmd_staged, cwd=root, text=True, stderr=subprocess.DEVNULL)
+    staged_files = [f.strip() for f in out_staged.splitlines() if f.strip()]
 except Exception:
-    files_touched = []
+    staged_files = []
 
-try:
-    cmd_log = ["git", "log", "-1", "--pretty=%s"]
-    recent_commit_msg = subprocess.check_output(cmd_log, cwd=root, text=True, stderr=subprocess.DEVNULL).strip()
-except Exception:
-    recent_commit_msg = ""
+if use_staged or staged_files:
+    files_touched = staged_files
+else:
+    try:
+        cmd_diff = ["git", "diff", "--name-only", "HEAD~1"]
+        out_diff = subprocess.check_output(cmd_diff, cwd=root, text=True, stderr=subprocess.DEVNULL)
+        files_touched = [f.strip() for f in out_diff.splitlines() if f.strip()]
+    except Exception:
+        files_touched = []
+
+if custom_commit_msg.strip():
+    recent_commit_msg = custom_commit_msg.strip()
+elif use_staged or staged_files:
+    recent_commit_msg = f"feat({task_id}): avance y cierre de tarea"
+else:
+    try:
+        cmd_log = ["git", "log", "-1", "--pretty=%s"]
+        recent_commit_msg = subprocess.check_output(cmd_log, cwd=root, text=True, stderr=subprocess.DEVNULL).strip()
+    except Exception:
+        recent_commit_msg = ""
 
 # 4. Prospección Scout (T-129): verificación en sprint-XX-research.md
 scout_status = "OMITIDO (sin research registrado / tarea heredada)"

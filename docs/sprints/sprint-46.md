@@ -7,7 +7,7 @@
 | ID | Descripción | Tamaño | Estado | Dependencias | Task file |
 |---|---|:---:|:---:|:---:|:---:|
 | T-243 | Activación Operativa de Paralelismo Controlado (`C=2`) en Orquestación, Merge Multi-Carril y Sesión | M | ✅ Hecho | — | [.agents/tasks/task-243.md](.agents/tasks/_archived/task-243.md) |
-| T-244 | Remediación de Hallazgos del Revisor Adversarial en `design-digest.sh`, `security-scan.sh`, `verify-goal.sh` y `deliberate-plan.sh` | M | 🟡 Pendiente | — | [.agents/tasks/task-244.md](.agents/tasks/task-244.md) |
+| T-244 | Remediación de Hallazgos del Revisor Adversarial en `design-digest.sh`, `security-scan.sh`, `verify-goal.sh` y `deliberate-plan.sh` | M | ✅ Hecho | — | [.agents/tasks/task-244.md](.agents/tasks/_archived/task-244.md) |
 | T-245 | Auditoría Dinámica de UIs Públicas con Playwright & `@axe-core/playwright` (`ui-dynamic-audit.sh`) | M | 🟡 Pendiente | — | [.agents/tasks/task-245.md](.agents/tasks/task-245.md) |
 | T-246 | Aislamiento de Workers en Contenedor No-Root y Bloque F (Storyboard Gate & Datos Estructurados GEO) | S | 🟡 Pendiente | — | [.agents/tasks/task-246.md](.agents/tasks/task-246.md) |
 | T-247 | Deduplicación de Inbox en `check-tooling-updates.sh`, Validación Integral del Control Plane y Cierre de Sprint 46 | S | 🟡 Pendiente | T-243, T-244, T-245, T-246 | [.agents/tasks/task-247.md](.agents/tasks/task-247.md) |

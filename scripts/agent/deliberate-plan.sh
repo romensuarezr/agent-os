@@ -113,20 +113,49 @@ if [ "$TASK_ID" != "T-UNKNOWN" ] && [[ ! "$TASK_ID" =~ ^T- ]]; then
   TASK_ID="T-${TASK_ID}"
 fi
 
-# Resolución de plan (T-143, T-238): --plan explícito manda siempre.
-# Si no se pasó --plan, resolución caller-driven: si hay TASK_ID y existe plan-draft-${TASK_ID}.md, se usa;
-# de lo contrario, cae a plan-draft.md.
-# Si se pasó --diff y no hay plan-draft, cae al task file de la tarea como especificación.
+# Resolución de plan (T-143, T-238, T-244): --plan explícito manda siempre.
+# Si no se pasó --plan:
+#   1. En modo --diff con TASK_ID, buscar el task file correspondiente (activo o archivado).
+#   2. Si existe plan-draft-${TASK_ID}.md, se usa.
+#   3. plan-draft.md solo se usa si contiene el TASK_ID activo o TASK_ID es T-UNKNOWN (evita contaminación).
+#   4. Fallback al task file correspondiente si no hay borrador.
 if [ -z "$PLAN_FILE" ]; then
-  if [ "$TASK_ID" != "T-UNKNOWN" ] && [ -f "$ROOT_DIR/.agents/context/plan-draft-${TASK_ID}.md" ]; then
-    PLAN_FILE="$ROOT_DIR/.agents/context/plan-draft-${TASK_ID}.md"
-  elif [ -f "$ROOT_DIR/.agents/context/plan-draft.md" ]; then
-    PLAN_FILE="$ROOT_DIR/.agents/context/plan-draft.md"
-  elif [ -n "$DIFF_TARGET" ] && [ "$TASK_ID" != "T-UNKNOWN" ]; then
+  if [ -n "$DIFF_TARGET" ] && [ "$TASK_ID" != "T-UNKNOWN" ]; then
     TASK_NUM="${TASK_ID#T-}"
-    if [ -f "$ROOT_DIR/.agents/tasks/task-${TASK_NUM}.md" ]; then
-      PLAN_FILE="$ROOT_DIR/.agents/tasks/task-${TASK_NUM}.md"
+    for cand in \
+      "$ROOT_DIR/.agents/tasks/task-${TASK_NUM}.md" \
+      "$ROOT_DIR/.agents/tasks/task-${TASK_ID}.md" \
+      "$ROOT_DIR/.agents/tasks/_archived/task-${TASK_NUM}.md" \
+      "$ROOT_DIR/.agents/tasks/_archived/task-${TASK_ID}.md"; do
+      if [ -f "$cand" ]; then
+        PLAN_FILE="$cand"
+        break
+      fi
+    done
+  fi
+
+  if [ -z "$PLAN_FILE" ] && [ "$TASK_ID" != "T-UNKNOWN" ] && [ -f "$ROOT_DIR/.agents/context/plan-draft-${TASK_ID}.md" ]; then
+    PLAN_FILE="$ROOT_DIR/.agents/context/plan-draft-${TASK_ID}.md"
+  fi
+
+  if [ -z "$PLAN_FILE" ] && [ -f "$ROOT_DIR/.agents/context/plan-draft.md" ]; then
+    if [ "$TASK_ID" = "T-UNKNOWN" ] || grep -q -i "$TASK_ID" "$ROOT_DIR/.agents/context/plan-draft.md" 2>/dev/null; then
+      PLAN_FILE="$ROOT_DIR/.agents/context/plan-draft.md"
     fi
+  fi
+
+  if [ -z "$PLAN_FILE" ] && [ "$TASK_ID" != "T-UNKNOWN" ]; then
+    TASK_NUM="${TASK_ID#T-}"
+    for cand in \
+      "$ROOT_DIR/.agents/tasks/task-${TASK_NUM}.md" \
+      "$ROOT_DIR/.agents/tasks/task-${TASK_ID}.md" \
+      "$ROOT_DIR/.agents/tasks/_archived/task-${TASK_NUM}.md" \
+      "$ROOT_DIR/.agents/tasks/_archived/task-${TASK_ID}.md"; do
+      if [ -f "$cand" ]; then
+        PLAN_FILE="$cand"
+        break
+      fi
+    done
   fi
 fi
 

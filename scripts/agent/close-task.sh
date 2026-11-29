@@ -225,7 +225,7 @@ fi
 DIGEST_SCRIPT="$SCRIPT_DIR/design-digest.sh"
 if [ -f "$DIGEST_SCRIPT" ]; then
     echo "📋 Generando digest de diseño para $TASK_ID..."
-    if ! bash "$DIGEST_SCRIPT" --task-id "$TASK_ID"; then
+    if ! bash "$DIGEST_SCRIPT" --task-id "$TASK_ID" --staged --commit-msg "$MESSAGE"; then
         RED='\033[0;31m'; NC='\033[0m'
         echo -e "${RED}❌ ERROR: Falló la generación del digest de diseño para $TASK_ID.${NC}" >&2
         echo -e "${RED}   Semántica fail-closed: sin digest de diseño no hay cierre de tarea. Abortando sin commit.${NC}" >&2
