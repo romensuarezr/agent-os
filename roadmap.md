@@ -1,14 +1,14 @@
 # Roadmap — agent-os
 
 ## En curso
-- **Sprint 46**: Paralelismo Operativo `C=2`, Remediación del Revisor Adversarial, Auditoría Dinámica UI y Sandbox de Workers (T-243 a T-247). ✅ Completado. Ver `docs/sprints/_archived/sprint-46.md`.
-  - [T-243] Activación Operativa de Paralelismo Controlado (`C=2`) en Orquestación, Merge Multi-Carril y Sesión (M). ✅ Hecho.
-  - [T-244] Remediación de Hallazgos del Revisor Adversarial en `design-digest.sh`, `security-scan.sh`, `verify-goal.sh` y `deliberate-plan.sh` (M). ✅ Hecho.
-  - [T-245] Auditoría Dinámica de UIs Públicas con Playwright & `@axe-core/playwright` (`ui-dynamic-audit.sh`) (M). ✅ Hecho.
-  - [T-246] Aislamiento de Workers en Contenedor No-Root y Bloque F (Storyboard Gate & Datos Estructurados GEO) (S). ✅ Hecho.
-  - [T-247] Deduplicación de Inbox en `check-tooling-updates.sh`, Validación Integral del Control Plane y Cierre de Sprint 46 (S). ✅ Hecho.
+- **Sprint 47**: Tooling Homologation, Generación Automática del Manifest de Assets, ByteBox Curator y Promoción a Main (T-248 a T-251). 🟡 En curso. Ver `docs/sprints/sprint-47.md`.
+  - [T-248] Homologación y Actualización de Herramientas de Flota (Hermes `v0.23.5` e Infisical `v0.45.15`) (S). 🟡 Pendiente.
+  - [T-249] Generación Automática del Manifest de Assets en `close-sprint.sh` (M). 🟡 Pendiente.
+  - [T-250] Skill y Cliente CLI `bytebox-curator` para Gestión de Snippets y Knowledge Base (M). 🟡 Pendiente.
+  - [T-251] Endurecimiento y Verificación de Promoción a `main` (`promote-to-main.sh`) y Publicación Remota (S). 🟡 Pendiente.
 
 ## Próximo
+- **Sprint 46**: Paralelismo Operativo `C=2`, Remediación del Revisor Adversarial, Auditoría Dinámica UI y Sandbox de Workers (T-243 a T-247). Formalizado como release `v1.42.0` en `multi-agent`. Ver `docs/sprints/_archived/sprint-46.md`.
 - **Sprint 45**: Revisor Hydrogen, Seguridad UI Pública, Calibración de Paralelismo y Hardening del Harness (T-238 a T-242). Formalizado como release `v1.41.0` en `multi-agent`. Ver `docs/sprints/_archived/sprint-45.md`.
 - **Sprint 44**: Integración Nativa con Orca 1.4.268, Gobernanza de Bots y Actualización del Stack de Flota (T-233 a T-237). Formalizado como release `v1.40.0` en `multi-agent`. Ver `docs/sprints/_archived/sprint-44.md`.
 - **Sprint 43**: Dashboard Homepage Operativo, Stack Completo Coolify y Telemetría Multi-Host Glances DataManager (T-228 a T-232). Formalizado como release `v1.39.0` en `multi-agent`. Ver `docs/sprints/_archived/sprint-43.md`.
