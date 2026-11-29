@@ -1,14 +1,15 @@
 # Roadmap — agent-os
 
 ## En curso
-- **Sprint 44**: Integración Nativa con Orca 1.4.268, Gobernanza de Bots y Actualización del Stack de Flota (T-233 a T-237). En curso. Ver `docs/sprints/sprint-44.md`.
-  - [T-233] Homologación y Actualización Integral del Stack de Flota (OpenCode, Hermes, Infisical, Orca) (S).
-  - [T-234] Actualización de la Skill `orca-cli` a v1.4.268 (Bots Hermes/OpenCode, Multimodalidad y Browser Remoto) (S).
-  - [T-235] Puente Declarativo: `.agents/profiles/` a Orca Bot Identities y Standing Instructions (M).
-  - [T-236] Optimización Reactiva de Coordinación en `orca-reactive-wait.sh` (Despertar Nativo sin Polling) (S).
-  - [T-237] Validación Integral del Control Plane, Sincronización de Flota y Cierre de Sprint 44 (S).
+- **Sprint 45**: Revisor Hydrogen, Seguridad UI Pública, Calibración de Paralelismo y Hardening del Harness (T-238 a T-242). En curso. Ver `docs/sprints/sprint-45.md`.
+  - [T-238] Revisor Desatendido Adversarial con Hydrogen y Auditoría de Diffs Post-Implementación (M).
+  - [T-239] Auditoría Heurística de Seguridad para UIs Públicas (`security-scan.sh`) (M).
+  - [T-240] Batería de Calibración de Paralelismo de Workers (Orca Worktrees `C=2` & Hydrogen) (M).
+  - [T-241] Corrección de Anomalías del Harness del Core (Rutas `file:///`, Inventory Check Hot-Folders, Sanitización de Digests) (S).
+  - [T-242] Absorción de Actualizaciones de Flota (Hermes v0.23.5, Infisical v0.45.15), Validación Integral del Control Plane y Cierre de Sprint 45 (S).
 
 ## Próximo
+- **Sprint 44**: Integración Nativa con Orca 1.4.268, Gobernanza de Bots y Actualización del Stack de Flota (T-233 a T-237). Formalizado como release `v1.40.0` en `multi-agent`. Ver `docs/sprints/_archived/sprint-44.md`.
 - **Sprint 43**: Dashboard Homepage Operativo, Stack Completo Coolify y Telemetría Multi-Host Glances DataManager (T-228 a T-232). Formalizado como release `v1.39.0` en `multi-agent`. Ver `docs/sprints/_archived/sprint-43.md`.
 - **Sprint 42**: Hermes VPS Autonomía Proactiva, Auto-Sincronización del Core, Recarga en Caliente de Skills y Contratos Operativos (T-224 a T-227). Formalizado como release `v1.38.0` en `multi-agent`. Ver `docs/sprints/_archived/sprint-42.md`.
 - **Sprint 41**: Orquestación, Sincronización Bidireccional Core-Satélites y Universalización de Despliegues Coolify (T-219 a T-223). Formalizado como release `v1.37.0` en `multi-agent`. Ver `docs/sprints/_archived/sprint-41.md`.
