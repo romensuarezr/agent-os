@@ -123,12 +123,12 @@ const nextConfig = {
 
 ---
 
-## 5. Verificación Determinista con `audit-web-compliance.sh`
+## 5. Verificación Determinista con `audit-web-compliance.sh` y `ui-dynamic-audit.sh`
 
 Para verificar el cumplimiento técnico del satélite sin consumo de tokens, ejecutar:
 
 ```bash
-# Diagnóstico de un proyecto satélite:
+# Diagnóstico estático de un proyecto satélite:
 bash scripts/agent/audit-web-compliance.sh --path /ruta/al/satelite --json
 ```
 
@@ -137,3 +137,12 @@ El script inspecciona:
 2. Rutas legales `/aviso-legal`, `/politica-privacidad` y `/politica-cookies`.
 3. Cabeceras HTTP de seguridad configuradas en el archivo de configuración del framework.
 4. Presencia de `robots.txt` y `sitemap.xml`.
+
+### 5.1 Auditoría Dinámica de Accesibilidad Web (WCAG A/AA con axe-core)
+
+Para verificar dinámicamente la conformidad con WCAG y descartar barreras de accesibilidad en la UI en ejecución:
+
+```bash
+# Auditoría dinámica headless con Playwright y @axe-core/playwright:
+bash scripts/agent/ui-dynamic-audit.sh --url http://localhost:3000 --strict
+```

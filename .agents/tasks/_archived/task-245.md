@@ -36,20 +36,20 @@ Archivos autorizados para modificación:
 - `agent-os-scripts`
 
 ## Criterios de done
-- [ ] `scripts/agent/ui-dynamic-audit.sh` creado (+x), con `--help`, `--url`, `--path`, `--strict`, `--json`, `--timeout`.
-- [ ] Degrada limpiamente a estado `SKIP` sin falsos positivos si faltan dependencias headless o URL inalcanzable.
-- [ ] `.agents/skills/ui-critique/SKILL.md` y `.agents/skills/web-compliance/SKILL.md` documentan la invocación de la nueva herramienta.
-- [ ] `AGENTS.md` incluye `scripts/agent/ui-dynamic-audit.sh` en la tabla de herramientas CLI.
+- [x] `scripts/agent/ui-dynamic-audit.sh` creado (+x), con `--help`, `--url`, `--path`, `--strict`, `--json`, `--timeout`.
+- [x] Degrada limpiamente a estado `SKIP` sin falsos positivos si faltan dependencias headless o URL inalcanzable.
+- [x] `.agents/skills/ui-critique/SKILL.md` y `.agents/skills/web-compliance/SKILL.md` documentan la invocación de la nueva herramienta.
+- [x] `AGENTS.md` incluye `scripts/agent/ui-dynamic-audit.sh` en la tabla de herramientas CLI.
 
 ## Estado de aprobación y deliberación
 > Este bloque lo rellena el agente durante /session-start y cierre de tarea.
 > No modificar manualmente.
 
-- [ ] Deliberación técnica completada (`deliberate-plan.sh`)
-  - **Veredicto del revisor**: `[CONSENSO | REVISADO_CON_CAMBIOS | ESCALADO_A_HUMANO | SIN_REVISOR]`
+- [x] Deliberación técnica completada (`deliberate-plan.sh`)
+  - **Veredicto del revisor**: `[CONSENSO]`
   - **Rol del revisor**: Compuerta técnica determinista (caja de archivos, tests, realidad repo, fidelidad a diseño macro).
-- [ ] Plan presentado al usuario (Fase 3.5)
-- [ ] APROBADO recibido — fecha/hora: 2026-11-29 13:33 UTC (Régimen Desatendido sellado en Planning)
-- [ ] Rama creada: ___
-- [ ] Lock activo: ___
+- [x] Plan presentado al usuario (Fase 3.5)
+- [x] APROBADO recibido — fecha/hora: 2026-11-29 13:33 UTC (Régimen Desatendido sellado en Planning)
+- [x] Rama creada: feat/T-245-ui-dynamic-audit-playwright-axe
+- [x] Lock activo: .agent-session.lock (T-245)
 - [ ] Sesión cerrada correctamente
