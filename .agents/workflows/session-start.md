@@ -118,7 +118,7 @@ bash scripts/agent/check-session.sh
      - **Caja > 3 archivos o cambios transversales**:
        - Si existe incertidumbre arquitectónica o dependencias externas nuevas: playbook `scout-then-build`.
        - Si combina diseño conceptual exigente con código mecánico intensivo: playbook `plan-big-execute-small`.
-       - Si pertenece a un carril DAG independiente y concurrente del sprint: playbook `parallel-worktrees` (despacho mediante `worktree-dispatch.sh`).
+       - Si pertenece a un carril DAG independiente y concurrente del sprint: playbook `parallel-worktrees` (despacho mediante `worktree-dispatch.sh`). Concurrencia máxima operativa acotada a `C=2` (T-240/T-243), con degradación secuencial automática si se alcanza el tope. La consolidación y merge hacia la rama base corresponde exclusivamente al Coordinador en la sesión principal mediante `worktree-merge.sh`.
        - Si altera interfaces críticas, seguridad o contratos globales: activar playbook `review-gate`.
    - Declarar el playbook seleccionado en el encabezado del borrador del plan (`.agents/context/plan-draft.md`).
 3. Identificar skills relevantes declaradas en el task file por nombre. No activarlas aún.
@@ -287,7 +287,7 @@ Bajo el régimen Desatendido, la integración y cierre se completan de forma aut
 1. **Ejecución y pruebas**: Verificar suite de control plane completa y linters en verde.
 2. **Publicación remota previa**: Publicar la rama de feature en remoto (`git push origin feat/T-XXX-...`).
 3. **Acreditación del recibo**: El informe y notas de la tarea acreditan el recibo de deliberación (referenciando el veredicto `CONSENSO` y el identificador/SHA del recibo generado en `.agents/context/deliberation-T-XXX.json`).
-4. **Integración controlada**: Cambiar a la rama base (ej. `git checkout multi-agent`), ejecutar merge `--no-ff` (`git merge --no-ff feat/T-XXX-... -m "Merge branch 'feat/T-XXX-...' into multi-agent"`), empujar a origin (`git push origin multi-agent`) y eliminar la rama feature remota y local.
+4. **Integración controlada**: Cambiar a la rama base (ej. `git checkout multi-agent`), ejecutar merge `--no-ff` (`git merge --no-ff feat/T-XXX-... -m "Merge branch 'feat/T-XXX-...' into multi-agent"`), empujar a origin (`git push origin multi-agent`) y eliminar la rama feature remota y local. En ejecuciones multi-carril concurrentes (`C=2`), `worktree-merge.sh` resuelve automáticamente la ruta desde `.agents/context/dispatched.jsonl` y soporta integración segura con fallback controlado ante avance previo de `HEAD` en carriles disjuntos, abortando limpiamente (`git merge --abort`) ante conflictos.
 5. **Cierre y Digest atómico**: Ejecutar `bash scripts/agent/close-task.sh T-XXX "tipo(scope): descripción"`. El script ejecuta internamente `design-digest.sh`, el cual redacta secretos y rutas de forma determinista, persistiendo `T-XXX-digest.md` y `T-XXX-raw.json` en `docs/sprints/design-decisions/` y commiteando atómicamente. La persistencia definitiva del digest y raw ocurre en el cierre, sin requerir la publicación manual previa del archivo JSON crudo en origin antes del merge.
 6. **Encadenamiento desatendido a la siguiente tarea**:
    Bajo el régimen Desatendido (alias histórico «Opción D»), tras completarse el commit atómico con `close-task.sh`:

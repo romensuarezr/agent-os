@@ -37,21 +37,21 @@ Archivos autorizados para modificación:
 - `implementar-feature-dry`
 
 ## Criterios de done
-- [ ] `orchestration-playbooks.yaml` declara `max_concurrent_workers: 2` y políticas de fallback.
-- [ ] `worktree-dispatch.sh` implementa control de `--max-concurrency` sin romper compatibilidad actual.
-- [ ] `worktree-merge.sh` resuelve rutas desde registro y soporta integración secuencial de carriles paralelos disjuntos sin conflictos.
-- [ ] `orca-orchestrate.sh` y `.agents/workflows/session-start.md` actualizados con reglas de paralelismo `C=2`.
-- [ ] Scripts pasan sintaxis bash (`bash -n`), preservan `+x` y son compatibles Linux/macOS.
+- [x] `orchestration-playbooks.yaml` declara `max_concurrent_workers: 2` y políticas de fallback.
+- [x] `worktree-dispatch.sh` implementa control de `--max-concurrency` sin romper compatibilidad actual.
+- [x] `worktree-merge.sh` resuelve rutas desde registro y soporta integración secuencial de carriles paralelos disjuntos sin conflictos.
+- [x] `orca-orchestrate.sh` y `.agents/workflows/session-start.md` actualizados con reglas de paralelismo `C=2`.
+- [x] Scripts pasan sintaxis bash (`bash -n`), preservan `+x` y son compatibles Linux/macOS.
 
 ## Estado de aprobación y deliberación
 > Este bloque lo rellena el agente durante /session-start y cierre de tarea.
 > No modificar manualmente.
 
-- [ ] Deliberación técnica completada (`deliberate-plan.sh`)
-  - **Veredicto del revisor**: `[CONSENSO | REVISADO_CON_CAMBIOS | ESCALADO_A_HUMANO | SIN_REVISOR]`
+- [x] Deliberación técnica completada (`deliberate-plan.sh`)
+  - **Veredicto del revisor**: `[CONSENSO]`
   - **Rol del revisor**: Compuerta técnica determinista (caja de archivos, tests, realidad repo, fidelidad a diseño macro).
-- [ ] Plan presentado al usuario (Fase 3.5)
-- [ ] APROBADO recibido — fecha/hora: 2026-11-29 13:33 UTC (Régimen Desatendido sellado en Planning)
-- [ ] Rama creada: ___
-- [ ] Lock activo: ___
+- [x] Plan presentado al usuario (Fase 3.5)
+- [x] APROBADO recibido — fecha/hora: 2026-11-29 13:33 UTC (Régimen Desatendido sellado en Planning)
+- [x] Rama creada: feat/T-243-parallelism-c2-multilane-merge
+- [x] Lock activo: .agent-session.lock (T-243)
 - [ ] Sesión cerrada correctamente

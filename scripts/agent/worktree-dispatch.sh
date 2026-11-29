@@ -31,6 +31,7 @@ BASE=""
 BRANCH=""
 WORKTREE_PATH=""
 REGISTRY="${WORKTREE_REGISTRY:-$ROOT_DIR/.agents/context/dispatched.jsonl}"
+MAX_CONCURRENCY="${WORKTREE_MAX_CONCURRENCY:-2}"
 FORCE=false
 JSON_MODE=false
 
@@ -46,6 +47,7 @@ Opciones:
   --path <DIR>            Ruta del worktree (default: <padre>/<repo>-<task-id>/,
                             hermano al repo, fuera del árbol).
   --registry <PATH>       Ruta del registro de despachos (default: .agents/context/dispatched.jsonl).
+  --max-concurrency <N>   Límite de concurrencia de worktrees activos (default: 2 o WORKTREE_MAX_CONCURRENCY).
   --force                 Limpia y recrea el worktree si ya existe.
   --json                  Emite únicamente JSON plano a stdout.
   -h, --help              Muestra esta ayuda.
@@ -76,6 +78,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --registry)
       REGISTRY="$2"
+      shift 2
+      ;;
+    --max-concurrency)
+      MAX_CONCURRENCY="$2"
       shift 2
       ;;
     --force)
@@ -157,6 +163,30 @@ if [ "$FREE_KB" -lt $((MIN_FREE_GB * 1024 * 1024)) ]; then
     log "   Política: ADR 004. Libera espacio o ajusta WORKTREE_MIN_FREE_GB."
   fi
   exit 1
+fi
+
+# ------------------------------------------------------------------------------
+# 0b. Gate de concurrencia controlada (T-240, T-243): límite C=2
+# ------------------------------------------------------------------------------
+if [[ "$MAX_CONCURRENCY" =~ ^[0-9]+$ ]] && [ "$MAX_CONCURRENCY" -gt 0 ]; then
+  git worktree prune 2>/dev/null || true
+  ACTIVE_WT_COUNT="$(git worktree list --porcelain 2>/dev/null | grep '^worktree ' | grep -v "^worktree $(pwd -P)$" | grep -v "^worktree $ROOT_DIR$" | wc -l || echo 0)"
+  
+  RESOLVED_CURRENT="$( (cd "$WORKTREE_PATH" 2>/dev/null && pwd -P) || echo "$WORKTREE_PATH" )"
+  IS_CURRENT_EXISTING=false
+  if [ -d "$WORKTREE_PATH" ] || (git worktree list --porcelain 2>/dev/null | grep -q "worktree $RESOLVED_CURRENT"); then
+    IS_CURRENT_EXISTING=true
+  fi
+
+  if [ "$IS_CURRENT_EXISTING" = false ] && [ "$ACTIVE_WT_COUNT" -ge "$MAX_CONCURRENCY" ]; then
+    if [ "$JSON_MODE" = true ]; then
+      python3 -c "import json, sys; print(json.dumps({'task_id': sys.argv[1], 'status': 'CONCURRENCY_LIMIT_REACHED', 'error': 'Límite de concurrencia alcanzado', 'active_worktrees': int(sys.argv[2]), 'max_concurrency': int(sys.argv[3]), 'exit_code': 1}))" "$TASK_ID" "$ACTIVE_WT_COUNT" "$MAX_CONCURRENCY"
+    else
+      log "❌ ERROR: Límite de concurrencia alcanzado ($ACTIVE_WT_COUNT worktrees activos, máximo: $MAX_CONCURRENCY)."
+      log "   Política: C=2 (T-240/T-243). Espera a que finalice un carril e intégralo con worktree-merge.sh."
+    fi
+    exit 1
+  fi
 fi
 
 # ------------------------------------------------------------------------------
