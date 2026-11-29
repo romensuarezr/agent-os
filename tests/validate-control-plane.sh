@@ -305,7 +305,7 @@ fi
 # ------------------------------------------------------------------------------
 echo ""
 echo -e "🔍 [9/38] Verificando sintaxis y permisos de scripts de metas, orquestación, promoción, tooling y auditoría..."
-ORCH_SCRIPTS=("scripts/agent/verify-goal.sh" "scripts/agent/worktree-dispatch.sh" "scripts/agent/worktree-merge.sh" "scripts/agent/promote-to-main.sh" "scripts/agent/check-tooling-updates.sh" "scripts/agent/audit-satellites.sh" "scripts/agent/security-scan.sh" "scripts/ops/coolify.sh")
+ORCH_SCRIPTS=("scripts/agent/verify-goal.sh" "scripts/agent/worktree-dispatch.sh" "scripts/agent/worktree-merge.sh" "scripts/agent/promote-to-main.sh" "scripts/agent/check-tooling-updates.sh" "scripts/agent/audit-satellites.sh" "scripts/agent/security-scan.sh" "scripts/ops/coolify.sh" "scripts/agent/ui-dynamic-audit.sh")
 
 for s in "${ORCH_SCRIPTS[@]}"; do
   if [ ! -f "$s" ]; then
@@ -426,6 +426,95 @@ else
   ERRORS=$((ERRORS + 1))
 fi
 rm -rf "$OPS_TMP"
+
+# ------------------------------------------------------------------------------
+# Verificaciones Deterministas de Sprint 46 (T-243 a T-247)
+# ------------------------------------------------------------------------------
+# 1. ui-dynamic-audit.sh: ayuda y degradación SKIP (T-245)
+if UI_HELP="$(bash scripts/agent/ui-dynamic-audit.sh --help 2>&1)"; then
+  echo -e "  ✅ ui-dynamic-audit.sh expone ayuda estándar (--help)."
+else
+  echo -e "  ❌ ui-dynamic-audit.sh falló al invocar --help."
+  ERRORS=$((ERRORS + 1))
+fi
+
+UI_AUDIT_SKIP_RC=0
+bash scripts/agent/ui-dynamic-audit.sh --url "http://127.0.0.1:9999" >/dev/null 2>&1 || UI_AUDIT_SKIP_RC=$?
+if [ "$UI_AUDIT_SKIP_RC" -eq 0 ]; then
+  echo -e "  ✅ ui-dynamic-audit.sh degrada limpiamente a SKIP (exit 0) sin herramientas obligatorias."
+else
+  echo -e "  ❌ ui-dynamic-audit.sh falló al degradar a SKIP (rc=$UI_AUDIT_SKIP_RC)."
+  ERRORS=$((ERRORS + 1))
+fi
+
+# 2. check-tooling-updates.sh: deduplicación contra _archived/ (T-247)
+CTU_ARCH_TEST="$(bash scripts/agent/check-tooling-updates.sh --generate-inbox 2>&1 || true)"
+if echo "$CTU_ARCH_TEST" | grep -q "ya archivada en _archived/, omitiendo creación duplicada"; then
+  echo -e "  ✅ check-tooling-updates.sh omite regeneración de propuestas archivadas en _archived/ (T-247)."
+else
+  echo -e "  ❌ check-tooling-updates.sh no detectó propuesta archivada en _archived/."
+  ERRORS=$((ERRORS + 1))
+fi
+
+# 3. security-scan.sh: manejo de diffs sin código modificado (T-244)
+SEC_DIFF_RC=0
+bash scripts/agent/security-scan.sh --diff "HEAD" >/dev/null 2>&1 || SEC_DIFF_RC=$?
+if [ "$SEC_DIFF_RC" -eq 0 ]; then
+  echo -e "  ✅ security-scan.sh --diff maneja limpiamente diffs sin código con exit 0 (T-244)."
+else
+  echo -e "  ❌ security-scan.sh --diff falló con código $SEC_DIFF_RC."
+  ERRORS=$((ERRORS + 1))
+fi
+
+# 4. verify-goal.sh: cableado de SECURITY_PASS en Sección 5 (T-244)
+if grep -q 'SECURITY_PASS' scripts/agent/verify-goal.sh && grep -q 'security_pass' scripts/agent/verify-goal.sh; then
+  echo -e "  ✅ verify-goal.sh integra SECURITY_PASS en Sección 5 y reporte JSON (T-244)."
+else
+  echo -e "  ❌ verify-goal.sh no integra SECURITY_PASS en Sección 5."
+  ERRORS=$((ERRORS + 1))
+fi
+
+# 5. design-digest.sh: aislamiento por --staged y --commit-msg (T-244)
+if grep -q -- '--staged' scripts/agent/design-digest.sh && grep -q -- '--commit-msg' scripts/agent/design-digest.sh; then
+  echo -e "  ✅ design-digest.sh soporta --staged y --commit-msg para aislamiento de tareas (T-244)."
+else
+  echo -e "  ❌ design-digest.sh no soporta --staged / --commit-msg."
+  ERRORS=$((ERRORS + 1))
+fi
+
+# 6. orchestration-playbooks.yaml: concurrencia C=2 (T-243)
+if python3 -c "
+import yaml
+d = yaml.safe_load(open('.agents/config/orchestration-playbooks.yaml'))
+assert d.get('concurrency', {}).get('max_concurrent_workers') == 2
+" 2>/dev/null; then
+  echo -e "  ✅ orchestration-playbooks.yaml configura concurrencia controlada C=2 (T-243)."
+else
+  echo -e "  ❌ orchestration-playbooks.yaml no tiene max_concurrent_workers: 2."
+  ERRORS=$((ERRORS + 1))
+fi
+
+# 7. Templates Docker Sandbox y Bloque F (T-246)
+DOCKER_WORKER_COMPOSE="templates/docker/docker-compose.worker.yml"
+DOCKER_WORKER_DOCKERFILE="templates/docker/worker-sandbox.Dockerfile"
+STORYBOARD_GATE="templates/workflows/media-storyboard-gate.md"
+STRUCTURED_DATA_RULE=".agents/rules/global/web-structured-data.md"
+
+if python3 -c "
+import yaml
+d = yaml.safe_load(open('$DOCKER_WORKER_COMPOSE'))
+worker = d['services'].get('worker-sandbox') or d['services'].get('worker')
+assert worker is not None, 'servicio worker-sandbox ausente'
+assert worker.get('user') == '10001:10001', 'user no es 10001:10001'
+assert worker.get('read_only') is True, 'read_only no es True'
+assert 'ALL' in worker.get('cap_drop', []), 'cap_drop ALL ausente'
+assert 'no-new-privileges:true' in worker.get('security_opt', []), 'no-new-privileges ausente'
+" 2>/dev/null && [ -f "$DOCKER_WORKER_DOCKERFILE" ] && [ -f "$STORYBOARD_GATE" ] && [ -f "$STRUCTURED_DATA_RULE" ]; then
+  echo -e "  ✅ Plantillas Docker worker sandbox (no-root, read_only) y Bloque F conformes (T-246)."
+else
+  echo -e "  ❌ Plantillas de aislamiento Docker o artefactos del Bloque F incumplen requisitos."
+  ERRORS=$((ERRORS + 1))
+fi
 
 # ------------------------------------------------------------------------------
 # 10. Validación Estricta de Frontmatter YAML en Perfiles Declarativos (.md)

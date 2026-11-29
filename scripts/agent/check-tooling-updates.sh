@@ -386,7 +386,14 @@ except Exception:
         esac
       done
 
-      # 2. Comprobar si ya existe una propuesta para esta versión exacta (de hoy o de fecha anterior)
+      # 2. Comprobar si ya existe una propuesta para esta versión exacta (en _archived/ o en inbox)
+      ARCHIVED_PROPOSALS=()
+      if [ -d "$ROOT_DIR/docs/idea-inbox/_archived" ]; then
+        for arch_doc in "$ROOT_DIR/docs/idea-inbox/_archived"/*"-${t_id}-v${CLEAN_LATEST}.md"; do
+          [ -f "$arch_doc" ] && ARCHIVED_PROPOSALS+=("$arch_doc")
+        done
+      fi
+
       EXISTING_PROPOSALS=()
       for exist_doc in "$ROOT_DIR/docs/idea-inbox"/*"-${t_id}-v${CLEAN_LATEST}.md"; do
         [ -f "$exist_doc" ] && EXISTING_PROPOSALS+=("$exist_doc")
@@ -399,8 +406,10 @@ except Exception:
         done
       fi
 
-      # 3. Solo crear el archivo si no existía previamente ninguna propuesta para esta versión
-      if [ "${#EXISTING_PROPOSALS[@]}" -eq 0 ]; then
+      # 3. Solo crear el archivo si no existía previamente ninguna propuesta en inbox ni archivada
+      if [ "${#ARCHIVED_PROPOSALS[@]}" -gt 0 ]; then
+        echo "ℹ️  Propuesta para ${t_id} v${CLEAN_LATEST} ya archivada en _archived/, omitiendo creación duplicada." >&2
+      elif [ "${#EXISTING_PROPOSALS[@]}" -eq 0 ]; then
         cat <<EOF > "$INBOX_FILE"
 # Idea: Actualización de ${t_name} a v${CLEAN_LATEST}
 
