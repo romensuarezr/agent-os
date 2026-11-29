@@ -1,0 +1,47 @@
+# ==============================================================================
+# templates/docker/docker-compose.worker.yml — Sandbox Aislado para Workers
+# ==============================================================================
+# Plantilla estándar para desplegar workers efímeros con aislamiento estricto
+# conforme a .agents/rules/global/agent-sandbox.md.
+#
+# Principios de seguridad aplicados:
+#   - user: "10001:10001" (no-root estricto).
+#   - read_only: true (filesystem raíz de solo lectura).
+#   - cap_drop: [ALL] (eliminación de todas las capacidades Linux).
+#   - security_opt: ["no-new-privileges:true"] (previene escalada de privilegios).
+#   - tmpfs acotado con noexec,nosuid para carpetas temporales.
+#   - Límites duros de PIDs y memoria.
+# ==============================================================================
+
+services:
+  worker-sandbox:
+    build:
+      context: .
+      dockerfile: worker-sandbox.Dockerfile
+    image: agent-os/worker-sandbox:latest
+    container_name: agent-worker-sandbox
+    user: "10001:10001"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+      - /tmp/cache:rw,noexec,nosuid,nodev,size=64m
+    volumes:
+      - type: bind
+        source: ./workspace
+        target: /workspace
+        read_only: false
+    environment:
+      - LANG=C.UTF-8
+      - LC_ALL=C.UTF-8
+      - NODE_ENV=production
+    pids_limit: 100
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2G
+    restart: "no"

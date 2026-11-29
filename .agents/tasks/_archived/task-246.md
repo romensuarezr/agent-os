@@ -31,20 +31,20 @@ Archivos autorizados para modificación:
 - `doc-maintainer`
 
 ## Criterios de done
-- [ ] `templates/docker/worker-sandbox.Dockerfile` y `docker-compose.worker.yml` cumplen `agent-sandbox.md` (no-root, `read_only`, `cap_drop: ALL`, `no-new-privileges`) y sintaxis YAML válida.
-- [ ] `templates/workflows/media-storyboard-gate.md` creado con estructura de 5–6 fotogramas y compuerta explícita.
-- [ ] `.agents/rules/global/web-structured-data.md` creado con frontmatter estándar, reglas JSON-LD/Schema.org y verificación determinista.
-- [ ] Cero literales de infraestructura privada ni credenciales en los 4 artefactos.
+- [x] `templates/docker/worker-sandbox.Dockerfile` y `docker-compose.worker.yml` cumplen `agent-sandbox.md` (no-root, `read_only`, `cap_drop: ALL`, `no-new-privileges`) y sintaxis YAML válida.
+- [x] `templates/workflows/media-storyboard-gate.md` creado con estructura de 5–6 fotogramas y compuerta explícita.
+- [x] `.agents/rules/global/web-structured-data.md` creado con frontmatter estándar, reglas JSON-LD/Schema.org y verificación determinista.
+- [x] Cero literales de infraestructura privada ni credenciales en los 4 artefactos.
 
 ## Estado de aprobación y deliberación
 > Este bloque lo rellena el agente durante /session-start y cierre de tarea.
 > No modificar manualmente.
 
-- [ ] Deliberación técnica completada (`deliberate-plan.sh`)
-  - **Veredicto del revisor**: `[CONSENSO | REVISADO_CON_CAMBIOS | ESCALADO_A_HUMANO | SIN_REVISOR]`
+- [x] Deliberación técnica completada (`deliberate-plan.sh`)
+  - **Veredicto del revisor**: `[CONSENSO]`
   - **Rol del revisor**: Compuerta técnica determinista (caja de archivos, tests, realidad repo, fidelidad a diseño macro).
-- [ ] Plan presentado al usuario (Fase 3.5)
-- [ ] APROBADO recibido — fecha/hora: 2026-11-29 13:33 UTC (Régimen Desatendido sellado en Planning)
-- [ ] Rama creada: ___
-- [ ] Lock activo: ___
-- [ ] Sesión cerrada correctamente
+- [x] Plan presentado al usuario (Fase 3.5)
+- [x] APROBADO recibido — fecha/hora: 2026-11-29 13:33 UTC (Régimen Desatendido sellado en Planning)
+- [x] Rama creada: feat/T-246-worker-sandbox-and-block-f
+- [x] Lock activo: .agent-session.lock (T-246)
+- [x] Sesión cerrada correctamente

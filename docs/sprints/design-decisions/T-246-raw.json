@@ -1,0 +1,19 @@
+{
+  "task_id": "T-246",
+  "verdict": "CONSENSO",
+  "role": "mock-judge",
+  "evaluator_tier": "mock",
+  "model": "gemini-4-hydrogen-medium",
+  "diff_audited": false,
+  "rounds_executed": 1,
+  "timeout_seconds": 5,
+  "design_summary": "El plan T-246 cumple los principios de agent-sandbox.md implementando contenedores no-root y hardening sin privilegios, adem\u00e1s de incorporar los artefactos pendientes del Bloque F sin costes de tokens ni exposici\u00f3n de credenciales.",
+  "objections": [],
+  "corrections": [],
+  "skills_evaluation": {
+    "status": "verified",
+    "details": "Skills rule-creator y doc-maintainer aplicadas correctamente a la creaci\u00f3n de plantillas y reglas globales."
+  },
+  "inventory_scoped_bytes": 2307,
+  "plan_source": ".agents/context/plan-draft.md"
+}
