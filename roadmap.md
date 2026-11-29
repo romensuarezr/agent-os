@@ -1,14 +1,15 @@
 # Roadmap — agent-os
 
 ## En curso
-- **Sprint 45**: Revisor Hydrogen, Seguridad UI Pública, Calibración de Paralelismo y Hardening del Harness (T-238 a T-242). En curso. Ver `docs/sprints/sprint-45.md`.
-  - [T-238] Revisor Desatendido Adversarial con Hydrogen y Auditoría de Diffs Post-Implementación (M).
-  - [T-239] Auditoría Heurística de Seguridad para UIs Públicas (`security-scan.sh`) (M).
-  - [T-240] Batería de Calibración de Paralelismo de Workers (Orca Worktrees `C=2` & Hydrogen) (M).
-  - [T-241] Corrección de Anomalías del Harness del Core (Rutas `file:///`, Inventory Check Hot-Folders, Sanitización de Digests) (S).
-  - [T-242] Absorción de Actualizaciones de Flota (Hermes v0.23.5, Infisical v0.45.15), Validación Integral del Control Plane y Cierre de Sprint 45 (S).
+- **Sprint 46**: Paralelismo Operativo `C=2`, Remediación del Revisor Adversarial, Auditoría Dinámica UI y Sandbox de Workers (T-243 a T-247). 🟡 En curso. Ver `docs/sprints/sprint-46.md`.
+  - [T-243] Activación Operativa de Paralelismo Controlado (`C=2`) en Orquestación, Merge Multi-Carril y Sesión (M). 🟡 En curso.
+  - [T-244] Remediación de Hallazgos del Revisor Adversarial en `design-digest.sh`, `security-scan.sh`, `verify-goal.sh` y `deliberate-plan.sh` (M). 🟡 En curso.
+  - [T-245] Auditoría Dinámica de UIs Públicas con Playwright & `@axe-core/playwright` (`ui-dynamic-audit.sh`) (M). 🟡 En curso.
+  - [T-246] Aislamiento de Workers en Contenedor No-Root y Bloque F (Storyboard Gate & Datos Estructurados GEO) (S). 🟡 En curso.
+  - [T-247] Deduplicación de Inbox en `check-tooling-updates.sh`, Validación Integral del Control Plane y Cierre de Sprint 46 (S). 🟡 En curso.
 
 ## Próximo
+- **Sprint 45**: Revisor Hydrogen, Seguridad UI Pública, Calibración de Paralelismo y Hardening del Harness (T-238 a T-242). Formalizado como release `v1.41.0` en `multi-agent`. Ver `docs/sprints/_archived/sprint-45.md`.
 - **Sprint 44**: Integración Nativa con Orca 1.4.268, Gobernanza de Bots y Actualización del Stack de Flota (T-233 a T-237). Formalizado como release `v1.40.0` en `multi-agent`. Ver `docs/sprints/_archived/sprint-44.md`.
 - **Sprint 43**: Dashboard Homepage Operativo, Stack Completo Coolify y Telemetría Multi-Host Glances DataManager (T-228 a T-232). Formalizado como release `v1.39.0` en `multi-agent`. Ver `docs/sprints/_archived/sprint-43.md`.
 - **Sprint 42**: Hermes VPS Autonomía Proactiva, Auto-Sincronización del Core, Recarga en Caliente de Skills y Contratos Operativos (T-224 a T-227). Formalizado como release `v1.38.0` en `multi-agent`. Ver `docs/sprints/_archived/sprint-42.md`.
