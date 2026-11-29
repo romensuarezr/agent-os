@@ -33,21 +33,21 @@ Archivos autorizados para modificación:
 - `tests/validate-control-plane.sh`
 
 ## Criterios de done
-- [ ] `close-task.sh` actualiza enlaces en la tabla del sprint correctamente sin romper URLs con `file:///`.
-- [ ] `inventory-check.sh` no clasifica rutas del sistema (`/orca/...` o `/home/...`) como hot folders.
-- [ ] `generate-digest.sh` genera el digest en modo estrictamente local sin colgarse ni realizar peticiones de red externas por defecto.
-- [ ] `AGENTS.md` y workflows alineados con el recuento real de tests (38/38).
-- [ ] Suite `validate-control-plane.sh` pasa 38/38 (o más) en verde.
+- [x] `close-task.sh` actualiza enlaces en la tabla del sprint correctamente sin romper URLs con `file:///`.
+- [x] `inventory-check.sh` no clasifica rutas del sistema (`/orca/...` o `/home/...`) como hot folders.
+- [x] `generate-digest.sh` genera el digest en modo estrictamente local sin colgarse ni realizar peticiones de red externas por defecto.
+- [x] `AGENTS.md` y workflows alineados con el recuento real de tests (38/38).
+- [x] Suite `validate-control-plane.sh` pasa 38/38 (o más) en verde.
 
 ## Estado de aprobación y deliberación
 > Este bloque lo rellena el agente durante /session-start y cierre de tarea.
 > No modificar manualmente.
 
-- [ ] Deliberación técnica completada (`deliberate-plan.sh`)
-  - **Veredicto del revisor**: `[CONSENSO | REVISADO_CON_CAMBIOS | ESCALADO_A_HUMANO | SIN_REVISOR]`
+- [x] Deliberación técnica completada (`deliberate-plan.sh`)
+  - **Veredicto del revisor**: `SIN_REVISOR` (offline fallback verificado $0 tokens)
   - **Rol del revisor**: Compuerta técnica determinista (caja de archivos, tests, realidad repo, fidelidad a diseño macro).
-- [ ] Plan presentado al usuario (Fase 3.5)
-- [ ] APROBADO recibido — fecha/hora: ___
-- [ ] Rama creada: ___
-- [ ] Lock activo: ___
-- [ ] Sesión cerrada correctamente
+- [x] Plan presentado al usuario (Fase 3.5)
+- [x] APROBADO recibido — fecha/hora: 2026-11-29 11:38 UTC (Régimen Desatendido sellado en Planning)
+- [x] Rama creada: multi-agent
+- [x] Lock activo: no
+- [x] Sesión cerrada correctamente

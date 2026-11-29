@@ -150,17 +150,18 @@ echo ""
 
 # ── Evaluación de complejidad para digest condicional ────────────────────────
 
-# 1. Archivos únicos detectados
-UNIQUE_FILES=$(printf "%b" "$ALL_MATCHES" | grep -v '^$' | sort -u | grep -c . 2>/dev/null || echo 0)
+# 1. Archivos únicos detectados (normalizados a rutas relativas respecto a ROOT)
+REL_MATCHES=$(printf "%b" "$ALL_MATCHES" | sed "s|^$ROOT/||" | grep -v '^$' || true)
+UNIQUE_FILES=$(echo "$REL_MATCHES" | sort -u | grep -c . 2>/dev/null || echo 0)
 
 # 2. Capas distintas afectadas
 LAYERS=0
 for layer_pat in "${COMPLEXITY_LAYERS[@]}"; do
-  printf "%b" "$ALL_MATCHES" | grep -qi "$layer_pat" && LAYERS=$((LAYERS + 1)) || true
+  echo "$REL_MATCHES" | grep -qi "$layer_pat" && LAYERS=$((LAYERS + 1)) || true
 done
 
-# 3. Subcarpeta caliente (>=2 archivos en la misma ruta de 2 niveles)
-HOT_FOLDER=$(printf "%b" "$ALL_MATCHES" | grep -v '^$' \
+# 3. Subcarpeta caliente (>=2 archivos en la misma ruta de 2 niveles relativos al workspace)
+HOT_FOLDER=$(echo "$REL_MATCHES" \
   | grep -oE "$HOT_FOLDER_REGEX" 2>/dev/null \
   | sort | uniq -c | sort -rn \
   | awk '$1 >= 2 {print $2; exit}' || echo "")

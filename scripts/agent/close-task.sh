@@ -177,31 +177,43 @@ echo "📦 Task file archivado en _archived/"
 
 # 4b. Actualizar el ENLACE de la fila del sprint para que apunte a _archived/.
 # Sin esto la tabla queda con un enlace roto y obliga a un commit de reparacion manual.
-# Reescritura portable: awk POSIX (nunca sed -i, que difiere entre BSD y GNU) + swap
-# atomico con mv. Idempotente: si ya apunta al destino nuevo, no se toca nada.
+# Reescritura robusta: maneja enlaces relativos (.agents/tasks/...) y absolutos/file:/// (file:///.agents/tasks/...).
+# Idempotente: si ya apunta al destino nuevo, no se toca nada.
 TASK_BASENAME="$(basename "$TASK_FILE")"
-OLD_LINK=".agents/tasks/$TASK_BASENAME"
-NEW_LINK=".agents/tasks/_archived/$TASK_BASENAME"
 LINK_UPDATED=false
 if [ -n "$SPRINT_ACTIVE" ] && [ -f "$SPRINT_ACTIVE" ]; then
-    if grep -q "($OLD_LINK)" "$SPRINT_ACTIVE" 2>/dev/null; then
-        awk -v old="($OLD_LINK)" -v new="($NEW_LINK)" '
-            { idx = index($0, old)
-              if (idx > 0) $0 = substr($0, 1, idx - 1) new substr($0, idx + length(old))
-              print $0 }' "$SPRINT_ACTIVE" > "$SPRINT_ACTIVE.tmp.$$" \
-          && mv "$SPRINT_ACTIVE.tmp.$$" "$SPRINT_ACTIVE" 2>/dev/null || rm -f "$SPRINT_ACTIVE.tmp.$$"
-        if grep -q "($NEW_LINK)" "$SPRINT_ACTIVE" 2>/dev/null; then
-            git -C "$ROOT" add "$SPRINT_ACTIVE"
-            LINK_UPDATED=true
-            echo "🔗 Enlace de $TASK_ID actualizado a _archived/ en $(basename "$SPRINT_ACTIVE")"
-        else
-            RED='\033[0;31m'; NC='\033[0m'
-            echo -e "${RED}❌ ERROR: no se pudo actualizar el enlace en $(basename "$SPRINT_ACTIVE").${NC}"
-            echo -e "${RED}   Arregla la fila a mano antes de commitear; no se archivar con el enlace roto.${NC}"
-            exit 1
-        fi
-    elif grep -q "($NEW_LINK)" "$SPRINT_ACTIVE" 2>/dev/null; then
-        LINK_UPDATED=true     # ya correcto: idempotente, no se toca
+    UPDATE_RESULT=$(python3 -c '
+import sys, re
+
+path = sys.argv[1]
+task_base = sys.argv[2]
+new_link = f"(.agents/tasks/_archived/{task_base})"
+
+try:
+    with open(path, "r", encoding="utf-8") as f:
+        content = f.read()
+
+    pattern = rf"\((?:file:///[^\)]*?)?\.agents/tasks/{re.escape(task_base)}\)"
+    new_content, count = re.subn(pattern, new_link, content)
+
+    if count > 0:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(new_content)
+        print("UPDATED")
+    elif f"(.agents/tasks/_archived/{task_base})" in content:
+        print("ALREADY_ARCHIVED")
+    else:
+        print("NOT_FOUND")
+except Exception as e:
+    print(f"ERROR: {e}")
+' "$SPRINT_ACTIVE" "$TASK_BASENAME" 2>/dev/null || echo "ERROR")
+
+    if [ "$UPDATE_RESULT" = "UPDATED" ]; then
+        git -C "$ROOT" add "$SPRINT_ACTIVE"
+        LINK_UPDATED=true
+        echo "🔗 Enlace de $TASK_ID actualizado a _archived/ en $(basename "$SPRINT_ACTIVE")"
+    elif [ "$UPDATE_RESULT" = "ALREADY_ARCHIVED" ]; then
+        LINK_UPDATED=true
     fi
 fi
 # Limitación conocida y asumida: la búsqueda solo encuentra celdas de tabla

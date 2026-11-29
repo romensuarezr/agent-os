@@ -107,22 +107,25 @@ if command -v gitingest &>/dev/null; then
   echo "⚠️  gitingest falló, usando fallback local..."
 fi
 
-# ── Intento 2: gitingest vía URL (si el repo es público y hay curl) ──────────
-REMOTE_URL=$(git -C "$ROOT" remote get-url origin 2>/dev/null || echo "")
-if echo "$REMOTE_URL" | grep -q "github.com"; then
-  REPO_PATH=$(echo "$REMOTE_URL" | sed 's|.*github.com[:/]||;s|\.git$||')
-  INGEST_URL="https://gitingest.com/$REPO_PATH"
-  echo "⚙️  Intentando gitingest.com para $REPO_PATH..."
-  HTTP_BODY=$(curl -sf --max-time 15 \
-    -X POST "$INGEST_URL" \
-    -d "include_patterns=$FILTER" \
-    2>/dev/null || echo "")
-  if [ -n "$HTTP_BODY" ] && echo "$HTTP_BODY" | grep -q "Directory structure"; then
-    echo "$HTTP_BODY" > "$OUT_FILE"
-    echo "✅ Digest generado vía gitingest.com: $FILENAME"
-    exit 0
+# ── Intento 2: gitingest vía URL (solo si se habilita explícitamente con ENABLE_REMOTE_GITINGEST=1) ──
+# Por defecto se deshabilita para evitar peticiones de red externas no autorizadas y fugas de metadatos.
+if [ "${ENABLE_REMOTE_GITINGEST:-0}" = "1" ]; then
+  REMOTE_URL=$(git -C "$ROOT" remote get-url origin 2>/dev/null || echo "")
+  if echo "$REMOTE_URL" | grep -q "github\.com"; then
+    REPO_PATH=$(echo "$REMOTE_URL" | sed -E 's|.*github\.com[-_a-zA-Z0-9]*[:/]||;s|\.git$||')
+    INGEST_URL="https://gitingest.com/$REPO_PATH"
+    echo "⚙️  Intentando gitingest.com para $REPO_PATH..."
+    HTTP_BODY=$(curl -sf --max-time 10 \
+      -X POST "$INGEST_URL" \
+      -d "include_patterns=$FILTER" \
+      2>/dev/null || echo "")
+    if [ -n "$HTTP_BODY" ] && echo "$HTTP_BODY" | grep -q "Directory structure"; then
+      echo "$HTTP_BODY" > "$OUT_FILE"
+      echo "✅ Digest generado vía gitingest.com: $FILENAME"
+      exit 0
+    fi
+    echo "⚠️  gitingest.com no disponible, usando fallback local..."
   fi
-  echo "⚠️  gitingest.com no disponible, usando fallback local..."
 fi
 
 # ── Fallback local: árbol + contenido filtrado ───────────────────────────────
