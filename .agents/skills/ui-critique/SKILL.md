@@ -80,6 +80,12 @@ grep -rnE '<(div|span)[^>]*onClick' src/ app/ components/ 2>/dev/null
 grep -rnE '<(button|a)[^>]*className=' src/ app/ components/ 2>/dev/null | grep -v 'focus' | head -n 25
 ```
 
+### E. Auditoría Dinámica Headless de Renderizado y WCAG (Playwright & axe-core)
+```bash
+# Audita dinámicamente una UI en ejecución midiendo errores de consola (pageerror) y violaciones WCAG A/AA
+bash scripts/agent/ui-dynamic-audit.sh --url http://localhost:3000 --strict
+```
+
 ---
 
 ## 4. Estructura del Informe de Crítica UI
