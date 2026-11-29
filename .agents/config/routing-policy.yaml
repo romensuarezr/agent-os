@@ -87,11 +87,13 @@ task_routing_matrix:
     fallback: "ollama-local"
     timeout_seconds: 5
     max_automatic_rounds: 1
-    preferred_model: "auto"
+    preferred_model: "gemini-4-hydrogen-medium"
+    fallback_model: "gemini-4-hydrogen-high"
     agy_revisor:
       enabled: true
+      model: "gemini-4-hydrogen-medium"
       timeout_seconds: 60
-      effort: "low"
+      effort: "medium"
     orca_revisor:
       enabled: true
       agent: "opencode"

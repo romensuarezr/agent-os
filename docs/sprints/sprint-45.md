@@ -6,7 +6,7 @@
 ## Tareas
 | ID | Descripción | Tamaño | Estado | Dependencias | Task file |
 |---|---|:---:|:---:|:---:|:---:|
-| T-238 | Revisor Desatendido Adversarial con Hydrogen y Auditoría de Diffs Post-Implementación | M | 🟡 Pendiente | — | [.agents/tasks/task-238.md](.agents/tasks/task-238.md) |
+| T-238 | Revisor Desatendido Adversarial con Hydrogen y Auditoría de Diffs Post-Implementación | M | ✅ Hecho | — | [.agents/tasks/task-238.md](.agents/tasks/_archived/task-238.md) |
 | T-239 | Auditoría Heurística de Seguridad para UIs Públicas (`security-scan.sh`) | M | 🟡 Pendiente | — | [.agents/tasks/task-239.md](.agents/tasks/task-239.md) |
 | T-240 | Batería de Calibración de Paralelismo de Workers (Orca Worktrees `C=2` & Hydrogen) | M | 🟡 Pendiente | T-238 | [.agents/tasks/task-240.md](.agents/tasks/task-240.md) |
 | T-241 | Corrección de Anomalías del Harness del Core (Rutas `file:///`, Inventory Check Hot-Folders, Sanitización de Digests) | S | 🟡 Pendiente | — | [.agents/tasks/task-241.md](.agents/tasks/task-241.md) |

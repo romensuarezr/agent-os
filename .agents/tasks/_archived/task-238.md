@@ -33,21 +33,21 @@ Archivos autorizados para modificación:
 - `docs/architecture/deliberation-regime.md` (o doc técnica de revisión)
 
 ## Criterios de done
-- [ ] `routing-policy.yaml` actualizado con perfiles de Hydrogen asignados a revisión.
-- [ ] `deliberate-plan.sh` acepta `--diff` y realiza auditoría adversarial con salida parseable estándar (`CONSENSO`, `REVISADO_CON_CAMBIOS`, `ESCALADO_A_HUMANO`, `SIN_REVISOR`).
-- [ ] Soporte para selección de modelo `--model` en CLI con fallback a `routing-policy.yaml`.
-- [ ] Timeout de 5s y degradación limpia a `SIN_REVISOR` preservada.
-- [ ] Tests de `validate-control-plane.sh` pasan sin regresiones.
+- [x] `routing-policy.yaml` actualizado con perfiles de Hydrogen asignados a revisión.
+- [x] `deliberate-plan.sh` acepta `--diff` y realiza auditoría adversarial con salida parseable estándar (`CONSENSO`, `REVISADO_CON_CAMBIOS`, `ESCALADO_A_HUMANO`, `SIN_REVISOR`).
+- [x] Soporte para selección de modelo `--model` en CLI con fallback a `routing-policy.yaml`.
+- [x] Timeout de 5s y degradación limpia a `SIN_REVISOR` preservada.
+- [x] Tests de `validate-control-plane.sh` pasan sin regresiones.
 
 ## Estado de aprobación y deliberación
 > Este bloque lo rellena el agente durante /session-start y cierre de tarea.
 > No modificar manualmente.
 
-- [ ] Deliberación técnica completada (`deliberate-plan.sh`)
-  - **Veredicto del revisor**: `[CONSENSO | REVISADO_CON_CAMBIOS | ESCALADO_A_HUMANO | SIN_REVISOR]`
+- [x] Deliberación técnica completada (`deliberate-plan.sh`)
+  - **Veredicto del revisor**: `SIN_REVISOR` (offline fallback verificado $0 tokens)
   - **Rol del revisor**: Compuerta técnica determinista (caja de archivos, tests, realidad repo, fidelidad a diseño macro).
-- [ ] Plan presentado al usuario (Fase 3.5)
-- [ ] APROBADO recibido — fecha/hora: ___
-- [ ] Rama creada: ___
-- [ ] Lock activo: ___
-- [ ] Sesión cerrada correctamente
+- [x] Plan presentado al usuario (Fase 3.5)
+- [x] APROBADO recibido — fecha/hora: 2026-11-29 11:38 UTC (Régimen Desatendido sellado en Planning)
+- [x] Rama creada: multi-agent
+- [x] Lock activo: no
+- [x] Sesión cerrada correctamente

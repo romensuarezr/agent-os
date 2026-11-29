@@ -33,6 +33,7 @@ fi
 TASK_ID="T-UNKNOWN"
 PLAN_FILE=""
 PLAN_TEXT=""
+DIFF_TARGET=""
 PROFILES_DIR=""
 JSON_OUTPUT=false
 
@@ -40,16 +41,17 @@ for arg in "$@"; do
     if [ "$arg" = "-h" ] || [ "$arg" = "--help" ]; then
         if command -v show_help >/dev/null 2>&1; then
             show_help "generate-reviewer-spec.sh" \
-                "bash scripts/agent/lib/generate-reviewer-spec.sh [--task-id <ID>] [--plan <PATH> | --plan-text <TEXT>] [--profiles-dir <DIR>] [--json]" \
+                "bash scripts/agent/lib/generate-reviewer-spec.sh [--task-id <ID>] [--plan <PATH> | --plan-text <TEXT>] [--diff <TARGET>] [--profiles-dir <DIR>] [--json]" \
                 "Compila la directiva de ejecución (--spec) para el Revisor Ejecutor de Orca desde qa-judge.md y reviewer.yaml." \
                 "--task-id <ID>           ID de la tarea a evaluar (defecto: T-UNKNOWN)." \
                 "--plan <PATH>            Ruta al borrador del plan en markdown." \
                 "--plan-text <TEXT>       Contenido directo del plan a evaluar." \
+                "--diff <TARGET>          Audita diff post-implementación (archivo de diff o rango git, ej: HEAD~1)." \
                 "--profiles-dir <DIR>     Directorio alternativo de perfiles (defecto: .agents/profiles)." \
                 "--json                   Emite la salida estructurada en JSON con las 4 claves canónicas." \
                 "ejemplo: bash scripts/agent/lib/generate-reviewer-spec.sh --task-id T-135 --plan .agents/context/plan-draft.md"
         else
-            echo "Uso: bash scripts/agent/lib/generate-reviewer-spec.sh [--task-id <ID>] [--plan <PATH>] [--json]"
+            echo "Uso: bash scripts/agent/lib/generate-reviewer-spec.sh [--task-id <ID>] [--plan <PATH>] [--diff <TARGET>] [--json]"
             exit 0
         fi
     fi
@@ -68,6 +70,15 @@ while [[ $# -gt 0 ]]; do
         --plan-text)
             PLAN_TEXT="${2:-}"
             shift 2
+            ;;
+        --diff)
+            if [[ $# -gt 1 && ! "$2" =~ ^-- ]]; then
+                DIFF_TARGET="$2"
+                shift 2
+            else
+                DIFF_TARGET="HEAD~1"
+                shift 1
+            fi
             ;;
         --profiles-dir)
             PROFILES_DIR="${2:-}"
@@ -116,11 +127,28 @@ elif [ -z "$PLAN_TEXT" ]; then
         PLAN_TEXT="$(cat "$REPO_ROOT/.agents/context/plan-draft-${TASK_ID}.md")"
     elif [ -f "$REPO_ROOT/.agents/context/plan-draft.md" ]; then
         PLAN_TEXT="$(cat "$REPO_ROOT/.agents/context/plan-draft.md")"
+    elif [ -n "$TASK_ID" ] && [ "$TASK_ID" != "T-UNKNOWN" ]; then
+        TASK_NUM="${TASK_ID#T-}"
+        if [ -f "$REPO_ROOT/.agents/tasks/task-${TASK_NUM}.md" ]; then
+            PLAN_TEXT="$(cat "$REPO_ROOT/.agents/tasks/task-${TASK_NUM}.md")"
+        fi
+    fi
+fi
+
+DIFF_CONTENT=""
+if [ -n "$DIFF_TARGET" ]; then
+    if [ -f "$DIFF_TARGET" ]; then
+        DIFF_CONTENT="$(cat "$DIFF_TARGET")"
+    else
+        DIFF_CONTENT="$(git -C "$REPO_ROOT" diff "$DIFF_TARGET" 2>/dev/null || true)"
+        if [ -z "$DIFF_CONTENT" ]; then
+            DIFF_CONTENT="$(git -C "$REPO_ROOT" diff HEAD 2>/dev/null || true)"
+        fi
     fi
 fi
 
 # Invocación del compilador determinista en Python
-python3 - "$QA_JUDGE_FILE" "$REVIEWER_FILE" "$TASK_ID" "$PLAN_TEXT" "$JSON_OUTPUT" "$REPO_ROOT" << 'PYEOF'
+python3 - "$QA_JUDGE_FILE" "$REVIEWER_FILE" "$TASK_ID" "$PLAN_TEXT" "$JSON_OUTPUT" "$REPO_ROOT" "$DIFF_CONTENT" << 'PYEOF'
 import os, sys, json
 
 qa_judge_path = sys.argv[1]
@@ -129,6 +157,7 @@ task_id = sys.argv[3]
 plan_content = sys.argv[4]
 as_json = sys.argv[5] == "true"
 repo_root = sys.argv[6]
+diff_content = sys.argv[7] if len(sys.argv) > 7 else ""
 
 def parse_simple_yaml(text):
     """Parser puro de YAML para diccionarios y listas estándar (sin dependencias externas)."""
@@ -390,6 +419,21 @@ if plan_content.strip():
         "```markdown",
         plan_content.strip(),
         "```",
+    ])
+
+if diff_content.strip():
+    lines.extend([
+        "",
+        "## 6. DIFF POST-IMPLEMENTACIÓN A AUDITAR",
+        "```diff",
+        diff_content.strip(),
+        "```",
+        "",
+        "### Criterios obligatorios de auditoría adversarial sobre el diff:",
+        "1. Caja de archivos: Auditar estrictamente que ningún archivo fuera de la lista autorizada en el task file/plan haya sido modificado o creado.",
+        "2. Centinelas y calidad: Auditar que no se hayan relajado centinelas, eliminado aserciones de tests, ni introducido bypasses de seguridad.",
+        "3. Ausencia de secretos y PII: Comprobar que no se introducen contraseñas, URLs privadas con IPs o rutas personales.",
+        "4. Si se detecta violación de la caja de archivos o regresiones evidentes, emitir veredicto REVISADO_CON_CAMBIOS o ESCALADO_A_HUMANO.",
     ])
 
 compiled_spec = "\n".join(lines)
