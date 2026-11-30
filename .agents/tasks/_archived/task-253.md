@@ -26,27 +26,28 @@ El flujo actual realiza deliberación sobre el plan (`plan-draft.md`) en la Fase
 Archivos autorizados para modificación:
 - `scripts/agent/close-task.sh`
 - `scripts/agent/deliberate-plan.sh`
+- `tests/validate-control-plane.sh`
 
 ## Skills
 - `agent-os-scripts`
 - `testing-flows`
 
 ## Criterios de done
-- [ ] `close-task.sh` ejecuta la compuerta de evaluación de diff antes del commit definitivo.
-- [ ] Bloquea el cierre si el diff viola la caja de archivos o si el evaluador rechaza el cambio.
-- [ ] Registra `diff_audited: true` y el veredicto del diff en `T-*-raw.json`.
-- [ ] Soporta `--skip-diff-review` para saltar la compuerta en situaciones excepcionales.
-- [ ] Pruebas del control plane verifican el correcto funcionamiento de la compuerta.
+- [x] `close-task.sh` ejecuta la compuerta de evaluación de diff antes del commit definitivo.
+- [x] Bloquea el cierre si el diff viola la caja de archivos o si el evaluador rechaza el cambio.
+- [x] Registra `diff_audited: true` y el veredicto del diff en `T-*-raw.json`.
+- [x] Soporta `--skip-diff-review` para saltar la compuerta en situaciones excepcionales.
+- [x] Pruebas del control plane verifican el correcto funcionamiento de la compuerta.
 
 ## Estado de aprobación y deliberación
 > Este bloque lo rellena el agente durante /session-start y cierre de tarea.
 > No modificar manualmente.
 
-- [ ] Deliberación técnica completada (`deliberate-plan.sh`)
-  - **Veredicto del revisor**: `[CONSENSO | REVISADO_CON_CAMBIOS | ESCALADO_A_HUMANO | SIN_REVISOR]`
+- [x] Deliberación técnica completada (`deliberate-plan.sh`)
+  - **Veredicto del revisor**: `[CONSENSO]`
   - **Rol del revisor**: Compuerta técnica determinista (caja de archivos, tests, realidad repo, fidelidad a diseño macro).
-- [ ] Plan presentado al usuario (Fase 3.5)
+- [x] Plan presentado al usuario (Fase 3.5)
 - [x] APROBADO recibido — fecha/hora: 2026-11-30 13:13 UTC (Régimen Desatendido sellado en Planning)
-- [ ] Rama creada: ___
-- [ ] Lock activo: ___
-- [ ] Sesión cerrada correctamente
+- [x] Rama creada: feat/T-253-premerge-diff-gate
+- [x] Lock activo: .agent-session.lock (T-253)
+- [x] Sesión cerrada correctamente

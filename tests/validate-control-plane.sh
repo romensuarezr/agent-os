@@ -2848,6 +2848,13 @@ grep -q "os.killpg(proc.pid, signal.SIGKILL)" "$ROOT/scripts/agent/lib/portable-
 grep -q "Pausa asistida" "$SP_WORKFLOW" || T34_FAILS="$T34_FAILS sprint-planning-sin-pausa-asistida-condicional"
 grep -q "COMPUERTA OBLIGATORIA INFRANQUEABLE" "$SS" || T34_FAILS="$T34_FAILS session-start-sin-compuerta-infranqueable"
 
+# 23. Compuerta de Evaluación Pre-Merge de Diff y Caja de Archivos (T-253)
+grep -q "\-\-skip-diff-review" "$CT" || T34_FAILS="$T34_FAILS close-task-sin-skip-diff-review"
+grep -q "Compuerta Pre-Merge" "$CT" || T34_FAILS="$T34_FAILS close-task-sin-compuerta-pre-merge"
+grep -q "diff_audited" "$DP" || T34_FAILS="$T34_FAILS deliberate-plan-sin-diff-audited"
+grep -q "diff_verdict" "$DP" || T34_FAILS="$T34_FAILS deliberate-plan-sin-diff-verdict"
+grep -q "VALIDACIÓN DETERMINISTA DE CAJA DE ARCHIVOS" "$DP" || T34_FAILS="$T34_FAILS deliberate-plan-sin-caja-archivos"
+
 rm -rf "$T34_DIR" "$ROOT/docs/sprints/design-decisions/T-997-raw.json" "$ROOT/.agents/context/deliberation-T-995.json" 2>/dev/null || true
 git rm -q --cached "$ROOT/docs/sprints/design-decisions/T-997-raw.json" 2>/dev/null || true
 

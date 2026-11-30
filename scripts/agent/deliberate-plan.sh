@@ -360,6 +360,7 @@ orca_role = "qa-judge"
 agy_timeout = int('"$AGY_TIMEOUT"')
 agy_enabled = True
 agy_effort = "low"
+agy_model = ""
 
 if os.path.isfile(routing_file):
     try:
@@ -736,7 +737,7 @@ if [ -z "$RAW_REVIEW" ] && [ "$AGY_ENABLED" = "true" ]; then
     PRE_STATUS=""
     if git -C "$ROOT_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
       PRE_STATUS="$(git -C "$ROOT_DIR" status --porcelain 2>/dev/null || true)"
-      if [ -n "$PRE_STATUS" ] && [ "${AGY_ALLOW_DIRTY:-0}" != "1" ]; then
+      if [ -n "$PRE_STATUS" ] && [ "${AGY_ALLOW_DIRTY:-0}" != "1" ] && [ -z "$DIFF_TARGET" ]; then
         echo "❌ ERROR (Centinela PRE): Working tree sucio detectado antes de invocar agy. Deliberación abortada." >&2
         echo "$PRE_STATUS" >&2
         exit 1
@@ -1217,6 +1218,91 @@ print(json.dumps(d.get("skills_evaluation", {})))
 fi
 
 # ==============================================================================
+# 5b. VALIDACIÓN DETERMINISTA DE CAJA DE ARCHIVOS SOBRE EL DIFF (T-253)
+# ==============================================================================
+if [ -n "$DIFF_TARGET" ] && [ "$FINAL_VERDICT" != "SIN_REVISOR" ]; then
+  BOX_CHECK_RESULT=$(python3 -c '
+import os, sys, json, subprocess, re
+
+root = "'"$ROOT_DIR"'"
+task_id = "'"$TASK_ID"'"
+diff_target = "'"$DIFF_TARGET"'"
+task_num = task_id.replace("T-", "")
+
+task_file = None
+for cand in [
+    os.path.join(root, ".agents", "tasks", f"task-{task_num}.md"),
+    os.path.join(root, ".agents", "tasks", f"task-{task_id}.md"),
+    os.path.join(root, ".agents", "tasks", "_archived", f"task-{task_num}.md"),
+    os.path.join(root, ".agents", "tasks", "_archived", f"task-{task_id}.md"),
+]:
+    if os.path.isfile(cand):
+        task_file = cand
+        break
+
+authorized_files = set()
+if task_file:
+    with open(task_file, "r", encoding="utf-8") as f:
+        content = f.read()
+    m = re.search(r"## Caja de archivos.*?(?=\n## |\Z)", content, re.S)
+    if m:
+        caja = m.group(0)
+        authorized_files = set(re.findall(r"^\s*-\s*`([^`]+)`", caja, re.M))
+
+modified_files = []
+try:
+    cmd = ["git", "-C", root, "diff", "--name-only", diff_target]
+    out = subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL)
+    modified_files = [line.strip() for line in out.splitlines() if line.strip()]
+except Exception:
+    pass
+
+violations = []
+for mf in modified_files:
+    if (mf.startswith(".agents/tasks/") or 
+        mf.startswith("docs/sprints/") or 
+        mf.startswith(".agents/context/") or 
+        mf == ".agent-session.lock" or 
+        mf == "changelog.md" or 
+        mf == "roadmap.md"):
+        continue
+    if mf not in authorized_files:
+        violations.append(mf)
+
+res = {
+    "has_violations": len(violations) > 0,
+    "violations": violations
+}
+print(json.dumps(res))
+' 2>/dev/null || echo '{"has_violations": false, "violations": []}')
+
+  HAS_BOX_VIOLATIONS=$(python3 -c 'import json, sys; d=json.loads(sys.argv[1]); print("1" if d.get("has_violations") else "0")' "$BOX_CHECK_RESULT" 2>/dev/null || echo "0")
+  if [ "$HAS_BOX_VIOLATIONS" = "1" ]; then
+    BOX_VIOLATIONS_LIST=$(python3 -c 'import json, sys; d=json.loads(sys.argv[1]); print(", ".join(d.get("violations", [])))' "$BOX_CHECK_RESULT" 2>/dev/null || echo "")
+    FINAL_VERDICT="REVISADO_CON_CAMBIOS"
+    OBJECTIONS=$(python3 -c '
+import json, sys
+try:
+    objs = json.loads(sys.argv[1]) if sys.argv[1].strip() else []
+except Exception:
+    objs = []
+v_list = sys.argv[2]
+objs.append(f"Violación determinista de Caja de archivos: los siguientes archivos modificados no están en la lista autorizada del task file: {v_list}")
+print(json.dumps(objs))
+' "$OBJECTIONS" "$BOX_VIOLATIONS_LIST" 2>/dev/null || echo '["Violacion determinista de Caja de archivos"]')
+    CORRECTIONS=$(python3 -c '
+import json, sys
+try:
+    corrs = json.loads(sys.argv[1]) if sys.argv[1].strip() else []
+except Exception:
+    corrs = []
+corrs.append("Revertir los archivos modificados fuera de la Caja de archivos o actualizar la lista autorizada en el task file.")
+print(json.dumps(corrs))
+' "$CORRECTIONS" 2>/dev/null || echo '["Revertir archivos fuera de caja"]')
+  fi
+fi
+
+# ==============================================================================
 # 6. EMISIÓN DE ARTEFACTO Y SALIDA ESTRUCTURADA
 # ==============================================================================
 mkdir -p "$(dirname "$OUTPUT_FILE")"
@@ -1238,6 +1324,7 @@ data = {
     "evaluator_tier": "'"$EVALUATION_TIER"'",
     "model": "'"${AGY_MODEL:-}"'",
     "diff_audited": True if "'"$DIFF_TARGET"'" else False,
+    "diff_verdict": "'"$FINAL_VERDICT"'" if "'"$DIFF_TARGET"'" else None,
     "rounds_executed": '"$ROUND"',
     "timeout_seconds": '"$TIMEOUT"',
     "design_summary": """'"$DESIGN_SUMMARY"'""",

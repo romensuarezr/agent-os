@@ -1,0 +1,20 @@
+{
+  "task_id": "T-253",
+  "verdict": "CONSENSO",
+  "role": "qa-judge",
+  "evaluator_tier": "agy",
+  "model": "gemini-4-hydrogen-medium",
+  "diff_audited": true,
+  "diff_verdict": "CONSENSO",
+  "rounds_executed": 1,
+  "timeout_seconds": 5,
+  "design_summary": "La implementaci\u00f3n de T-253 cumple fielmente con el dise\u00f1o macro aprobado en planning y respeta estrictamente la caja de archivos autorizada (scripts/agent/close-task.sh, scripts/agent/deliberate-plan.sh y tests/validate-control-plane.sh, adem\u00e1s de los archivos operativos esperados .agents/tasks/task-253.md y docs/sprints/sprint-48.md). En close-task.sh se cablea la compuerta pre-merge mediante deliberate-plan.sh --diff con comportamiento fail-closed ante errores o veredictos no aprobatorios, degradaci\u00f3n controlada ante SIN_REVISOR y soporte expl\u00edcito para --skip-diff-review.\n\nEn deliberate-plan.sh se a\u00f1ade la validaci\u00f3n determinista de la caja de archivos sobre el diff antes de emitir el veredicto final, se persiste diff_verdict junto a diff_audited en el artefacto JSON y se habilita la ejecuci\u00f3n sobre working trees con cambios pendientes \u00fanicamente cuando se audita un diff (--diff). Las aserciones a\u00f1adidas en tests/validate-control-plane.sh verifican la presencia de la compuerta y sus campos sin relajar centinelas ni introducir secretos o rutas personales.",
+  "objections": [],
+  "corrections": [],
+  "skills_evaluation": {
+    "status": "verified",
+    "details": "Las skills declaradas por el implementador (agent-os-scripts y testing-flows) existen en el repositorio, son pertinentes para la modificaci\u00f3n de scripts core y pruebas del control plane, y no pertenecen al conjunto prohibido para implementaci\u00f3n."
+  },
+  "inventory_scoped_bytes": 2369,
+  "plan_source": ".agents/tasks/task-253.md"
+}

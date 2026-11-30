@@ -18,6 +18,7 @@ for arg in "$@"; do
       "[TASK_ID]                Identificador opcional de la tarea (por defecto se deduce del nombre de la rama feat/T-XXX-...)" \
       "[mensaje]                Mensaje opcional de commit (por defecto: 'tipo(TASK_ID): descripcion')" \
       "-m, --message            Flag alternativo para especificar el mensaje de commit" \
+      "--skip-diff-review       Omite la compuerta de evaluación de diff previa al commit" \
       "-h, --help               Muestra este mensaje de ayuda" \
       "ejemplo: bash scripts/agent/close-task.sh" \
       "ejemplo: bash scripts/agent/close-task.sh \"feat(scope): descripcion\"" \
@@ -41,6 +42,10 @@ while [ $# -gt 0 ]; do
     -m|--message)
       shift
       CUSTOM_MSG="${1:-}"
+      shift
+      ;;
+    --skip-diff-review)
+      SKIP_DIFF_REVIEW=1
       shift
       ;;
     T-[0-9]*|[0-9]*)
@@ -143,7 +148,63 @@ else
   echo -e "${YELLOW}⚠️  SKIP_SPRINT_CHECK=1 activo — guardia de sprint omitida.${NC}"
 fi
 
-# 1c. Eliminar lock ANTES del stage (evita que quede incluido en el commit)
+# 1c. Compuerta de Evaluación Pre-Merge de Diff (T-253)
+if [ "${SKIP_DIFF_REVIEW:-0}" != "1" ]; then
+  DELIBERATE_SCRIPT="$SCRIPT_DIR/deliberate-plan.sh"
+  if [ -f "$DELIBERATE_SCRIPT" ] && [ -x "$DELIBERATE_SCRIPT" ]; then
+    echo "🔍 [Compuerta Pre-Merge] Evaluando diff de $TASK_ID con deliberate-plan.sh --diff..."
+    MERGE_BASE="$(git -C "$ROOT" merge-base HEAD multi-agent 2>/dev/null || echo "")"
+    HEAD_COMMIT="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo "")"
+    if [ -n "$MERGE_BASE" ] && [ "$MERGE_BASE" != "$HEAD_COMMIT" ]; then
+      BASE_REF="$MERGE_BASE"
+    else
+      BASE_REF="HEAD"
+    fi
+
+    if ! DIFF_VERDICT_JSON="$(bash "$DELIBERATE_SCRIPT" --task-id "$TASK_ID" --diff "$BASE_REF" --json 2>/dev/null)"; then
+      RED='\033[0;31m'; NC='\033[0m'
+      echo -e "${RED}❌ ERROR (Compuerta Pre-Merge): Falló la ejecución de deliberate-plan.sh (fail-closed).${NC}" >&2
+      exit 1
+    fi
+
+    DIFF_VERDICT="$(python3 -c 'import json, sys
+try:
+    d = json.loads(sys.argv[1])
+    print(d.get("verdict", "ERROR"))
+except Exception:
+    print("ERROR")' "$DIFF_VERDICT_JSON" 2>/dev/null || echo "ERROR")"
+
+    if [ "$DIFF_VERDICT" = "CONSENSO" ]; then
+      echo "✅ Compuerta Pre-Merge superada: Veredicto diff $DIFF_VERDICT"
+    elif [ "$DIFF_VERDICT" = "SIN_REVISOR" ]; then
+      echo "⚠️  Compuerta Pre-Merge: Revisor offline (SIN_REVISOR), avanzando con verificación de centinelas."
+    else
+      RED='\033[0;31m'
+      YELLOW='\033[0;33m'
+      NC='\033[0m'
+      OBJECTIONS="$(python3 -c 'import json, sys
+try:
+    d = json.loads(sys.argv[1])
+    print("\n".join("  • " + str(o) for o in d.get("objections", [])))
+except Exception:
+    pass' "$DIFF_VERDICT_JSON" 2>/dev/null || true)"
+      CORRECTIONS="$(python3 -c 'import json, sys
+try:
+    d = json.loads(sys.argv[1])
+    print("\n".join("  • " + str(c) for c in d.get("corrections", [])))
+except Exception:
+    pass' "$DIFF_VERDICT_JSON" 2>/dev/null || true)"
+
+      echo -e "${RED}❌ CIERRE BLOQUEADO por compuerta de evaluación de diff (${DIFF_VERDICT}):${NC}"
+      [ -n "$OBJECTIONS" ] && echo -e "${RED}Objeciones del evaluador:${NC}\n$OBJECTIONS"
+      [ -n "$CORRECTIONS" ] && echo -e "${YELLOW}Correcciones requeridas:${NC}\n$CORRECTIONS"
+      echo -e "${YELLOW}Guía: Corrige las desviaciones o ejecuta con --skip-diff-review si es una tarea documental excepcional.${NC}"
+      exit 1
+    fi
+  fi
+fi
+
+# 1d. Eliminar lock ANTES del stage (evita que quede incluido en el commit)
 if [ -f "$LOCK" ]; then
   rm "$LOCK"
   echo "🔓 Lock eliminado antes del stage"
