@@ -1,0 +1,19 @@
+{
+  "task_id": "T-251",
+  "verdict": "CONSENSO",
+  "role": "qa-judge",
+  "evaluator_tier": "agy",
+  "model": "gemini-4-hydrogen-medium",
+  "diff_audited": false,
+  "rounds_executed": 1,
+  "timeout_seconds": 5,
+  "design_summary": "El plan t\u00e9cnico para T-251 cumple estrictamente con la caja de archivos autorizada en .agents/tasks/task-251.md (scripts/agent/promote-to-main.sh, tests/validate-control-plane.sh, roadmap.md y docs/sprints/sprint-47.md) y mantiene fidelidad total con el dise\u00f1o macro aprobado en el planning del Sprint 47. La incorporaci\u00f3n de --dry-run en promote-to-main.sh (que actualmente no existe en el script) con salida JSON determinista ('dry_run': true|false) y documentaci\u00f3n en --help responde directamente al requerimiento de simulaci\u00f3n controlada sin mutaci\u00f3n de refs ni del working tree.\n\nLas aserciones propuestas para tests/validate-control-plane.sh est\u00e1n alineadas con la estructura real del repositorio: el check [9/38] define ORCH_SCRIPTS y los scripts generate-skills-manifest.sh (--apply) y bytebox.sh (save, get, list, search) existen y exponen exactamente los flags y subcomandos referenciados, mientras que el enriquecimiento del check [20/38] valida de forma no destructiva la invariante de --dry-run sin mover el HEAD de destino.",
+  "objections": [],
+  "corrections": [],
+  "skills_evaluation": {
+    "status": "verified",
+    "details": "Las skills declaradas en .agents/tasks/task-251.md (agent-os-scripts, git-gardener, testing-flows) existen en el repositorio, son pertinentes para la tarea y no incluyen skills prohibidas para implementaci\u00f3n."
+  },
+  "inventory_scoped_bytes": 2505,
+  "plan_source": ".agents/context/plan-draft.md"
+}
