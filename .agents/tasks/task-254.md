@@ -28,9 +28,10 @@ El proyecto cuenta con la habilidad `adr-decision-recorder` y un directorio can√
 
 ## Caja de archivos
 Archivos autorizados para modificaci√≥n:
-- `scripts/agent/adr-advisor.sh` (nuevo)
+- `scripts/agent/adr-advisor.sh`
 - `.agents/skills/adr-decision-recorder/SKILL.md`
 - `scripts/agent/close-sprint.sh`
+- `tests/validate-control-plane.sh`
 
 ## Skills
 - `agent-os-scripts`
