@@ -71,9 +71,9 @@ fi
 # Sin mirar los archivados, con docs/sprints/ vacío la numeración se reiniciaba en
 # sprint-01 y proponía pisar 14 sprints ya cerrados.
 LAST_SPRINT=$(find "$SPRINTS_DIR" -maxdepth 1 -name "sprint-[0-9][0-9]*.md" \
-  | grep -v -E "research" | sort -V | tail -1 || true)
+  | grep -v -E "research|report|trial|demo" | sort -V | tail -1 || true)
 LAST_ARCHIVED=$(find "$SPRINTS_DIR/_archived" -name "sprint-[0-9][0-9]*.md" 2>/dev/null \
-  | grep -v -E "research" | sort -V | tail -1 || true)
+  | grep -v -E "research|report|trial|demo" | sort -V | tail -1 || true)
 
 # Mayor numero de sprint conocido, activo o archivado: define la continuacion.
 HIGHEST_NUM=0

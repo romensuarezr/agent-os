@@ -63,6 +63,8 @@ if [ "$1" = "--auto" ]; then
     [ -f "$f" ] || continue
     [[ "$f" == *"-report.md" ]] && continue
     [[ "$f" == *"-research.md" ]] && continue
+    [[ "$f" == *"-demo.md" ]] && continue
+    [[ "$f" == *"-trial.md" ]] && continue
     SPRINT_NAME_BASE=$(basename "$f" .md)
     if grep -q "✅ Completado" "$f"; then
       echo "🚀 Detectado sprint completado: $SPRINT_NAME_BASE. Archivando..."
