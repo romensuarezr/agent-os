@@ -1,0 +1,19 @@
+{
+  "task_id": "T-252",
+  "verdict": "CONSENSO",
+  "role": "qa-judge",
+  "evaluator_tier": "agy",
+  "model": "gemini-4-hydrogen-medium",
+  "diff_audited": false,
+  "rounds_executed": 1,
+  "timeout_seconds": 5,
+  "design_summary": "El plan para T-252 cumple estrictamente con la caja de archivos autorizada (scripts/agent/orchestration-report.sh y scripts/agent/close-sprint.sh) y mantiene fidelidad total con el diseno macro aprobado en Sprint 48. En orchestration-report.sh corrige la sobreescritura actual donde los campos evaluator_tier y model de docs/sprints/design-decisions/T-*-raw.json pisan los atributos del Worker, separando limpiamente la resolucion del Worker (dispatched.jsonl y task file) frente al Evaluador (role, evaluator_tier, model, verdict, rounds_executed, objections, corrections, design_summary y diff_audited).\n\nAsimismo, incorpora de forma determinista ($0 tokens) la tabla de Gobernanza y Arbitraje, la sintesis tecnica de evaluacion y el diagnostico de paralelismo sobre cajas disjuntas sin dependencias mutuas, preservando la retrocompatibilidad de --json y la emision obligatoria del reporte al cierre en scripts/agent/close-sprint.sh, con validacion mediante locator-hygiene.sh y tests/validate-control-plane.sh.",
+  "objections": [],
+  "corrections": [],
+  "skills_evaluation": {
+    "status": "verified",
+    "details": "Las skills declaradas en .agents/tasks/task-252.md (agent-os-scripts y testing-flows) existen en .agents/skills/ y son pertinentes y autorizadas para la implementacion tecnica en scripts bash del core, sin incluir skills prohibidas (orchestrator, goal-evaluation, adr-decision-recorder)."
+  },
+  "inventory_scoped_bytes": 2415,
+  "plan_source": ".agents/context/plan-draft.md"
+}

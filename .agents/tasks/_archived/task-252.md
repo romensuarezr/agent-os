@@ -32,21 +32,21 @@ Archivos autorizados para modificación:
 - `testing-flows`
 
 ## Criterios de done
-- [ ] `orchestration-report.sh` emite tabla completa de workers vs evaluadores con modelos y arneses.
-- [ ] Muestra el veredicto de deliberación, número de rondas y si hubo debate/enmiendas o consenso directo.
-- [ ] Diagnostica de forma determinista el grado de paralelismo y el motivo de secuenciación cuando aplique.
-- [ ] Salida `--json` actualizada de forma retrocompatible.
-- [ ] `tests/validate-control-plane.sh` permanece en verde (38/38).
+- [x] `orchestration-report.sh` emite tabla completa de workers vs evaluadores con modelos y arneses.
+- [x] Muestra el veredicto de deliberación, número de rondas y si hubo debate/enmiendas o consenso directo.
+- [x] Diagnostica de forma determinista el grado de paralelismo y el motivo de secuenciación cuando aplique.
+- [x] Salida `--json` actualizada de forma retrocompatible.
+- [x] `tests/validate-control-plane.sh` permanece en verde (38/38).
 
 ## Estado de aprobación y deliberación
 > Este bloque lo rellena el agente durante /session-start y cierre de tarea.
 > No modificar manualmente.
 
-- [ ] Deliberación técnica completada (`deliberate-plan.sh`)
-  - **Veredicto del revisor**: `[CONSENSO | REVISADO_CON_CAMBIOS | ESCALADO_A_HUMANO | SIN_REVISOR]`
+- [x] Deliberación técnica completada (`deliberate-plan.sh`)
+  - **Veredicto del revisor**: `[CONSENSO]`
   - **Rol del revisor**: Compuerta técnica determinista (caja de archivos, tests, realidad repo, fidelidad a diseño macro).
-- [ ] Plan presentado al usuario (Fase 3.5)
+- [x] Plan presentado al usuario (Fase 3.5)
 - [x] APROBADO recibido — fecha/hora: 2026-11-30 13:13 UTC (Régimen Desatendido sellado en Planning)
-- [ ] Rama creada: ___
-- [ ] Lock activo: ___
-- [ ] Sesión cerrada correctamente
+- [x] Rama creada: feat/T-252-orchestration-accountability
+- [x] Lock activo: .agent-session.lock (T-252)
+- [x] Sesión cerrada correctamente

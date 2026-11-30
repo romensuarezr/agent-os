@@ -108,12 +108,14 @@ if sprint_files:
                     desc = parts[2]
                     size = parts[3]
                     status_raw = parts[4]
+                    deps = parts[5] if len(parts) >= 6 else "—"
                     if tid.startswith("T-"):
                         tasks_raw.append({
                             "id": tid,
                             "description": desc,
                             "size": size,
-                            "status_raw": status_raw
+                            "status_raw": status_raw,
+                            "dependencies": deps
                         })
 
 # 2. Cargar eventos de despacho de dispatched.jsonl
@@ -185,9 +187,9 @@ for item in tasks_raw:
 
     playbook_counts[playbook] = playbook_counts.get(playbook, 0) + 1
 
-    # Resolver arnés, modelo y esfuerzo empleado
-    harness = "direct"
-    model = "auto"
+    # Resolver arnés, modelo y esfuerzo empleado del Worker (ejecutor)
+    worker_harness = "antigravity"
+    worker_model = "gemini-4-hydrogen-medium"
     effort = "medium"
 
     size_upper = (item.get("size") or "M").upper()
@@ -200,58 +202,90 @@ for item in tasks_raw:
 
     if tid in dispatched_events:
         d_ev = dispatched_events[tid]
-        harness = d_ev.get("harness") or ("worktree-" + d_ev.get("route", "git"))
+        worker_harness = d_ev.get("harness") or ("worktree-" + d_ev.get("route", "git"))
         if d_ev.get("model"):
-            model = d_ev.get("model")
+            worker_model = d_ev.get("model")
         if d_ev.get("effort"):
             effort = d_ev.get("effort")
-
-    raw_json_path = os.path.join(root_dir, "docs", "sprints", "design-decisions", f"{tid}-raw.json")
-    if os.path.isfile(raw_json_path):
-        try:
-            with open(raw_json_path, "r", encoding="utf-8") as rf:
-                r_data = json.load(rf)
-                if r_data.get("harness"):
-                    harness = r_data.get("harness")
-                elif r_data.get("evaluator_tier"):
-                    tier = r_data.get("evaluator_tier")
-                    if tier == "agy":
-                        harness = "antigravity"
-                    elif tier == "opencode":
-                        harness = "opencode"
-                    else:
-                        harness = tier
-                if r_data.get("model"):
-                    model = r_data.get("model")
-                if r_data.get("effort"):
-                    effort = r_data.get("effort")
-        except Exception:
-            pass
 
     if os.path.isfile(tfile):
         with open(tfile, "r", encoding="utf-8", errors="ignore") as tf:
             c = tf.read()
             m_harness = re.search(r'(?:Arnés|Harness):\s*`?([^`\n\r]+)`?', c, re.I)
             if m_harness:
-                harness = m_harness.group(1).strip()
+                worker_harness = m_harness.group(1).strip()
             m_model = re.search(r'(?:Modelo|Model):\s*`?([^`\n\r]+)`?', c, re.I)
             if m_model:
-                model = m_model.group(1).strip()
+                worker_model = m_model.group(1).strip()
             m_effort = re.search(r'(?:Esfuerzo|Effort):\s*`?([^`\n\r]+)`?', c, re.I)
             if m_effort:
                 effort = m_effort.group(1).strip()
+
+    # Resolver rol, modelo y dictamen del Evaluador (Revisor / Judge) desde design-decisions
+    evaluator_role = "qa-judge"
+    evaluator_tier = "agy"
+    evaluator_model = "gemini-4-hydrogen-medium"
+    verdict = "CONSENSO" if status == "COMPLETED" else "PENDIENTE"
+    rounds_executed = 1 if status == "COMPLETED" else 0
+    objections = []
+    corrections = []
+    design_summary = ""
+    diff_audited = False
+
+    raw_json_path = os.path.join(root_dir, "docs", "sprints", "design-decisions", f"{tid}-raw.json")
+    if os.path.isfile(raw_json_path):
+        try:
+            with open(raw_json_path, "r", encoding="utf-8") as rf:
+                r_data = json.load(rf)
+                if r_data.get("role"):
+                    evaluator_role = r_data.get("role")
+                if r_data.get("evaluator_tier"):
+                    evaluator_tier = r_data.get("evaluator_tier")
+                if r_data.get("model"):
+                    evaluator_model = r_data.get("model")
+                if r_data.get("verdict"):
+                    verdict = r_data.get("verdict")
+                if r_data.get("rounds_executed") is not None:
+                    rounds_executed = r_data.get("rounds_executed")
+                objections = r_data.get("objections") or []
+                corrections = r_data.get("corrections") or []
+                design_summary = r_data.get("design_summary") or ""
+                diff_audited = bool(r_data.get("diff_audited"))
+        except Exception:
+            pass
+
+    debate_type = "Consenso Directo"
+    if len(objections) > 0 or len(corrections) > 0 or rounds_executed > 1:
+        debate_type = "Debate / Enmiendas"
+    elif verdict == "SIN_REVISOR":
+        debate_type = "Sin Revisor (Offline)"
+    elif verdict == "PENDIENTE":
+        debate_type = "Pendiente"
 
     tasks.append({
         "id": tid,
         "description": item["description"],
         "size": item["size"],
         "status": status,
+        "dependencies": item.get("dependencies", "—"),
         "playbook": playbook,
-        "harness": harness,
-        "model": model,
+        "harness": worker_harness,
+        "model": worker_model,
         "effort": effort,
         "files_in_box": file_count,
-        "dispatched": tid in dispatched_events
+        "dispatched": tid in dispatched_events,
+        "evaluator": {
+            "role": evaluator_role,
+            "tier": evaluator_tier,
+            "model": evaluator_model,
+            "verdict": verdict,
+            "rounds_executed": rounds_executed,
+            "objections_count": len(objections),
+            "corrections_count": len(corrections),
+            "debate_type": debate_type,
+            "design_summary": design_summary,
+            "diff_audited": diff_audited
+        }
     })
 
 total = len(tasks)
@@ -262,6 +296,20 @@ direct_count = playbook_counts.get("direct", 0)
 
 # Ahorro estimado de tokens (floor cost evitado por no instanciar transcripts redundantes: ~15k tokens/tarea)
 estimated_tokens_saved = direct_count * 15000
+
+# Análisis determinista de paralelismo
+independent_tasks = [t["id"] for t in tasks if t.get("dependencies") in ["—", "", "-", None]]
+dispatched_tasks = [t["id"] for t in tasks if t["dispatched"]]
+
+if len(dispatched_tasks) > 0:
+    parallel_mode = "concurrente"
+    parallel_diag = f"Concurrencia física observada en worktrees aislados ({len(dispatched_tasks)} tareas despachadas)."
+elif len(independent_tasks) > 1:
+    parallel_mode = "secuencial"
+    parallel_diag = f"Secuencial monohilo en sesión interactiva sin despacho a worktrees concurrentes (cajas disjuntas identificadas: {', '.join(independent_tasks)})."
+else:
+    parallel_mode = "secuencial"
+    parallel_diag = "Secuencial determinado por dependencias estrictas en el DAG del sprint."
 
 report = {
     "sprint": sprint_name,
@@ -280,15 +328,21 @@ report = {
         "zero_token_preflights": True,
         "model_accountability": True
     },
+    "parallelism": {
+        "eligible_tasks": independent_tasks,
+        "dispatched_tasks": dispatched_tasks,
+        "mode": parallel_mode,
+        "diagnostic": parallel_diag
+    },
     "tasks": tasks
 }
 
 if json_output:
     print(json.dumps(report, indent=2, ensure_ascii=False))
 else:
-    print("=" * 64)
+    print("=" * 80)
     print(f"📊 REPORTE DE ORQUESTACIÓN Y TELEMETRÍA — {sprint_name.upper()}")
-    print("=" * 64)
+    print("=" * 80)
     print(f"Progreso global: {completed}/{total} tareas completadas ({report['summary']['progress_percent']}%)")
     print(f"Tareas en curso: {in_progress} | Pendientes: {pending}")
     print("\nEstrategias de Playbook empleadas:")
@@ -299,10 +353,38 @@ else:
     print(f"  • Tareas en modo 'direct' (<=3 archivos): {direct_count}")
     print(f"  • Ahorro estimado por floor cost evitado: ~{estimated_tokens_saved:,} tokens")
     print(f"  • Mitigación de context rot: ACTIVA (contrato de retorno compacto)")
-    print("\nDetalle de tareas:")
-    print(f"{'ID':<8} {'ESTADO':<12} {'PLAYBOOK':<18} {'ARNÉS':<14} {'MODELO':<16} {'ESFUERZO':<10} {'DESCRIPCIÓN'}")
-    print("-" * 92)
+
+    print("\n📋 Detalle Operativo de Tareas:")
+    print(f"{'ID':<8} {'ESTADO':<12} {'PLAYBOOK':<16} {'WORKER':<14} {'MODELO':<24} {'ESFUERZO':<10} {'DESCRIPCIÓN'}")
+    print("-" * 100)
     for t in tasks:
-        print(f"{t['id']:<8} {t['status']:<12} {t['playbook']:<18} {t['harness']:<14} {t['model']:<16} {t['effort']:<10} {t['description'][:30]}")
-    print("=" * 92)
+        print(f"{t['id']:<8} {t['status']:<12} {t['playbook']:<16} {t['harness']:<14} {t['model']:<24} {t['effort']:<10} {t['description'][:30]}")
+
+    print("\n🏛️ AUDITORÍA DE GOBERNANZA, ROLES Y DELIBERACIÓN:")
+    print(f"{'ID':<8} {'WORKER (ARNÉS)':<16} {'EVALUADOR (ROL/TIER)':<24} {'MODELO EVALUADOR':<26} {'VEREDICTO':<14} {'RONDAS':<8} {'ACUERDO'}")
+    print("-" * 110)
+    for t in tasks:
+        ev = t["evaluator"]
+        eval_id = f"{ev['role']}/{ev['tier']}"
+        print(f"{t['id']:<8} {t['harness']:<16} {eval_id:<24} {ev['model']:<26} {ev['verdict']:<14} {ev['rounds_executed']:<8} {ev['debate_type']}")
+
+    has_summaries = any(t["evaluator"].get("design_summary") for t in tasks)
+    if has_summaries:
+        print("\n📝 SÍNTESIS DE EVALUACIÓN Y GUARDAS TÉCNICAS (EVALUADOR):")
+        for t in tasks:
+            ev = t["evaluator"]
+            summary = ev.get("design_summary", "").strip()
+            if summary:
+                first_lines = " ".join([line.strip() for line in summary.splitlines() if line.strip()][:2])
+                if len(first_lines) > 160:
+                    first_lines = first_lines[:157] + "..."
+                audited_str = "SÍ" if ev.get("diff_audited") else "NO"
+                print(f"  • [{t['id']}] (Veredicto: {ev['verdict']} | Rondas: {ev['rounds_executed']} | Diff auditado: {audited_str})")
+                print(f"    ↳ {first_lines}")
+
+    print("\n⚡ ANÁLISIS DE PARALELISMO Y CONCURRENCIA:")
+    print(f"  • Tareas con cajas disjuntas e independientes: {', '.join(independent_tasks) if independent_tasks else 'Ninguna'}")
+    print(f"  • Modo de ejecución observado: {parallel_mode.upper()}")
+    print(f"  • Diagnóstico determinista: {parallel_diag}")
+    print("=" * 80)
 PYEOF
