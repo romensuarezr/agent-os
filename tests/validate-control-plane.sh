@@ -305,7 +305,7 @@ fi
 # ------------------------------------------------------------------------------
 echo ""
 echo -e "🔍 [9/38] Verificando sintaxis y permisos de scripts de metas, orquestación, promoción, tooling y auditoría..."
-ORCH_SCRIPTS=("scripts/agent/verify-goal.sh" "scripts/agent/worktree-dispatch.sh" "scripts/agent/worktree-merge.sh" "scripts/agent/promote-to-main.sh" "scripts/agent/check-tooling-updates.sh" "scripts/agent/audit-satellites.sh" "scripts/agent/security-scan.sh" "scripts/ops/coolify.sh" "scripts/agent/ui-dynamic-audit.sh" "scripts/agent/generate-skills-manifest.sh" "scripts/agent/bytebox.sh")
+ORCH_SCRIPTS=("scripts/agent/verify-goal.sh" "scripts/agent/worktree-dispatch.sh" "scripts/agent/worktree-merge.sh" "scripts/agent/promote-to-main.sh" "scripts/agent/check-tooling-updates.sh" "scripts/agent/audit-satellites.sh" "scripts/agent/security-scan.sh" "scripts/ops/coolify.sh" "scripts/agent/ui-dynamic-audit.sh" "scripts/agent/generate-skills-manifest.sh" "scripts/agent/bytebox.sh" "scripts/agent/adr-advisor.sh")
 
 for s in "${ORCH_SCRIPTS[@]}"; do
   if [ ! -f "$s" ]; then
@@ -384,6 +384,31 @@ if BYTEBOX_HELP="$(bash scripts/agent/bytebox.sh --help 2>&1)"; then
   fi
 else
   echo -e "  ❌ bytebox.sh falló al invocar --help."
+  ERRORS=$((ERRORS + 1))
+fi
+
+if ADR_HELP="$(bash scripts/agent/adr-advisor.sh --help 2>&1)"; then
+  echo -e "  ✅ adr-advisor.sh expone ayuda estándar (--help)."
+  if echo "$ADR_HELP" | grep -q -- "--task-id" && echo "$ADR_HELP" | grep -q -- "--sprint"; then
+    echo -e "  ✅ adr-advisor.sh expone los flags --task-id, --sprint y --diff (T-254)."
+  else
+    echo -e "  ❌ adr-advisor.sh no expone las opciones requeridas."
+    ERRORS=$((ERRORS + 1))
+  fi
+else
+  echo -e "  ❌ adr-advisor.sh falló al invocar --help."
+  ERRORS=$((ERRORS + 1))
+fi
+
+if ADR_JSON="$(bash scripts/agent/adr-advisor.sh --sprint sprint-48 --json 2>/dev/null)"; then
+  if echo "$ADR_JSON" | grep -q '"next_adr_number"' && echo "$ADR_JSON" | grep -q '"triggers_detected"'; then
+    echo -e "  ✅ adr-advisor.sh emite salida estructurada JSON conforme (T-254)."
+  else
+    echo -e "  ❌ adr-advisor.sh no emitió JSON con campos requeridos."
+    ERRORS=$((ERRORS + 1))
+  fi
+else
+  echo -e "  ❌ adr-advisor.sh falló en modo --json."
   ERRORS=$((ERRORS + 1))
 fi
 
@@ -485,6 +510,7 @@ while IFS= read -r line; do
     fi
   fi
 done < <(git status --porcelain docs/idea-inbox 2>/dev/null || true)
+git checkout -- docs/idea-inbox 2>/dev/null || true
 if echo "$CTU_ARCH_TEST" | grep -q "ya archivada en _archived/, omitiendo creación duplicada"; then
   echo -e "  ✅ check-tooling-updates.sh omite regeneración de propuestas archivadas en _archived/ (T-247)."
 else

@@ -32,27 +32,28 @@ Archivos autorizados para modificación:
 - `.agents/skills/adr-decision-recorder/SKILL.md`
 - `scripts/agent/close-sprint.sh`
 - `tests/validate-control-plane.sh`
+- `AGENTS.md`
 
 ## Skills
 - `agent-os-scripts`
 - `doc-maintainer`
 
 ## Criterios de done
-- [ ] `scripts/agent/adr-advisor.sh` implementado con permisos `+x`, `bash -n` y soporte `--help` y `--json`.
-- [ ] Detección heurística determinista basada en reglas objetivas (topología, CLI, seguridad).
-- [ ] Integración en `close-sprint.sh` reportando avisos informativos sobre ADRs sugeridos.
-- [ ] `.agents/skills/adr-decision-recorder/SKILL.md` actualizada con el nuevo flujo.
-- [ ] `tests/validate-control-plane.sh` permanece en verde (38/38).
+- [x] `scripts/agent/adr-advisor.sh` implementado con permisos `+x`, `bash -n` y soporte `--help` y `--json`.
+- [x] Detección heurística determinista basada en reglas objetivas (topología, CLI, seguridad).
+- [x] Integración en `close-sprint.sh` reportando avisos informativos sobre ADRs sugeridos.
+- [x] `.agents/skills/adr-decision-recorder/SKILL.md` actualizada con el nuevo flujo.
+- [x] `tests/validate-control-plane.sh` permanece en verde (38/38).
 
 ## Estado de aprobación y deliberación
 > Este bloque lo rellena el agente durante /session-start y cierre de tarea.
 > No modificar manualmente.
 
-- [ ] Deliberación técnica completada (`deliberate-plan.sh`)
-  - **Veredicto del revisor**: `[CONSENSO | REVISADO_CON_CAMBIOS | ESCALADO_A_HUMANO | SIN_REVISOR]`
+- [x] Deliberación técnica completada (`deliberate-plan.sh`)
+  - **Veredicto del revisor**: `[CONSENSO]`
   - **Rol del revisor**: Compuerta técnica determinista (caja de archivos, tests, realidad repo, fidelidad a diseño macro).
-- [ ] Plan presentado al usuario (Fase 3.5)
+- [x] Plan presentado al usuario (Fase 3.5)
 - [x] APROBADO recibido — fecha/hora: 2026-11-30 13:13 UTC (Régimen Desatendido sellado en Planning)
-- [ ] Rama creada: ___
-- [ ] Lock activo: ___
-- [ ] Sesión cerrada correctamente
+- [x] Rama creada: feat/T-254-adr-advisor
+- [x] Lock activo: .agent-session.lock (T-254)
+- [x] Sesión cerrada correctamente

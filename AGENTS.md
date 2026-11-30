@@ -155,6 +155,7 @@ Tabla canónica de utilidades operativas y diagnóstico determinista:
 | `scripts/agent/audit-satellites.sh` | Auditoría determinista de integridad, permisos (+x) y desvíos en satélites | $0 |
 | `scripts/agent/generate-skills-manifest.sh` | Generador determinista de inventario de skills y assets en skills-manifest.yaml | $0 |
 | `scripts/agent/bytebox.sh` | Cliente determinista CLI para gestión soberana de snippets y comandos en ByteBox | $0 |
+| `scripts/agent/adr-advisor.sh` | Evaluador determinista de memoria arquitectónica para sugerir formalización de ADRs | $0 |
 
 ---
 

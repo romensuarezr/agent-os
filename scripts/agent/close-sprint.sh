@@ -325,3 +325,10 @@ if [ -f "$ORCHESTRATION_REPORT" ]; then
   echo ""
   bash "$ORCHESTRATION_REPORT" --sprint "$SPRINT_BASE" 2>/dev/null || true
 fi
+
+# --- Asesor determinista de memoria arquitectónica (ADR Advisor) (T-254) ---
+ADR_ADVISOR="$SCRIPT_DIR/adr-advisor.sh"
+if [ -f "$ADR_ADVISOR" ]; then
+  echo ""
+  bash "$ADR_ADVISOR" --sprint "$SPRINT_BASE" --check 2>/dev/null || true
+fi
