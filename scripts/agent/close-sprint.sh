@@ -264,6 +264,18 @@ if [ -f "$LAST_SYNC" ]; then
   echo "📑 .agents/context/last-sync.md sincronizado y añadido al stage."
 fi
 
+# --- Regenerar y sincronizar skills-manifest.yaml automáticamente (T-249) ---
+MANIFEST_GEN="$SCRIPT_DIR/generate-skills-manifest.sh"
+MANIFEST_FILE="$ROOT/.agents/config/skills-manifest.yaml"
+if [ -x "$MANIFEST_GEN" ] && [ -f "$MANIFEST_FILE" ]; then
+  bash "$MANIFEST_GEN" --apply >/dev/null 2>&1 || true
+  if ! git -C "$ROOT" diff --quiet "$MANIFEST_FILE" 2>/dev/null || \
+     ! git -C "$ROOT" diff --cached --quiet "$MANIFEST_FILE" 2>/dev/null; then
+    add_own "$MANIFEST_FILE"
+    echo "🧩 skills-manifest.yaml regenerado y añadido al stage."
+  fi
+fi
+
 # --- Verificación determinista de higiene en staging (T-163) ---
 LOCATOR_HYGIENE="$SCRIPT_DIR/lib/locator-hygiene.sh"
 if [ -f "$LOCATOR_HYGIENE" ]; then

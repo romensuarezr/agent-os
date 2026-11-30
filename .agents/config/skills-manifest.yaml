@@ -10,168 +10,188 @@
 #   - infra:     Habilidades vinculadas a proveedores de infraestructura específicos (Coolify, Infisical, SSH).
 # ==============================================================================
 
-version: "1.0.0"
-
+version: 1.0.0
 skills:
   adr-decision-recorder:
     scope: universal
-    description: "Captura decisiones arquitectónicas críticas en formato ADR ante trade-offs técnicos."
-
+    description: Captura decisiones arquitectónicas críticas en formato ADR ante trade-offs
+      técnicos.
   agent-os-scripts:
     scope: universal
-    description: "Guía operativa y sintaxis de los scripts CLI del núcleo de Agent OS."
-
+    description: Guía operativa y sintaxis de los scripts CLI del núcleo de Agent
+      OS.
   architecture-audit:
     scope: universal
-    description: "Auditoría técnica estática para detectar monolitos (>300 líneas) y violaciones de capas."
-
-  buscar-codigo-en-github:
-    scope: universal
-    description: "Búsqueda de implementaciones reales, patrones y librerías en repositorios de GitHub."
-
-  coolify-admin:
-    scope: infra
-    infra:
-      - coolify
-      - docker
-    description: "Gestión programática de contenedores Docker y stacks en Coolify PaaS vía API/CLI."
-
-  coolify-nextjs-deploy:
-    scope: stack
-    stacks:
-      - nextjs
-      - typescript
-      - javascript
-    infra:
-      - coolify
-      - cloudflare
-      - docker
-    description: "Auditoría pre-build, dockerización standalone de Next.js y DNS en Cloudflare hacia Coolify."
-
-  creador-habilidades:
-    scope: universal
-    optional: true
-    description: "Creación y scaffolding de nuevas habilidades modulares (SKILL.md) siguiendo la convención estándar."
-
-  doc-maintainer:
-    scope: universal
-    description: "Supervisión de documentación, ubicación y actualización obligatoria de fechas."
-
-  doe-framework:
-    scope: universal
-    description: "Formalización del contrato escrito de tarea (Declare-Orchestrate-Execute) antes de codificar."
-
-  external-inbox:
-    scope: universal
-    description: "Ingesta, saneamiento y auditoría de requerimientos o código externo en docs/external-inbox/."
-
-  git-gardener:
-    scope: universal
-    description: "Mantenimiento e higiene del repositorio eliminando ramas mergeadas o huérfanas."
-
-  goal-evaluation:
-    scope: universal
-    description: "Judge independiente (Ralph Loop) para validación desacoplada mediante verify-goal.sh y diffs."
-
-  implementar-feature-dry:
-    scope: universal
-    description: "Protocolo estricto de desarrollo para evitar duplicación de código e imponer reutilización."
-
-  infisical-secrets:
-    scope: infra
-    infra:
-      - infisical
-    description: "Inyección de secretos en memoria y sincronización centralizada con Infisical Community Edition."
-
-  orchestrator:
-    scope: universal
-    description: "Orquestación multi-agente declarativa y despacho de tareas en paralelo en git worktrees."
-
-  orca-cli:
-    scope: universal
-    optional: true
-    description: "Operar worktrees gestionados por Orca (v1.4.268), bots nativos (Hermes/OpenCode), orquestación y navegador embebido."
-
-  remote-admin:
-    scope: infra
-    infra:
-      - ssh
-      - docker
-      - vps
-    description: "Ejecución remota segura vía SSH, diagnóstico de infraestructura y control de contenedores Docker."
-
-  repo-onboarding:
-    scope: universal
-    description: "Auditoría y adopción guiada para incorporar repositorios preexistentes al estándar operativo."
-
-  roadmap-a-tarea:
-    scope: universal
-    description: "Descomposición de objetivos de alto nivel o épicas del roadmap en tareas atómicas implementables."
-
-  rule-creator:
-    scope: universal
-    optional: true
-    description: "Formalización de requerimientos de comportamiento del usuario en reglas persistentes en .agents/rules/."
-
-  skill-inspector:
-    scope: universal
-    description: "Auditoría estática determinista de seguridad, higiene y confianza en habilidades (.agents/skills)."
-
-  structure-guardian:
-    scope: universal
-    optional: true
-    description: "Supervisión de la higiene y arquitectura del sistema de archivos sin romper referencias."
-
-  tech-scout:
-    scope: universal
-    description: "Evaluación comparativa de librerías, dependencias npm/pip y SDKs antes de añadir paquetes."
-
-  testing-flows:
-    scope: universal
-    description: "Diseño e implementación de pirámide de pruebas (unitarias, integración, E2E) según el framework detectado."
-
-  tool-inventory:
-    scope: universal
-    description: "Descubrimiento y consulta del catálogo de herramientas vivas en la flota (nodos, pasarelas y MCPs)."
-
-  ui-critique:
-    scope: stack
-    stacks:
-      - react
-      - tailwindcss
-      - nextjs
-      - typescript
-      - javascript
-    description: "Auditoría heurística y revisión estética, técnica y de accesibilidad de interfaces frontend en satélites."
-
-  workflow-designer:
-    scope: universal
-    description: "Diseño, creación y refactorización de flujos de trabajo estructurados en .agents/workflows/."
-
-  web-compliance:
-    scope: universal
-    description: "Protocolo de cookies AEPD/RGPD con vanilla-cookieconsent v3, páginas legales obligatorias LSSI/RGPD y cabeceras HTTP de seguridad."
-
-  twenty-crm-admin:
-    scope: infra
-    infra:
-      - twenty
-      - docker
-      - coolify
-    description: "Operación agnóstica, API REST, modelo de datos relacional y configuración SMTP de Twenty CRM."
-
-  cloudflare-admin:
-    scope: infra
-    infra:
-      - cloudflare
-      - dns
-    description: "Gestión programática de Cloudflare, autenticación dual (Token vs Global Key), registros DNS y Email Routing."
-
+    description: Auditoría técnica estática para detectar monolitos (>300 líneas)
+      y violaciones de capas.
   brevo-transactional-email:
     scope: infra
     infra:
-      - brevo
-      - smtp
-      - email
-    description: "Despacho y administración de correo transaccional vía REST API v3 y SMTP Relay con Brevo a coste $0."
-
+    - brevo
+    - smtp
+    - email
+    description: Despacho y administración de correo transaccional vía REST API v3
+      y SMTP Relay con Brevo a coste $0.
+  buscar-codigo-en-github:
+    scope: universal
+    description: Búsqueda de implementaciones reales, patrones y librerías en repositorios
+      de GitHub.
+  cloudflare-admin:
+    scope: infra
+    infra:
+    - cloudflare
+    - dns
+    description: Gestión programática de Cloudflare, autenticación dual (Token vs
+      Global Key), registros DNS y Email Routing.
+  coolify-admin:
+    scope: infra
+    infra:
+    - coolify
+    - docker
+    description: Gestión programática de contenedores Docker y stacks en Coolify PaaS
+      vía API/CLI.
+  coolify-nextjs-deploy:
+    scope: stack
+    stacks:
+    - nextjs
+    - typescript
+    - javascript
+    infra:
+    - coolify
+    - cloudflare
+    - docker
+    description: Auditoría pre-build, dockerización standalone de Next.js y DNS en
+      Cloudflare hacia Coolify.
+  creador-habilidades:
+    scope: universal
+    optional: true
+    description: Creación y scaffolding de nuevas habilidades modulares (SKILL.md)
+      siguiendo la convención estándar.
+  doc-maintainer:
+    scope: universal
+    description: Supervisión de documentación, ubicación y actualización obligatoria
+      de fechas.
+  doe-framework:
+    scope: universal
+    description: Formalización del contrato escrito de tarea (Declare-Orchestrate-Execute)
+      antes de codificar.
+  external-inbox:
+    scope: universal
+    description: Ingesta, saneamiento y auditoría de requerimientos o código externo
+      en docs/external-inbox/.
+  git-gardener:
+    scope: universal
+    description: Mantenimiento e higiene del repositorio eliminando ramas mergeadas
+      o huérfanas.
+  goal-evaluation:
+    scope: universal
+    description: Judge independiente (Ralph Loop) para validación desacoplada mediante
+      verify-goal.sh y diffs.
+  idea-validator:
+    scope: universal
+    description: Filtro de viabilidad objetiva para docs/idea-inbox/ con veredicto
+      numérico 1–10 basado en prospección determinista SearXNG y scout OSS, con reglas
+      anti-sycophancy.
+  implementar-feature-dry:
+    scope: universal
+    description: Protocolo estricto de desarrollo para evitar duplicación de código
+      e imponer reutilización.
+  infisical-secrets:
+    scope: infra
+    infra:
+    - infisical
+    description: Inyección de secretos en memoria y sincronización centralizada con
+      Infisical Community Edition.
+  orca-cli:
+    scope: universal
+    optional: true
+    description: Operar worktrees gestionados por Orca (v1.4.268), bots nativos (Hermes/OpenCode),
+      orquestación y navegador embebido.
+  orchestrator:
+    scope: universal
+    description: Orquestación multi-agente declarativa y despacho de tareas en paralelo
+      en git worktrees.
+  remote-admin:
+    scope: infra
+    infra:
+    - ssh
+    - docker
+    - vps
+    description: Ejecución remota segura vía SSH, diagnóstico de infraestructura y
+      control de contenedores Docker.
+  repo-onboarding:
+    scope: universal
+    description: Auditoría y adopción guiada para incorporar repositorios preexistentes
+      al estándar operativo.
+  roadmap-a-tarea:
+    scope: universal
+    description: Descomposición de objetivos de alto nivel o épicas del roadmap en
+      tareas atómicas implementables.
+  rule-creator:
+    scope: universal
+    optional: true
+    description: Formalización de requerimientos de comportamiento del usuario en
+      reglas persistentes en .agents/rules/.
+  security-audit:
+    scope: infra
+    infra:
+    - coolify
+    description: Escáner estático determinista para satélites — autorización de rutas,
+      firma JWT, IDOR, sinks XSS en UIs públicas y exposición de secretos en builds
+      cliente — con digest de severidad archivo:línea, sin red ni ejecución de exploits.
+  skill-inspector:
+    scope: universal
+    description: Auditoría estática determinista de seguridad, higiene y confianza
+      en habilidades (.agents/skills).
+  structure-guardian:
+    scope: universal
+    optional: true
+    description: Supervisión de la higiene y arquitectura del sistema de archivos
+      sin romper referencias.
+  tech-scout:
+    scope: universal
+    description: Evaluación comparativa de librerías, dependencias npm/pip y SDKs
+      antes de añadir paquetes.
+  testing-flows:
+    scope: universal
+    description: Diseño e implementación de pirámide de pruebas (unitarias, integración,
+      E2E) según el framework detectado.
+  tool-inventory:
+    scope: universal
+    description: Descubrimiento y consulta del catálogo de herramientas vivas en la
+      flota (nodos, pasarelas y MCPs).
+  tooling-advisor:
+    scope: infra
+    infra:
+    - infisical
+    description: Prospección pasiva y periódica de herramientas y CLIs de la flota
+      (OpenCode, Hermes, Orca, Infisical, Glances) mediante check-tooling-updates.sh
+      ($0 tokens) y comprensión estructural complementaria de repositorios públicos
+      vía DeepWiki MCP post-scout para formular propuestas técnicas estructuradas
+      en docs/idea-inbox/ bajo el principio estricto de cero auto-ejecución.
+  twenty-crm-admin:
+    scope: infra
+    infra:
+    - twenty
+    - docker
+    - coolify
+    description: Operación agnóstica, API REST, modelo de datos relacional y configuración
+      SMTP de Twenty CRM.
+  ui-critique:
+    scope: stack
+    stacks:
+    - react
+    - tailwindcss
+    - nextjs
+    - typescript
+    - javascript
+    description: Auditoría heurística y revisión estética, técnica y de accesibilidad
+      de interfaces frontend en satélites.
+  web-compliance:
+    scope: universal
+    description: Protocolo de cookies AEPD/RGPD con vanilla-cookieconsent v3, páginas
+      legales obligatorias LSSI/RGPD y cabeceras HTTP de seguridad.
+  workflow-designer:
+    scope: universal
+    description: Diseño, creación y refactorización de flujos de trabajo estructurados
+      en .agents/workflows/.
