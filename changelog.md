@@ -9,6 +9,29 @@ Historial de cambios y releases del núcleo de Agent OS.
 4. **Única fuente de verdad**: `changelog.md` es la única fuente canónica de versiones; no se duplica la versión estática en ningún otro archivo.
 5. **Breaking Changes**: Los cambios breaking incrementan `MAJOR` (ej. `2.0.0`), documentándose con su correspondiente ADR en `docs/adrs/`.
 
+## [1.43.0] — sprint-47 — 2026-11-30
+
+### ✨ Features
+
+- feat(T-251): endurecimiento y verificacion de promote-to-main con dry-run y suite completa
+- feat(T-250): cliente cli bytebox.sh y skill bytebox-curator
+- feat(T-249): generacion automatica de skills-manifest en close-sprint
+- feat(T-248): homologacion y actualizacion de herramientas de flota hermes e infisical
+- feat(T-247): deduplicacion de inbox, validacion integral control plane y cierre de sprint
+- feat(T-246): aislamiento de workers en contenedor no-root y bloque f
+- feat(T-245): auditoria dinamica de uis publicas con playwright y axe-core
+- feat(T-244): remediacion de hallazgos del revisor adversarial en scripts core
+- feat(T-243): activacion operativa de paralelismo C=2 y merge multi-carril
+
+### 📚 Documentación
+
+- docs(planning): materializar sprint-46 y tareas T-243 a T-247
+
+### 🔧 Mantenimiento
+
+- chore(sprint-47): planificar sprint 47 y tareas T-248..T-251
+- chore: archive sprint-46 [v1.42.0]
+
 ## [1.42.0] — sprint-46 — 2026-11-29
 
 ### ✨ Features
@@ -2060,6 +2083,7 @@ Historial de cambios y releases del núcleo de Agent OS.
   - `inventory-check.sh` y `update-mvp-tracker.sh`.
 - **Workflows Base**: `session-start.md`, `session-close.md`, `sprint-planning.md`, `changelog.md`, `honesto.md`.
 
+[1.43.0]: https://github.com/romensuarezr/agent-os/compare/v1.41.0...v1.43.0
 [1.42.0]: https://github.com/romensuarezr/agent-os/compare/v1.41.0...v1.42.0
 [1.41.0]: https://github.com/romensuarezr/agent-os/compare/v1.40.0...v1.41.0
 [1.40.0]: https://github.com/romensuarezr/agent-os/compare/v1.38.0...v1.40.0
