@@ -36,6 +36,14 @@ skills:
     scope: universal
     description: Búsqueda de implementaciones reales, patrones y librerías en repositorios
       de GitHub.
+  bytebox-curator:
+    scope: infra
+    infra:
+    - coolify
+    - docker
+    - infisical
+    description: Cliente y curador soberano de snippets de código, comandos CLI y
+      recetas operativas en la instancia de ByteBox de la flota.
   cloudflare-admin:
     scope: infra
     infra:

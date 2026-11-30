@@ -153,6 +153,8 @@ Tabla canónica de utilidades operativas y diagnóstico determinista:
 | `scripts/agent/ui-dynamic-audit.sh` | Auditoría dinámica headless de accesibilidad WCAG y excepciones de renderizado UI | $0 |
 | `scripts/agent/promote-to-main.sh` | Promoción controlada de ramas de trabajo hacia `main` | $0 |
 | `scripts/agent/audit-satellites.sh` | Auditoría determinista de integridad, permisos (+x) y desvíos en satélites | $0 |
+| `scripts/agent/generate-skills-manifest.sh` | Generador determinista de inventario de skills y assets en skills-manifest.yaml | $0 |
+| `scripts/agent/bytebox.sh` | Cliente determinista CLI para gestión soberana de snippets y comandos en ByteBox | $0 |
 
 ---
 
