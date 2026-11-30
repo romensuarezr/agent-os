@@ -46,7 +46,7 @@ Archivos autorizados para modificación:
   - **Veredicto del revisor**: `[CONSENSO | REVISADO_CON_CAMBIOS | ESCALADO_A_HUMANO | SIN_REVISOR]`
   - **Rol del revisor**: Compuerta técnica determinista (caja de archivos, tests, realidad repo, fidelidad a diseño macro).
 - [ ] Plan presentado al usuario (Fase 3.5)
-- [ ] APROBADO recibido — fecha/hora: [PENDIENTE]
+- [x] APROBADO recibido — fecha/hora: 2026-11-30 13:13 UTC (Régimen Desatendido sellado en Planning)
 - [ ] Rama creada: ___
 - [ ] Lock activo: ___
 - [ ] Sesión cerrada correctamente
