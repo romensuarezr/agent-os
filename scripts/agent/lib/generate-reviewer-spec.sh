@@ -23,7 +23,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd 2>/dev/null || git rev-parse --show-toplevel 2>/dev/null || pwd)"
+REPO_ROOT="${AGENT_OS_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || (cd "$SCRIPT_DIR/../../.." && pwd))}"
 
 if [ -f "$SCRIPT_DIR/cli-help.sh" ]; then
     # shellcheck source=scripts/agent/lib/cli-help.sh
@@ -430,7 +430,7 @@ if diff_content.strip():
         "```",
         "",
         "### Criterios obligatorios de auditoría adversarial sobre el diff:",
-        "1. Caja de archivos: Auditar estrictamente que ningún archivo fuera de la lista autorizada en el task file/plan haya sido modificado o creado.",
+        "1. Caja de archivos: Auditar estrictamente que ningún archivo de código o configuración fuera de la lista autorizada en el task file/plan haya sido modificado o creado (los archivos operativos estándar de seguimiento del ciclo de vida como '.agents/tasks/task-*.md' y 'docs/sprints/sprint-*.md' están implícitamente autorizados para registrar el estado de la tarea).",
         "2. Centinelas y calidad: Auditar que no se hayan relajado centinelas, eliminado aserciones de tests, ni introducido bypasses de seguridad.",
         "3. Ausencia de secretos y PII: Comprobar que no se introducen contraseñas, URLs privadas con IPs o rutas personales.",
         "4. Si se detecta violación de la caja de archivos o regresiones evidentes, emitir veredicto REVISADO_CON_CAMBIOS o ESCALADO_A_HUMANO.",

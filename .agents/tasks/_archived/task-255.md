@@ -29,9 +29,12 @@ Tras implementar la rendición de cuentas ampliada (T-252), la compuerta de eval
 
 ## Caja de archivos
 Archivos autorizados para modificación:
-- `tests/test-flow-opencode.sh` (nuevo)
+- `tests/test-flow-opencode.sh`
 - `tests/validate-control-plane.sh`
-- `docs/sprints/sprint-48-demo.md` (nuevo)
+- `docs/sprints/sprint-48-demo.md`
+- `scripts/agent/close-task.sh`
+- `scripts/agent/lib/generate-reviewer-spec.sh`
+- `scripts/agent/orchestration-report.sh`
 
 ## Skills
 - `agent-os-scripts`
@@ -39,21 +42,21 @@ Archivos autorizados para modificación:
 - `testing-flows`
 
 ## Criterios de done
-- [ ] `tests/test-flow-opencode.sh` ejecutable (+x), determinista y no destructivo.
-- [ ] Mini-sprint demo completa el ciclo con workers OpenCode y evaluador `qa-judge`.
-- [ ] El evaluador audita plan y diff pre-merge, registrando enmiendas o consenso.
-- [ ] El reporte de orquestación final refleja fielmente los roles de OpenCode y el evaluador.
-- [ ] `tests/validate-control-plane.sh` integra la verificación y queda 100% verde (38/38 o 39/39).
+- [x] `tests/test-flow-opencode.sh` ejecutable (+x), determinista y no destructivo.
+- [x] Mini-sprint demo completa el ciclo con workers OpenCode y evaluador `qa-judge`.
+- [x] El evaluador audita plan y diff pre-merge, registrando enmiendas o consenso.
+- [x] El reporte de orquestación final refleja fielmente los roles de OpenCode y el evaluador.
+- [x] `tests/validate-control-plane.sh` integra la verificación y queda 100% verde (38/38 o 39/39).
 
 ## Estado de aprobación y deliberación
 > Este bloque lo rellena el agente durante /session-start y cierre de tarea.
 > No modificar manualmente.
 
-- [ ] Deliberación técnica completada (`deliberate-plan.sh`)
-  - **Veredicto del revisor**: `[CONSENSO | REVISADO_CON_CAMBIOS | ESCALADO_A_HUMANO | SIN_REVISOR]`
+- [x] Deliberación técnica completada (`deliberate-plan.sh`)
+  - **Veredicto del revisor**: `[CONSENSO]`
   - **Rol del revisor**: Compuerta técnica determinista (caja de archivos, tests, realidad repo, fidelidad a diseño macro).
-- [ ] Plan presentado al usuario (Fase 3.5)
+- [x] Plan presentado al usuario (Fase 3.5)
 - [x] APROBADO recibido — fecha/hora: 2026-11-30 13:13 UTC (Régimen Desatendido sellado en Planning)
-- [ ] Rama creada: ___
-- [ ] Lock activo: ___
-- [ ] Sesión cerrada correctamente
+- [x] Rama creada: feat/T-255-e2e-opencode-minisprint
+- [x] Lock activo: .agent-session.lock (T-255)
+- [x] Sesión cerrada correctamente

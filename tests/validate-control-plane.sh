@@ -3216,6 +3216,15 @@ assert delib.get('max_automatic_rounds') == 1, 'max_automatic_rounds != 1'
 " "$RP_FILE" 2>/dev/null || T36_FAILS="$T36_FAILS routing-policy-cascada-invalida"
 fi
 
+# Subcheck E: Validación E2E del flujo completo con workers OpenCode y mini-sprint demo (T-255)
+if [ -f "$ROOT/tests/test-flow-opencode.sh" ] && [ -x "$ROOT/tests/test-flow-opencode.sh" ]; then
+  if ! bash "$ROOT/tests/test-flow-opencode.sh" >/dev/null 2>&1; then
+    T36_FAILS="$T36_FAILS test-flow-opencode-fallo"
+  fi
+else
+  T36_FAILS="$T36_FAILS test-flow-opencode-no-ejecutable"
+fi
+
 # Subcheck D: Limpieza y verificación de working tree en repo real
 cleanup_t36
 trap - EXIT INT TERM

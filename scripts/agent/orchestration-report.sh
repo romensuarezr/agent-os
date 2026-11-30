@@ -202,7 +202,7 @@ for item in tasks_raw:
 
     if tid in dispatched_events:
         d_ev = dispatched_events[tid]
-        worker_harness = d_ev.get("harness") or ("worktree-" + d_ev.get("route", "git"))
+        worker_harness = d_ev.get("agent") or d_ev.get("harness") or ("worktree-" + d_ev.get("route", "git"))
         if d_ev.get("model"):
             worker_model = d_ev.get("model")
         if d_ev.get("effort"):
@@ -269,6 +269,7 @@ for item in tasks_raw:
         "status": status,
         "dependencies": item.get("dependencies", "—"),
         "playbook": playbook,
+        "worker": worker_harness,
         "harness": worker_harness,
         "model": worker_model,
         "effort": effort,

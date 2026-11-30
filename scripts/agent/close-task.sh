@@ -161,11 +161,18 @@ if [ "${SKIP_DIFF_REVIEW:-0}" != "1" ]; then
       BASE_REF="HEAD"
     fi
 
-    if ! DIFF_VERDICT_JSON="$(bash "$DELIBERATE_SCRIPT" --task-id "$TASK_ID" --diff "$BASE_REF" --json 2>/dev/null)"; then
+    # Asegurar que nuevos ficheros aún no stageados sean visibles para git diff
+    git -C "$ROOT" add -N . 2>/dev/null || true
+
+    DIFF_ERR="$(mktemp)"
+    if ! DIFF_VERDICT_JSON="$(bash "$DELIBERATE_SCRIPT" --task-id "$TASK_ID" --diff "$BASE_REF" --json 2>"$DIFF_ERR")"; then
       RED='\033[0;31m'; NC='\033[0m'
       echo -e "${RED}❌ ERROR (Compuerta Pre-Merge): Falló la ejecución de deliberate-plan.sh (fail-closed).${NC}" >&2
+      [ -s "$DIFF_ERR" ] && cat "$DIFF_ERR" >&2
+      rm -f "$DIFF_ERR"
       exit 1
     fi
+    rm -f "$DIFF_ERR"
 
     DIFF_VERDICT="$(python3 -c 'import json, sys
 try:
