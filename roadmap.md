@@ -1,13 +1,14 @@
 # Roadmap — agent-os
 
 ## En curso
-- **Sprint 47**: Tooling Homologation, Generación Automática del Manifest de Assets, ByteBox Curator y Promoción a Main (T-248 a T-251). 🟡 En curso. Ver `docs/sprints/sprint-47.md`.
-  - [T-248] Homologación y Actualización de Herramientas de Flota (Hermes `v0.23.5` e Infisical `v0.45.15`) (S). ✅ Hecho.
-  - [T-249] Generación Automática del Manifest de Assets en `close-sprint.sh` (M). ✅ Hecho.
-  - [T-250] Skill y Cliente CLI `bytebox-curator` para Gestión de Snippets y Knowledge Base (M). ✅ Hecho.
-  - [T-251] Endurecimiento y Verificación de Promoción a `main` (`promote-to-main.sh`) y Publicación Remota (S). ✅ Hecho.
+- **Sprint 48**: Rendición de Cuentas y Auditoría de Orquestación, Compuerta Pre-Merge de Diff, Memoria Arquitectónica (ADR) y Homologación de Flota (T-252 a T-255). 🟡 En curso. Ver `docs/sprints/sprint-48.md`.
+  - [T-252] Auditoría Determinista de Orquestación y Rendición de Cuentas en `orchestration-report.sh` y `close-sprint.sh` (M). 🟡 Pendiente.
+  - [T-253] Compuerta de Evaluación Pre-Merge de Diff (`deliberate-plan.sh --diff`) en Cierre de Tareas (M). 🟡 Pendiente.
+  - [T-254] Heurística y Rol Evaluador de Memoria Arquitectónica (ADR & Doc Advisor) (M). 🟡 Pendiente.
+  - [T-255] Homologación de Stack y Sonda de Flota (OpenCode `v2.4.3` y Orca `v1.4.283`) (S). 🟡 Pendiente.
 
 ## Próximo
+- **Sprint 47**: Tooling Homologation, Generación Automática del Manifest de Assets, ByteBox Curator y Promoción a Main (T-248 a T-251). Formalizado como release `v1.43.0` en `multi-agent`. Ver `docs/sprints/_archived/sprint-47.md`.
 - **Sprint 46**: Paralelismo Operativo `C=2`, Remediación del Revisor Adversarial, Auditoría Dinámica UI y Sandbox de Workers (T-243 a T-247). Formalizado como release `v1.42.0` en `multi-agent`. Ver `docs/sprints/_archived/sprint-46.md`.
 - **Sprint 45**: Revisor Hydrogen, Seguridad UI Pública, Calibración de Paralelismo y Hardening del Harness (T-238 a T-242). Formalizado como release `v1.41.0` en `multi-agent`. Ver `docs/sprints/_archived/sprint-45.md`.
 - **Sprint 44**: Integración Nativa con Orca 1.4.268, Gobernanza de Bots y Actualización del Stack de Flota (T-233 a T-237). Formalizado como release `v1.40.0` en `multi-agent`. Ver `docs/sprints/_archived/sprint-44.md`.
