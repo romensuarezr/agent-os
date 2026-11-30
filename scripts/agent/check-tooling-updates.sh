@@ -171,7 +171,17 @@ except Exception:
           ver="$r_ver"
         fi
       fi
-      [ -z "$ver" ] && ver="0.23.3"
+      if [ -z "$ver" ] && [ -f "$ROOT_DIR/.agents/config/fleet.example.yaml" ]; then
+        ver="$(python3 -c "
+import yaml
+try:
+    d = yaml.safe_load(open('$ROOT_DIR/.agents/config/fleet.example.yaml'))
+    print(d.get('local_environment', {}).get('installed_clis', {}).get('hermes', {}).get('version', ''))
+except Exception:
+    pass
+" 2>/dev/null || true)"
+      fi
+      [ -z "$ver" ] && ver="0.23.5"
       ;;
     orca)
       if command -v orca-ide >/dev/null 2>&1; then
@@ -190,7 +200,17 @@ except Exception:
       if command -v infisical >/dev/null 2>&1; then
         ver="$(extract_semver "$(infisical --version 2>/dev/null || true)")"
       fi
-      [ -z "$ver" ] && ver="0.45.14"
+      if [ -z "$ver" ] && [ -f "$ROOT_DIR/.agents/config/fleet.example.yaml" ]; then
+        ver="$(python3 -c "
+import yaml
+try:
+    d = yaml.safe_load(open('$ROOT_DIR/.agents/config/fleet.example.yaml'))
+    print(d.get('local_environment', {}).get('installed_clis', {}).get('infisical', {}).get('version', ''))
+except Exception:
+    pass
+" 2>/dev/null || true)"
+      fi
+      [ -z "$ver" ] && ver="0.45.15"
       ;;
     glances)
       if command -v glances >/dev/null 2>&1; then
