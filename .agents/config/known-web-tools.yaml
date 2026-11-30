@@ -173,3 +173,10 @@ domains:
     provider: "Supabase"
     category: "backend_as_a_service"
     description: "Managed Postgres, auth and realtime"
+
+  # --- Productividad y Curación de Conocimiento Soberano ---
+  bytebox:
+    name: "bytebox"
+    provider: "Self-Hosted"
+    category: "knowledge_and_snippets"
+    description: "Self-hosted snippet, CLI command, and operational knowledge curator"

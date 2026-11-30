@@ -31,21 +31,21 @@ Archivos autorizados para modificación:
 - `agent-os-scripts`
 
 ## Criterios de done
-- [ ] `scripts/agent/bytebox.sh` implementado con permisos `+x`, `bash -n` conforme y soporte `--help`.
-- [ ] Subcomandos deterministas con captura segura de errores y salida JSON.
-- [ ] `.agents/skills/bytebox-curator/SKILL.md` creado siguiendo el estándar oficial de habilidades.
-- [ ] `AGENTS.md` actualizado en su tabla canónica.
-- [ ] Cero credenciales ni URLs privadas hardcodeadas (usa variables o config de flota).
+- [x] `scripts/agent/bytebox.sh` implementado con permisos `+x`, `bash -n` conforme y soporte `--help`.
+- [x] Subcomandos deterministas con captura segura de errores y salida JSON.
+- [x] `.agents/skills/bytebox-curator/SKILL.md` creado siguiendo el estándar oficial de habilidades.
+- [x] `AGENTS.md` actualizado en su tabla canónica.
+- [x] Cero credenciales ni URLs privadas hardcodeadas (usa variables o config de flota).
 
 ## Estado de aprobación y deliberación
 > Este bloque lo rellena el agente durante /session-start y cierre de tarea.
 > No modificar manualmente.
 
-- [ ] Deliberación técnica completada (`deliberate-plan.sh`)
-  - **Veredicto del revisor**: `[CONSENSO | REVISADO_CON_CAMBIOS | ESCALADO_A_HUMANO | SIN_REVISOR]`
+- [x] Deliberación técnica completada (`deliberate-plan.sh`)
+  - **Veredicto del revisor**: `[CONSENSO]`
   - **Rol del revisor**: Compuerta técnica determinista (caja de archivos, tests, realidad repo, fidelidad a diseño macro).
-- [ ] Plan presentado al usuario (Fase 3.5)
-- [ ] APROBADO recibido — fecha/hora: 2026-11-29 17:34 UTC (Régimen Desatendido sellado en Planning)
-- [ ] Rama creada: ___
-- [ ] Lock activo: ___
-- [ ] Sesión cerrada correctamente
+- [x] Plan presentado al usuario (Fase 3.5)
+- [x] APROBADO recibido — fecha/hora: 2026-11-29 17:34 UTC (Régimen Desatendido sellado en Planning)
+- [x] Rama creada: feat/T-250-bytebox-curator
+- [x] Lock activo: .agent-session.lock (T-250)
+- [x] Sesión cerrada correctamente

@@ -1,0 +1,19 @@
+{
+  "task_id": "T-250",
+  "verdict": "CONSENSO",
+  "role": "qa-judge",
+  "evaluator_tier": "agy",
+  "model": "gemini-4-hydrogen-medium",
+  "diff_audited": false,
+  "rounds_executed": 1,
+  "timeout_seconds": 5,
+  "design_summary": "El plan t\u00e9cnico para T-250 es fiel al dise\u00f1o macro aprobado en .agents/tasks/task-250.md y respeta estrictamente la caja de archivos autorizada (scripts/agent/bytebox.sh, .agents/skills/bytebox-curator/SKILL.md, AGENTS.md y .agents/config/known-web-tools.yaml). La arquitectura propuesta cumple con los principios de Agent OS: CLI determinista a $0 tokens con set -euo pipefail, ayuda estandarizada mediante scripts/agent/lib/cli-help.sh, soporte --json y resoluci\u00f3n de endpoint desde fleet.yaml sin literales de infraestructura ni exposici\u00f3n de credenciales.\n\nDurante la implementaci\u00f3n deber\u00e1 cuidarse que el parser de fleet.yaml contemple la ruta topol\u00f3gica nodes.<nodo>.services.bytebox.url adem\u00e1s de services.bytebox.url, que la autenticaci\u00f3n Bearer mediante BYTEBOX_API_KEY o --token evite fugas en logs/stdout/stderr, y que se valide el conjunto con bash -n, scripts/agent/lib/locator-hygiene.sh, generate-skills-manifest.sh --apply y tests/validate-control-plane.sh.",
+  "objections": [],
+  "corrections": [],
+  "skills_evaluation": {
+    "status": "verified",
+    "details": "Las skills declaradas en task-250.md (creador-habilidades y agent-os-scripts) existen en .agents/skills/ y son pertinentes y autorizadas para la implementaci\u00f3n de la CLI y la nueva habilidad."
+  },
+  "inventory_scoped_bytes": 2406,
+  "plan_source": ".agents/context/plan-draft.md"
+}
