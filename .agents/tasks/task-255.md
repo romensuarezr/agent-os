@@ -36,7 +36,6 @@ Archivos autorizados para modificación:
 ## Skills
 - `agent-os-scripts`
 - `orca-cli`
-- `goal-evaluation`
 - `testing-flows`
 
 ## Criterios de done

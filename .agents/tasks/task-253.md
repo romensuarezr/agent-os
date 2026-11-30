@@ -29,7 +29,7 @@ Archivos autorizados para modificación:
 
 ## Skills
 - `agent-os-scripts`
-- `goal-evaluation`
+- `testing-flows`
 
 ## Criterios de done
 - [ ] `close-task.sh` ejecuta la compuerta de evaluación de diff antes del commit definitivo.

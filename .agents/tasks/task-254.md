@@ -33,7 +33,6 @@ Archivos autorizados para modificación:
 - `scripts/agent/close-sprint.sh`
 
 ## Skills
-- `adr-decision-recorder`
 - `agent-os-scripts`
 - `doc-maintainer`
 

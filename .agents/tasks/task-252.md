@@ -29,7 +29,7 @@ Archivos autorizados para modificación:
 
 ## Skills
 - `agent-os-scripts`
-- `goal-evaluation`
+- `testing-flows`
 
 ## Criterios de done
 - [ ] `orchestration-report.sh` emite tabla completa de workers vs evaluadores con modelos y arneses.
