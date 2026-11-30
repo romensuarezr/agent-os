@@ -2,10 +2,10 @@
 
 ## En curso
 - **Sprint 47**: Tooling Homologation, Generación Automática del Manifest de Assets, ByteBox Curator y Promoción a Main (T-248 a T-251). 🟡 En curso. Ver `docs/sprints/sprint-47.md`.
-  - [T-248] Homologación y Actualización de Herramientas de Flota (Hermes `v0.23.5` e Infisical `v0.45.15`) (S). 🟡 Pendiente.
-  - [T-249] Generación Automática del Manifest de Assets en `close-sprint.sh` (M). 🟡 Pendiente.
-  - [T-250] Skill y Cliente CLI `bytebox-curator` para Gestión de Snippets y Knowledge Base (M). 🟡 Pendiente.
-  - [T-251] Endurecimiento y Verificación de Promoción a `main` (`promote-to-main.sh`) y Publicación Remota (S). 🟡 Pendiente.
+  - [T-248] Homologación y Actualización de Herramientas de Flota (Hermes `v0.23.5` e Infisical `v0.45.15`) (S). ✅ Hecho.
+  - [T-249] Generación Automática del Manifest de Assets en `close-sprint.sh` (M). ✅ Hecho.
+  - [T-250] Skill y Cliente CLI `bytebox-curator` para Gestión de Snippets y Knowledge Base (M). ✅ Hecho.
+  - [T-251] Endurecimiento y Verificación de Promoción a `main` (`promote-to-main.sh`) y Publicación Remota (S). ✅ Hecho.
 
 ## Próximo
 - **Sprint 46**: Paralelismo Operativo `C=2`, Remediación del Revisor Adversarial, Auditoría Dinámica UI y Sandbox de Workers (T-243 a T-247). Formalizado como release `v1.42.0` en `multi-agent`. Ver `docs/sprints/_archived/sprint-46.md`.
@@ -72,8 +72,8 @@
 
 ## Backlog
 - ✅ Bloque F del paquete de gobernanza 2026-11-11 (captura en `docs/idea-inbox/_archived/2026-11-11-paquete-gobernanza-seguridad-contexto.md`): compuerta `templates/workflows/media-storyboard-gate.md` (guión de 5-6 fotogramas antes de renders pesados) y regla `.agents/rules/global/web-structured-data.md` (Schema.org / JSON-LD para satélites web). Implementado y completado en Sprint 46 (T-246).
-- Manifest de assets regenerable en `close-sprint.sh` (idea de 2026-06-18, especificación en `docs/idea-inbox/_archived/2026-06-18-gestion-automatica-manifest.md`). Diferido 4 sprints sin incidente; el manifest manual funciona. Se deja de arrastrar al sprint.
-- Skill + CLI `bytebox-curator` para registrar snippets y comandos en ByteBox (idea de 2026-09-26, especificación en `docs/idea-inbox/_archived/2026-09-26-bytebox-curator.md`). Producto específico, no es core; puede conectar con trabajo futuro; archivado para higiene del inbox.
+- ✅ Manifest de assets regenerable en `close-sprint.sh` (idea de 2026-06-18, especificación en `docs/idea-inbox/_archived/2026-06-18-gestion-automatica-manifest.md`). Implementado y automatizado en Sprint 47 (T-249).
+- ✅ Skill + CLI `bytebox-curator` para registrar snippets y comandos en ByteBox (idea de 2026-09-26, especificación en `docs/idea-inbox/_archived/2026-09-26-bytebox-curator.md`). Implementado con CLI `bytebox.sh` y skill soberana en Sprint 47 (T-250).
 - Integración de Bane (Self-Hosted Deep Research) en el flujo de sprint planning (captura 2026-10-27, especificación en `docs/external-inbox/_archived/2026-10-27-bane-deep-research-in-sprint-planning.md`). Requiere contenedor Docker VPS y consumo de red. Backlog de Infraestructura de Flota / Satélites.
 - Inspección estática/dinámica mediante servidores MCP de ingeniería inversa y sala blanca (patrón REA) (idea 2026-10-21, especificación en `docs/idea-inbox/_archived/2026-10-21-mcp-inspeccion-clean-room.md`). Ámbito específico de satélites de reversing y herramientas binarias; fuera del core $0.
 - Visión Front-Door + Orca ADE + Knowledge Base Soberana (idea 2026-10-30, especificación en `docs/idea-inbox/_archived/2026-10-30-front-door-orca-kb-soberana.md`). Despacho remoto móvil y cola diferida. Backlog de arquitectura post-piloto bajo principio de parsimonia.

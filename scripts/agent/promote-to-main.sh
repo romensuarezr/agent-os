@@ -42,6 +42,7 @@ CREATE_PR=false
 JSON_MODE=false
 SKIP_TESTS=false
 CREATE_RELEASE=false
+DRY_RUN=false
 
 # Modo de merge. --ff-only es el valor por defecto histórico: SOLO se relaja cuando
 # el usuario pide --merge-commit explícitamente, para no romper los llamadores actuales.
@@ -79,6 +80,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --skip-tests)
       SKIP_TESTS=true
+      shift
+      ;;
+    --dry-run)
+      DRY_RUN=true
       shift
       ;;
     --json)
@@ -119,6 +124,7 @@ Uso: bash scripts/agent/promote-to-main.sh [flags]
                       Fusión directa:    --source <rama> --push
 
   --skip-tests        Omite la suite de validación del control plane.
+  --dry-run           Simula la promoción y pre-flights sin modificar working tree, refs ni origin.
   --json              Emite el resultado como JSON por stdout (los avisos van a stderr).
 
 Ejemplo (revisión completa de una rama de tarea):
@@ -174,6 +180,7 @@ emit_json() {
   "status": "$status",
   "source": "$SOURCE",
   "target": "$TARGET",
+  "dry_run": $DRY_RUN,
   "merged": $merged,
   "pushed": $pushed,
   "pushed_source": $push_source,
@@ -362,19 +369,31 @@ fi
 #      es un estado recuperable; fusionar antes dejaría main modificado sin que
 #      exista el diff en origin, que es el estado a medias que esta tarea prohíbe.
 if [ "$PUSH_SOURCE" = true ] || [ "$CREATE_PR" = true ]; then
-  if [ "$PUSH_SOURCE" = false ]; then
-    log "  ℹ️  --pr implica publicar la rama origen en origin."
-  fi
-  log "  📤 Publicando la rama ORIGEN '${SOURCE}' en origin (con tracking)..."
-  if push_ref "" "$SOURCE" "-u"; then
-    PUSH_SOURCE=true
-    log "  ✅ Rama '${SOURCE}' publicada y verificada en origin."
+  if [ "$DRY_RUN" = true ]; then
+    log "  ℹ️  [DRY-RUN] Simulación: omitiendo publicación remota de '${SOURCE}'."
   else
-    err "${RED}❌ ERROR: no se pudo publicar '${SOURCE}' en origin.${NC}"
-    exit 1
+    if [ "$PUSH_SOURCE" = false ]; then
+      log "  ℹ️  --pr implica publicar la rama origen en origin."
+    fi
+    log "  📤 Publicando la rama ORIGEN '${SOURCE}' en origin (con tracking)..."
+    if push_ref "" "$SOURCE" "-u"; then
+      PUSH_SOURCE=true
+      log "  ✅ Rama '${SOURCE}' publicada y verificada en origin."
+    else
+      err "${RED}❌ ERROR: no se pudo publicar '${SOURCE}' en origin.${NC}"
+      exit 1
+    fi
   fi
 fi
 
+if [ "$DRY_RUN" = true ]; then
+  SIMULATED_COMMIT="$(git rev-parse "$SOURCE" 2>/dev/null || echo "simulated")"
+  log "  ℹ️  [DRY-RUN] Simulación superada: '${SOURCE}' es apta para promoverse hacia '${TARGET}' (${MERGE_MODE}) sin mutación de refs ni working tree."
+  if [ "$JSON_MODE" = true ]; then
+    emit_json "OK" false false "$SIMULATED_COMMIT" "${TARGET_WT:-}" "Simulacion dry-run exitosa" 0 "$PUSH_SOURCE" "$PR_URL"
+  fi
+  exit 0
+fi
 
 # 5. Ejecutar merge
 log "🚀 [4/4] Ejecutando consolidación fast-forward en '${TARGET}'..."

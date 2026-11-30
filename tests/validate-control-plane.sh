@@ -305,7 +305,7 @@ fi
 # ------------------------------------------------------------------------------
 echo ""
 echo -e "🔍 [9/38] Verificando sintaxis y permisos de scripts de metas, orquestación, promoción, tooling y auditoría..."
-ORCH_SCRIPTS=("scripts/agent/verify-goal.sh" "scripts/agent/worktree-dispatch.sh" "scripts/agent/worktree-merge.sh" "scripts/agent/promote-to-main.sh" "scripts/agent/check-tooling-updates.sh" "scripts/agent/audit-satellites.sh" "scripts/agent/security-scan.sh" "scripts/ops/coolify.sh" "scripts/agent/ui-dynamic-audit.sh")
+ORCH_SCRIPTS=("scripts/agent/verify-goal.sh" "scripts/agent/worktree-dispatch.sh" "scripts/agent/worktree-merge.sh" "scripts/agent/promote-to-main.sh" "scripts/agent/check-tooling-updates.sh" "scripts/agent/audit-satellites.sh" "scripts/agent/security-scan.sh" "scripts/ops/coolify.sh" "scripts/agent/ui-dynamic-audit.sh" "scripts/agent/generate-skills-manifest.sh" "scripts/agent/bytebox.sh")
 
 for s in "${ORCH_SCRIPTS[@]}"; do
   if [ ! -f "$s" ]; then
@@ -358,6 +358,32 @@ if SEC_HELP="$(bash scripts/agent/security-scan.sh --help 2>&1)"; then
   fi
 else
   echo -e "  ❌ security-scan.sh falló al invocar --help."
+  ERRORS=$((ERRORS + 1))
+fi
+
+if MANIFEST_HELP="$(bash scripts/agent/generate-skills-manifest.sh --help 2>&1)"; then
+  echo -e "  ✅ generate-skills-manifest.sh expone ayuda estándar (--help)."
+  if echo "$MANIFEST_HELP" | grep -q -- "--apply" && echo "$MANIFEST_HELP" | grep -q -- "--check"; then
+    echo -e "  ✅ generate-skills-manifest.sh expone los flags --apply y --check (T-249)."
+  else
+    echo -e "  ❌ generate-skills-manifest.sh no expone --apply o --check."
+    ERRORS=$((ERRORS + 1))
+  fi
+else
+  echo -e "  ❌ generate-skills-manifest.sh falló al invocar --help."
+  ERRORS=$((ERRORS + 1))
+fi
+
+if BYTEBOX_HELP="$(bash scripts/agent/bytebox.sh --help 2>&1)"; then
+  echo -e "  ✅ bytebox.sh expone ayuda estándar (--help)."
+  if echo "$BYTEBOX_HELP" | grep -q -- "save" && echo "$BYTEBOX_HELP" | grep -q -- "search"; then
+    echo -e "  ✅ bytebox.sh expone los subcomandos save y search (T-250)."
+  else
+    echo -e "  ❌ bytebox.sh no expone los subcomandos requeridos."
+    ERRORS=$((ERRORS + 1))
+  fi
+else
+  echo -e "  ❌ bytebox.sh falló al invocar --help."
   ERRORS=$((ERRORS + 1))
 fi
 
@@ -448,7 +474,17 @@ else
 fi
 
 # 2. check-tooling-updates.sh: deduplicación contra _archived/ (T-247)
+BEFORE_CTU_INBOX="$(git status --porcelain docs/idea-inbox 2>/dev/null || true)"
 CTU_ARCH_TEST="$(bash scripts/agent/check-tooling-updates.sh --generate-inbox 2>&1 || true)"
+# Higiene: purgar ficheros untracked generados por la prueba para mantener limpio el working tree
+while IFS= read -r line; do
+  if [[ "$line" =~ ^\?\?[[:space:]]+(.*)$ ]]; then
+    untracked_f="${BASH_REMATCH[1]}"
+    if ! echo "$BEFORE_CTU_INBOX" | grep -Fq "$untracked_f"; then
+      rm -f "$untracked_f" 2>/dev/null || true
+    fi
+  fi
+done < <(git status --porcelain docs/idea-inbox 2>/dev/null || true)
 if echo "$CTU_ARCH_TEST" | grep -q "ya archivada en _archived/, omitiendo creación duplicada"; then
   echo -e "  ✅ check-tooling-updates.sh omite regeneración de propuestas archivadas en _archived/ (T-247)."
 else
@@ -1169,7 +1205,7 @@ P1="$(mktemp -d)"; P2="$(mktemp -d)"; P3="$(mktemp -d)"
 # NINGÚN fichero de salida puede vivir dentro del fixture: la redirección lo crea
 # antes de que el script compruebe el working tree, que entonces aparece sucio y
 # aborta antes de probar nada. Por eso toda la captura va a ficheros externos.
-OUT1="$(mktemp)"; HELP1="$(mktemp)"; OUT2="$(mktemp)"; ERR3="$(mktemp)"
+OUT1="$(mktemp)"; HELP1="$(mktemp)"; OUT2="$(mktemp)"; ERR3="$(mktemp)"; OUT_DRY="$(mktemp)"
 P3_BEFORE="$(mktemp)"; P3_AFTER="$(mktemp)"
 # Fixture 1: help completo + fast-forward por defecto
 (
@@ -1177,6 +1213,7 @@ P3_BEFORE="$(mktemp)"; P3_AFTER="$(mktemp)"
     git init -q -b main . && git config user.email t@t.t && git config user.name t
     echo a > f.txt && git add -A && git commit -qm base
     git checkout -q -b feat/ff && echo b > f.txt && git add -A && git commit -qm trabajo
+    bash "$PROMOTE" --source feat/ff --target main --dry-run --skip-tests --json > "$OUT_DRY" 2>/dev/null || true
     bash "$PROMOTE" --source feat/ff --target main --skip-tests --json > "$OUT1" 2>/dev/null || true
     bash "$PROMOTE" --help > "$HELP1" 2>&1 || true
 ) 2>/dev/null || true
@@ -1203,9 +1240,12 @@ P3_BEFORE="$(mktemp)"; P3_AFTER="$(mktemp)"
 if python3 -c "
 import json, pathlib, subprocess
 h = pathlib.Path('$HELP1').read_text()
-for flag in ['--push-source', '--merge-commit', '--pr', '--skip-tests']:
+for flag in ['--push-source', '--merge-commit', '--pr', '--skip-tests', '--dry-run']:
     assert flag in h, 'el help no documenta ' + flag
 assert 'NO publica la rama de tarea' in h, 'el help no distingue --push de --push-source'
+
+rd = json.loads(pathlib.Path('$OUT_DRY').read_text())
+assert rd['dry_run'] is True and rd['merged'] is False, '--dry-run no reporto dry_run=True o ejecuto merge'
 
 r1 = json.loads(pathlib.Path('$OUT1').read_text())
 assert r1['merged'] is True and r1['merge_mode'] == '--ff-only', 'el default dejo de ser --ff-only'
@@ -1222,12 +1262,12 @@ after = pathlib.Path('$P3_AFTER').read_text().strip()
 assert before == after, 'un fallo de --push-source dejo TARGET movido (estado a medias)'
 assert 'no se pudo publicar' in pathlib.Path('$ERR3').read_text(), 'el fallo no fue accionable'
 " 2>/dev/null; then
-    echo -e "  ✅ promote-to-main.sh mantiene --ff-only por defecto, --merge-commit funciona y un fallo no deja TARGET movido."
+    echo -e "  ✅ promote-to-main.sh mantiene --ff-only por defecto, --dry-run simula fielmente, --merge-commit funciona y un fallo no deja TARGET movido."
 else
     echo -e "  ❌ ERROR: promote-to-main.sh no respeta el modo de merge o deja estado a medias."
     ERRORS=$((ERRORS + 1))
 fi
-rm -rf "$P1" "$P2" "$P3" "$OUT1" "$HELP1" "$OUT2" "$ERR3" "$P3_BEFORE" "$P3_AFTER"
+rm -rf "$P1" "$P2" "$P3" "$OUT1" "$HELP1" "$OUT2" "$ERR3" "$OUT_DRY" "$P3_BEFORE" "$P3_AFTER"
 
 # ------------------------------------------------------------------------------
 # 21. Mapa de flujos generado (T-102)

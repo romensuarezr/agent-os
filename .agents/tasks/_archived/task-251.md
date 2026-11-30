@@ -32,20 +32,20 @@ Archivos autorizados para modificación:
 - `testing-flows`
 
 ## Criterios de done
-- [ ] `promote-to-main.sh` probado y validado con salida JSON determinista.
-- [ ] `tests/validate-control-plane.sh` ejecutado y 100% verde (0 errores) integrando los artefactos de Sprint 47.
-- [ ] `scripts/agent/lib/locator-hygiene.sh` 100% limpio.
-- [ ] `roadmap.md` actualizado con el estado de convergencia.
+- [x] `promote-to-main.sh` probado y validado con salida JSON determinista.
+- [x] `tests/validate-control-plane.sh` ejecutado y 100% verde (0 errores) integrando los artefactos de Sprint 47.
+- [x] `scripts/agent/lib/locator-hygiene.sh` 100% limpio.
+- [x] `roadmap.md` actualizado con el estado de convergencia.
 
 ## Estado de aprobación y deliberación
 > Este bloque lo rellena el agente durante /session-start y cierre de tarea.
 > No modificar manualmente.
 
-- [ ] Deliberación técnica completada (`deliberate-plan.sh`)
-  - **Veredicto del revisor**: `[CONSENSO | REVISADO_CON_CAMBIOS | ESCALADO_A_HUMANO | SIN_REVISOR]`
+- [x] Deliberación técnica completada (`deliberate-plan.sh`)
+  - **Veredicto del revisor**: `[CONSENSO]`
   - **Rol del revisor**: Compuerta técnica determinista (caja de archivos, tests, realidad repo, fidelidad a diseño macro).
-- [ ] Plan presentado al usuario (Fase 3.5)
-- [ ] APROBADO recibido — fecha/hora: 2026-11-29 17:34 UTC (Régimen Desatendido sellado en Planning)
-- [ ] Rama creada: ___
-- [ ] Lock activo: ___
-- [ ] Sesión cerrada correctamente
+- [x] Plan presentado al usuario (Fase 3.5)
+- [x] APROBADO recibido — fecha/hora: 2026-11-29 17:34 UTC (Régimen Desatendido sellado en Planning)
+- [x] Rama creada: feat/T-251-promote-to-main-hardening
+- [x] Lock activo: .agent-session.lock (T-251)
+- [x] Sesión cerrada correctamente
