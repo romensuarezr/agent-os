@@ -30,20 +30,20 @@ Archivos autorizados para modificación:
 - `creador-habilidades`
 
 ## Criterios de done
-- [ ] `generate-skills-manifest.sh` ejecutable (+x), idempotente y determinista.
-- [ ] `skills-manifest.yaml` regenerado fielmente con todas las skills activas.
-- [ ] `close-sprint.sh` invoca la regeneración e incluye el archivo en staging si hubo cambios.
-- [ ] Tests de control plane validan la coherencia y permisos del script.
+- [x] `generate-skills-manifest.sh` ejecutable (+x), idempotente y determinista.
+- [x] `skills-manifest.yaml` regenerado fielmente con todas las skills activas.
+- [x] `close-sprint.sh` invoca la regeneración e incluye el archivo en staging si hubo cambios.
+- [x] Tests de control plane validan la coherencia y permisos del script.
 
 ## Estado de aprobación y deliberación
 > Este bloque lo rellena el agente durante /session-start y cierre de tarea.
 > No modificar manualmente.
 
-- [ ] Deliberación técnica completada (`deliberate-plan.sh`)
-  - **Veredicto del revisor**: `[CONSENSO | REVISADO_CON_CAMBIOS | ESCALADO_A_HUMANO | SIN_REVISOR]`
+- [x] Deliberación técnica completada (`deliberate-plan.sh`)
+  - **Veredicto del revisor**: `[CONSENSO]`
   - **Rol del revisor**: Compuerta técnica determinista (caja de archivos, tests, realidad repo, fidelidad a diseño macro).
-- [ ] Plan presentado al usuario (Fase 3.5)
-- [ ] APROBADO recibido — fecha/hora: 2026-11-29 17:34 UTC (Régimen Desatendido sellado en Planning)
-- [ ] Rama creada: ___
-- [ ] Lock activo: ___
-- [ ] Sesión cerrada correctamente
+- [x] Plan presentado al usuario (Fase 3.5)
+- [x] APROBADO recibido — fecha/hora: 2026-11-29 17:34 UTC (Régimen Desatendido sellado en Planning)
+- [x] Rama creada: feat/T-249-generate-skills-manifest
+- [x] Lock activo: .agent-session.lock (T-249)
+- [x] Sesión cerrada correctamente
