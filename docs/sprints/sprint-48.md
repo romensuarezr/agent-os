@@ -6,7 +6,7 @@
 ## Tareas
 | ID | Descripción | Tamaño | Estado | Dependencias | Task file |
 |---|---|:---:|:---:|:---:|:---:|
-| T-252 | Auditoría Determinista de Orquestación y Rendición de Cuentas en `orchestration-report.sh` y `close-sprint.sh` | M | ⬜ Pendiente | — | [.agents/tasks/task-252.md](.agents/tasks/task-252.md) |
+| T-252 | Auditoría Determinista de Orquestación y Rendición de Cuentas en `orchestration-report.sh` y `close-sprint.sh` | M | ✅ Hecho | — | [.agents/tasks/task-252.md](.agents/tasks/_archived/task-252.md) |
 | T-253 | Compuerta de Evaluación Pre-Merge de Diff (`deliberate-plan.sh --diff`) en Cierre de Tareas | M | ⬜ Pendiente | — | [.agents/tasks/task-253.md](.agents/tasks/task-253.md) |
 | T-254 | Heurística y Rol Evaluador de Memoria Arquitectónica (ADR & Doc Advisor) | M | ⬜ Pendiente | T-252 | [.agents/tasks/task-254.md](.agents/tasks/task-254.md) |
 | T-255 | Validación E2E del Flujo Completo con Workers OpenCode y Mini-Sprint Demo | M | ⬜ Pendiente | T-252, T-253, T-254 | [.agents/tasks/task-255.md](.agents/tasks/task-255.md) |
