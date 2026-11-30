@@ -53,6 +53,10 @@ local_environment:
       status: "optional"
       version: "0.45.15"
       description: "End-to-end encrypted secret manager CLI"
+    hermes:
+      status: "optional"
+      version: "0.23.5"
+      description: "Autonomous proactive agent runner for background workflows and messaging"
 
 # ------------------------------------------------------------------------------
 # 2. Remote Compute Nodes (VPS, Servers, Local Network Machines)

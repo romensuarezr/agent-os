@@ -6,7 +6,7 @@
 ## Tareas
 | ID | Descripción | Tamaño | Estado | Dependencias | Task file |
 |---|---|:---:|:---:|:---:|:---:|
-| T-248 | Homologación y Actualización de Herramientas de Flota (Hermes `v0.23.5` e Infisical `v0.45.15`) | S | 🟡 Pendiente | — | [.agents/tasks/task-248.md](.agents/tasks/task-248.md) |
+| T-248 | Homologación y Actualización de Herramientas de Flota (Hermes `v0.23.5` e Infisical `v0.45.15`) | S | ✅ Hecho | — | [.agents/tasks/task-248.md](.agents/tasks/_archived/task-248.md) |
 | T-249 | Generación Automática del Manifest de Assets en `close-sprint.sh` | M | 🟡 Pendiente | — | [.agents/tasks/task-249.md](.agents/tasks/task-249.md) |
 | T-250 | Skill y Cliente CLI `bytebox-curator` para Gestión de Snippets y Knowledge Base | M | 🟡 Pendiente | — | [.agents/tasks/task-250.md](.agents/tasks/task-250.md) |
 | T-251 | Endurecimiento y Verificación de Promoción a `main` (`promote-to-main.sh`) y Publicación Remota | S | 🟡 Pendiente | T-248, T-249, T-250 | [.agents/tasks/task-251.md](.agents/tasks/task-251.md) |

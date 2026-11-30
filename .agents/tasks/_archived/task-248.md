@@ -30,20 +30,20 @@ Archivos autorizados para modificación:
 - `tool-inventory`
 
 ## Criterios de done
-- [ ] Versiones de Hermes (0.23.5) e Infisical (0.45.15) homologadas y documentadas sin incompatibilidades.
-- [ ] `.agents/config/fleet.example.yaml` refleja las nuevas versiones.
-- [ ] `check-tooling-updates.sh` y `fleet-doctor.sh` ejecutan limpiamente en modo $0 tokens.
-- [ ] Cero credenciales ni rutas locales expuestas en configuraciones.
+- [x] Versiones de Hermes (0.23.5) e Infisical (0.45.15) homologadas y documentadas sin incompatibilidades.
+- [x] `.agents/config/fleet.example.yaml` refleja las nuevas versiones.
+- [x] `check-tooling-updates.sh` y `fleet-doctor.sh` ejecutan limpiamente en modo $0 tokens.
+- [x] Cero credenciales ni rutas locales expuestas en configuraciones.
 
 ## Estado de aprobación y deliberación
 > Este bloque lo rellena el agente durante /session-start y cierre de tarea.
 > No modificar manualmente.
 
-- [ ] Deliberación técnica completada (`deliberate-plan.sh`)
-  - **Veredicto del revisor**: `[CONSENSO | REVISADO_CON_CAMBIOS | ESCALADO_A_HUMANO | SIN_REVISOR]`
+- [x] Deliberación técnica completada (`deliberate-plan.sh`)
+  - **Veredicto del revisor**: `[CONSENSO]`
   - **Rol del revisor**: Compuerta técnica determinista (caja de archivos, tests, realidad repo, fidelidad a diseño macro).
-- [ ] Plan presentado al usuario (Fase 3.5)
-- [ ] APROBADO recibido — fecha/hora: 2026-11-29 17:34 UTC (Régimen Desatendido sellado en Planning)
-- [ ] Rama creada: ___
-- [ ] Lock activo: ___
-- [ ] Sesión cerrada correctamente
+- [x] Plan presentado al usuario (Fase 3.5)
+- [x] APROBADO recibido — fecha/hora: 2026-11-29 17:34 UTC (Régimen Desatendido sellado en Planning)
+- [x] Rama creada: feat/T-248-fleet-tooling-update
+- [x] Lock activo: .agent-session.lock (T-248)
+- [x] Sesión cerrada correctamente
