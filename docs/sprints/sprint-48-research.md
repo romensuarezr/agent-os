@@ -1,7 +1,7 @@
 # Sprint 48 — Investigación Técnica y Fuentes
 
 > **Fecha**: 2026-11-30  
-> **Fuentes**: Búsqueda Web Soberana (SearXNG `http://searxng-lswo0woww0sswwsk0wkcc4o0.158.179.213.240.sslip.io`), Activos Internos del Core (`scripts/agent/orchestration-report.sh`, `scripts/agent/deliberate-plan.sh`, `.agents/skills/adr-decision-recorder/SKILL.md`) y Sonda Determinista de Flota.
+> **Fuentes**: Búsqueda Web Soberana (SearXNG de flota), Activos Internos del Core (`scripts/agent/orchestration-report.sh`, `scripts/agent/deliberate-plan.sh`, `.agents/skills/adr-decision-recorder/SKILL.md`) y Sonda Determinista de Flota.
 
 ---
 
