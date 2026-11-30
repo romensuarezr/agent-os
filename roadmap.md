@@ -1,11 +1,11 @@
 # Roadmap — agent-os
 
 ## En curso
-- **Sprint 48**: Rendición de Cuentas y Auditoría de Orquestación, Compuerta Pre-Merge de Diff, Memoria Arquitectónica (ADR) y Homologación de Flota (T-252 a T-255). 🟡 En curso. Ver `docs/sprints/sprint-48.md`.
+- **Sprint 48**: Rendición de Cuentas y Auditoría de Orquestación, Compuerta Pre-Merge de Diff, Memoria Arquitectónica (ADR) y Validación E2E con Workers OpenCode (T-252 a T-255). 🟡 En curso. Ver `docs/sprints/sprint-48.md`.
   - [T-252] Auditoría Determinista de Orquestación y Rendición de Cuentas en `orchestration-report.sh` y `close-sprint.sh` (M). 🟡 Pendiente.
   - [T-253] Compuerta de Evaluación Pre-Merge de Diff (`deliberate-plan.sh --diff`) en Cierre de Tareas (M). 🟡 Pendiente.
   - [T-254] Heurística y Rol Evaluador de Memoria Arquitectónica (ADR & Doc Advisor) (M). 🟡 Pendiente.
-  - [T-255] Homologación de Stack y Sonda de Flota (OpenCode `v2.4.3` y Orca `v1.4.283`) (S). 🟡 Pendiente.
+  - [T-255] Validación E2E del Flujo Completo con Workers OpenCode y Mini-Sprint Demo (M). 🟡 Pendiente.
 
 ## Próximo
 - **Sprint 47**: Tooling Homologation, Generación Automática del Manifest de Assets, ByteBox Curator y Promoción a Main (T-248 a T-251). Formalizado como release `v1.43.0` en `multi-agent`. Ver `docs/sprints/_archived/sprint-47.md`.

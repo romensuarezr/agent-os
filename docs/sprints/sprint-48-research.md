@@ -19,9 +19,9 @@
 - **Ecosistema evaluado**: `AgenticAKM` (Agentic Architecture Knowledge Management) y `GADR` (Gathering Architecture Decision Records).
 - **Decisión**: *Desarrollo a medida justificado*. Implementación determinista de `scripts/agent/adr-advisor.sh` que inspecciona los digests del sprint en busca de disparadores objetivos (nuevos CLIs, cambios en `fleet.yaml`, breaking changes en scripts) y activa la skill `adr-decision-recorder`.
 
-### T-255: Homologación de Stack y Sonda de Flota (OpenCode `v2.4.3` y Orca `v1.4.283`)
-- **Ecosistema evaluado**: Registros oficiales npm y GitHub Releases.
-- **Decisión**: *Integración directa*. Actualización declarativa en `fleet.example.yaml` y `check-tooling-updates.sh`.
+### T-255: Validación E2E del Flujo Completo con Workers OpenCode y Mini-Sprint Demo
+- **Ecosistema evaluado**: `Orca ADE / OpenCode dispatch` y tests deterministas de orquestación E2E (`tests/validate-control-plane.sh` Check 36 y 37).
+- **Decisión**: *Desarrollo a medida justificado*. Construir un harness no destructivo (`tests/test-flow-opencode.sh`) que ejecute un mini-sprint de dos tareas despachando workers OpenCode, sometiéndolos al evaluador (`qa-judge`) para plan y diff pre-merge, y certificando el reporte de rendición de cuentas, paralelismo y ADRs.
 
 ---
 
