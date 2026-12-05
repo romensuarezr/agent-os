@@ -425,7 +425,9 @@ Una vez que el operador responde aprobando el sprint (ej: "A, aprobado" o "Opci�
 2. **Instanciar Task Files**: Crear cada contrato de tarea en `.agents/tasks/task-XXX.md` con su sección `## Diseño macro aprobado en planning` rellenada y veredicto `[APROBADO_EN_PLANNING]`.
 3. **Actualizar Roadmap**: Registrar las nuevas tareas como `🟡 En curso` en `roadmap.md`.
 4. **Archivar Inboxes**: Mover procesados de `docs/idea-inbox/` y `docs/external-inbox/` a sus respectivas subcarpetas `_archived/`.
-5. Confirmar al usuario: `"✅ Sprint [SPRINT_SIGUIENTE] formalizado y sellado en régimen Desatendido. Listo para /session-start."`
+5. **Handoff según régimen**:
+   - **Si el régimen sellado es `Desatendida`**: Confirmar brevemente (`"✅ Sprint [SPRINT_SIGUIENTE] formalizado y sellado en régimen Desatendido. Arrancando ejecución automática..."`) y **continuar directamente con la Fase 1 de `.agents/workflows/session-start.md`** sin esperar a que el operador ejecute `/session-start`.
+   - **Si el régimen sellado es `Tarea a tarea (Clásico)`**: Confirmar al usuario `"✅ Sprint [SPRINT_SIGUIENTE] formalizado y sellado en régimen Clásico. Listo para /session-start."` y detenerse.
 
 ## Reglas
 
