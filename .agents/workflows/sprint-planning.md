@@ -195,7 +195,7 @@ Tabla consolidada de las 3–5 tareas candidatas definitivas con sus dependencia
 - Archivar procesados de `docs/external-inbox/` en `docs/external-inbox/_archived/`.
 
 ### 4. Generación del sprint file
-Crear `docs/sprints/sprint-[SPRINT_SIGUIENTE].md` con esta estructura:
+Crear `docs/sprints/sprint-[SPRINT_SIGUIENTE].md` siguiendo estrictamente la plantilla canónica `.agents/templates/SPRINT_TEMPLATE.md` (con columna `Estado` y IDs sin negrita `| T-XXX |`):
 
 ```markdown
 # Sprint [SPRINT_SIGUIENTE] — [fecha lunes] → [fecha viernes]

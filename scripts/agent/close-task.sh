@@ -114,12 +114,12 @@ if [ ! -f "$TASK_FILE" ]; then
   exit 1
 fi
 
-# 1b. Guardia: verificar que la tarea está marcada como completada en su sprint file
+# 1b. Guardia y auto-actualización determinista de estado en sprint file y task file ($0 tokens)
 if [ "${SKIP_SPRINT_CHECK:-0}" != "1" ]; then
   # Localizar dinámicamente el sprint file que contiene la tarea (en docs/sprints/ activo o archivado)
-  SPRINT_ACTIVE=$(grep -l "^| ${TASK_ID}" "$ROOT/docs/sprints"/sprint-*.md 2>/dev/null | grep -v "research" | head -1 || true)
+  SPRINT_ACTIVE=$(grep -lE "^\|[[:space:]]*(\*\*)?${TASK_ID}(\*\*)?" "$ROOT/docs/sprints"/sprint-*.md 2>/dev/null | grep -v "research" | head -1 || true)
   if [ -z "$SPRINT_ACTIVE" ]; then
-    SPRINT_ACTIVE=$(grep -l "^| ${TASK_ID}" "$ROOT/docs/sprints/_archived"/sprint-*.md 2>/dev/null | grep -v "research" | head -1 || true)
+    SPRINT_ACTIVE=$(grep -lE "^\|[[:space:]]*(\*\*)?${TASK_ID}(\*\*)?" "$ROOT/docs/sprints/_archived"/sprint-*.md 2>/dev/null | grep -v "research" | head -1 || true)
   fi
   if [ -z "$SPRINT_ACTIVE" ]; then
     # Fallback al sprint más reciente si no se encuentra explícitamente
@@ -127,9 +127,15 @@ if [ "${SKIP_SPRINT_CHECK:-0}" != "1" ]; then
       | grep -v "research" | sort -V | tail -1 || true)
   fi
 
-  if [ -n "$SPRINT_ACTIVE" ]; then
-    if grep -q "^| ${TASK_ID}" "$SPRINT_ACTIVE" 2>/dev/null; then
-      if ! grep "^| ${TASK_ID}" "$SPRINT_ACTIVE" | grep -qiE "✅|🟢[[:space:]]*(Completad[oa]|Done|Hecho)|(Completad[oa]|Done)"; then
+  if [ -n "$SPRINT_ACTIVE" ] && [ -f "$SPRINT_ACTIVE" ]; then
+    if grep -qE "^\|[[:space:]]*(\*\*)?${TASK_ID}(\*\*)?" "$SPRINT_ACTIVE" 2>/dev/null; then
+      if ! grep -E "^\|[[:space:]]*(\*\*)?${TASK_ID}(\*\*)?" "$SPRINT_ACTIVE" | grep -qiE "✅|🟢[[:space:]]*(Completad[oa]|Done|Hecho)|(Completad[oa]|Done)"; then
+        # Auto-marcar la tarea como ✅ Hecho en el sprint file activo (ahorra tokens al LLM)
+        if [[ "$SPRINT_ACTIVE" != *"/_archived/"* ]]; then
+          sed -i -E "/^\|[[:space:]]*(\*\*)?${TASK_ID}(\*\*)?/ s/(⬜[[:space:]]*Pendiente|🟡[[:space:]]*En[[:space:]]*curso|⏸[[:space:]]*Pausada|PENDIENTE)/✅ Hecho/" "$SPRINT_ACTIVE"
+        fi
+      fi
+      if ! grep -E "^\|[[:space:]]*(\*\*)?${TASK_ID}(\*\*)?" "$SPRINT_ACTIVE" | grep -qiE "✅|🟢[[:space:]]*(Completad[oa]|Done|Hecho)|(Completad[oa]|Done)"; then
         YELLOW='\033[0;33m'
         NC='\033[0m'
         echo ""
@@ -140,12 +146,29 @@ if [ "${SKIP_SPRINT_CHECK:-0}" != "1" ]; then
       else
         echo "✅ Sprint check: $TASK_ID marcada como completada en $(basename "$SPRINT_ACTIVE")"
       fi
+
+      # Si todas las tareas del sprint activo ya están ✅, marcar ## Estado como ✅ Completado
+      if [[ "$SPRINT_ACTIVE" != *"/_archived/"* ]]; then
+        SP_TOTAL=$( (grep -E "^\|[[:space:]]*(\*\*)?T-|^-[[:space:]]*\[[ x/]\]" "$SPRINT_ACTIVE" 2>/dev/null || true) | wc -l | tr -d '[:space:]')
+        SP_DONE=$( (grep -E "^\|[[:space:]]*(\*\*)?T-|^-[[:space:]]*\[[ x/]\]" "$SPRINT_ACTIVE" 2>/dev/null || true) | (grep -E "✅|🟢 Completada|\[x\]" 2>/dev/null || true) | wc -l | tr -d '[:space:]')
+        if [ "$SP_TOTAL" -gt 0 ] && [ "$SP_DONE" -eq "$SP_TOTAL" ]; then
+          sed -i -E "s/^(🟡[[:space:]]*En[[:space:]]*curso|⬜[[:space:]]*Pendiente|ACTIVO|EN CURSO)/✅ Completado/" "$SPRINT_ACTIVE"
+        fi
+      fi
     fi
   fi
 else
   YELLOW='\033[0;33m'
   NC='\033[0m'
   echo -e "${YELLOW}⚠️  SKIP_SPRINT_CHECK=1 activo — guardia de sprint omitida.${NC}"
+fi
+
+# Auto-marcar cierre de sesión en task-XXX.md si existe en .agents/tasks/
+TASK_NUM="${TASK_ID#T-}"
+TASK_FILE_AUTO="$ROOT/.agents/tasks/task-${TASK_NUM}.md"
+if [ -f "$TASK_FILE_AUTO" ]; then
+  sed -i 's/^- \[ \] Sesión cerrada correctamente/- [x] Sesión cerrada correctamente/' "$TASK_FILE_AUTO" 2>/dev/null || true
+  sed -i 's/^- \*\*Estado\*\*: PENDIENTE/- **Estado**: COMPLETADA/' "$TASK_FILE_AUTO" 2>/dev/null || true
 fi
 
 # 1c. Compuerta de Evaluación Pre-Merge de Diff (T-253)
@@ -337,4 +360,14 @@ git -C "$ROOT" status --short || true
 echo ""
 echo "✅ $TASK_ID cerrada correctamente."
 echo "   Rama: $BRANCH"
-echo "   Siguiente paso: merge a main o iniciar nueva tarea con /session-start"
+if [ "${SP_TOTAL:-0}" -gt 0 ] && [ "${SP_DONE:-0}" -eq "${SP_TOTAL:-0}" ] && [ -n "${SPRINT_ACTIVE:-}" ] && [[ "$SPRINT_ACTIVE" != *"/_archived/"* ]]; then
+    SPRINT_BASE_NAME="$(basename "$SPRINT_ACTIVE" .md)"
+    if [ "${AUTO_CLOSE_SPRINT:-0}" = "1" ] && [ -x "$SCRIPT_DIR/close-sprint.sh" ]; then
+        echo "🏁 Todas las tareas de $SPRINT_BASE_NAME completadas — ejecutando close-sprint.sh automáticamente..."
+        bash "$SCRIPT_DIR/close-sprint.sh" "$SPRINT_BASE_NAME"
+    else
+        echo "🏁 Sprint completo ($SP_DONE/$SP_TOTAL ✅) — ejecuta: bash scripts/agent/close-sprint.sh $SPRINT_BASE_NAME"
+    fi
+else
+    echo "   Siguiente paso: merge a main o iniciar nueva tarea con /session-start"
+fi

@@ -106,8 +106,8 @@ SPRINT_FULL="$(basename "$SPRINT_FILE" .md)"
 SPRINT_BASE="${SPRINT_FULL%-core}"
 
 # --- Verificar que el sprint está completado antes de archivar ---
-TOTAL=$( (grep -E "^\| T-|^-[[:space:]]*\[[ x/]\]" "$SPRINT_FILE" 2>/dev/null || true) | wc -l | tr -d '[:space:]')
-DONE=$( (grep -E "^\| T-|^-[[:space:]]*\[[ x/]\]" "$SPRINT_FILE" 2>/dev/null || true) | (grep -E "✅|🟢 Completada|\[x\]" 2>/dev/null || true) | wc -l | tr -d '[:space:]')
+TOTAL=$( (grep -E "^\|[[:space:]]*(\*\*)?T-|^-[[:space:]]*\[[ x/]\]" "$SPRINT_FILE" 2>/dev/null || true) | wc -l | tr -d '[:space:]')
+DONE=$( (grep -E "^\|[[:space:]]*(\*\*)?T-|^-[[:space:]]*\[[ x/]\]" "$SPRINT_FILE" 2>/dev/null || true) | (grep -E "✅|🟢 Completada|\[x\]" 2>/dev/null || true) | wc -l | tr -d '[:space:]')
 
 if [ "$TOTAL" -eq 0 ]; then
   YELLOW='\033[0;33m'

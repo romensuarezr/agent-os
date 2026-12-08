@@ -205,6 +205,28 @@ if [ "$is_core" = "false" ]; then
   fi
 fi
 
+# Detectar sprints completados pendientes de archivar (guardrail determinista)
+if [ -d "docs/sprints" ]; then
+  UNARCHIVED_COMPLETED=()
+  for sp_f in docs/sprints/sprint-*.md; do
+    [ -f "$sp_f" ] || continue
+    [[ "$sp_f" == *"-report.md" ]] && continue
+    [[ "$sp_f" == *"-research.md" ]] && continue
+    [[ "$sp_f" == *"-demo.md" ]] && continue
+    [[ "$sp_f" == *"-trial.md" ]] && continue
+    if grep -q "✅ Completado" "$sp_f" 2>/dev/null; then
+      UNARCHIVED_COMPLETED+=("$(basename "$sp_f")")
+    fi
+  done
+  if [ "${#UNARCHIVED_COMPLETED[@]}" -gt 0 ]; then
+    YELLOW='\033[0;33m'
+    NC='\033[0m'
+    echo -e "${YELLOW}⚠️  SPRINTS COMPLETADOS SIN ARCHIVAR (${#UNARCHIVED_COMPLETED[@]}): ${UNARCHIVED_COMPLETED[*]}${NC}"
+    echo "Guía: Archiva antes de abrir trabajo nuevo con: bash scripts/agent/close-sprint.sh --auto"
+    echo "---"
+  fi
+fi
+
 LOCK_FILE=".agent-session.lock"
 
 if [ -f "$LOCK_FILE" ]; then

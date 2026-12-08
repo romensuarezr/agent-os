@@ -293,7 +293,7 @@ Bajo el régimen Desatendido, la integración y cierre se completan de forma aut
    Bajo el régimen Desatendido (alias histórico «Opción D»), tras completarse el commit atómico con `close-task.sh`:
    - El agente ejecuta la verificación del relé de la tarea recién cerrada: suite de pruebas `tests/validate-control-plane.sh` y `verify-goal.sh` (si la tarea cuenta con contrato de meta).
    - **Compuerta Fail-Closed Crítica**: **El encadenamiento en régimen Desatendido aborta inmediatamente a humano si la verificación del relé de la tarea recién cerrada falla** (fallo en suite, error en meta, archivos fuera de caja o anomalías en git). Ante cualquier fallo, el agente NO inicia la siguiente tarea, suspende la autonomía y notifica la anomalía al operador en el chat con la evidencia del error.
-   - **Camino Limpio**: Si la verificación del relé es 100% verde (0 errores), el agente evalúa si restan tareas pendientes en el sprint según el `Orden de Carriles` sellado en el acta. De haberlas, encadena automáticamente iniciando de inmediato el ciclo de la siguiente tarea disponible (Fases 1–6) sin pausar para pedir confirmación interactiva. Si no restan tareas pendientes, procede al archivado del sprint con `close-sprint.sh`.
+   - **Camino Limpio**: Si la verificación del relé es 100% verde (0 errores), el agente evalúa si restan tareas pendientes en el sprint según el `Orden de Carriles` sellado en el acta. De haberlas, encadena automáticamente iniciando de inmediato el ciclo de la siguiente tarea disponible (Fases 1–6) sin pausar para pedir confirmación interactiva. Si no restan tareas pendientes, procede obligatoriamente al archivado del sprint con `bash scripts/agent/close-sprint.sh --auto` (o `AUTO_CLOSE_SPRINT=1` en `close-task.sh`) y **presenta al operador el resumen completo de `scripts/agent/orchestration-report.sh --sprint <sprint>`** (modelos por rol, CLI/arnés, workers, evaluador y resumen general de lo realizado).
 
 #### C2. Commit atómico
 Usar siempre el script de cierre:
@@ -302,7 +302,7 @@ bash scripts/agent/close-task.sh T-XXX "tipo(scope): descripción del cambio"
 ```
 El script hace `git add -A`, archiva el task file, realiza el commit atómico y elimina el lock. **No ejecutes `git add`, `git mv` ni `git commit` por separado.**
 
-Prerequisito: edita `docs/sprints/sprint-{{SPRINT_ACTIVE}}.md` y `task-XXX.md` marcando la tarea como completada **antes** de llamar al script.
+Prerequisito opcional: `close-task.sh` marca automáticamente `✅ Hecho` en `docs/sprints/sprint-{{SPRINT_ACTIVE}}.md` y `- [x] Sesión cerrada correctamente` en `task-XXX.md` (no necesitas editarlos manualmente, ahorrando tokens). Si todas las tareas del sprint quedan completadas, ejecuta `close-sprint.sh`.
 
 #### C3. Actualización del sprint file
 - Completa → `✅ Hecho` | Incompleta → `⏸ Pausada` con nota.

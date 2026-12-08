@@ -126,8 +126,8 @@ else
   echo "TAREA_SIGUIENTE_ID: $TAREA_SIGUIENTE_ID"
 
   # Conteo real de tareas completadas vs total
-  TOTAL=$(grep -cE "^\| T-|^-[[:space:]]*\[[ x/]\]" "$LAST_SPRINT" 2>/dev/null || true)
-  DONE=$(grep -E "^\| T-|^-[[:space:]]*\[[ x/]\]" "$LAST_SPRINT" 2>/dev/null | grep -cE "✅|🟢 Completada|\[x\]" || true)
+  TOTAL=$(grep -cE "^\|[[:space:]]*(\*\*)?T-|^-[[:space:]]*\[[ x/]\]" "$LAST_SPRINT" 2>/dev/null || true)
+  DONE=$(grep -E "^\|[[:space:]]*(\*\*)?T-|^-[[:space:]]*\[[ x/]\]" "$LAST_SPRINT" 2>/dev/null | grep -cE "✅|🟢 Completada|\[x\]" || true)
   if [ "$DONE" -eq "$TOTAL" ] && [ "$TOTAL" -gt 0 ]; then
     echo "SPRINT_ESTADO: COMPLETADO ($DONE/$TOTAL ✅)"
   elif [ "$DONE" -gt 0 ]; then
@@ -139,7 +139,7 @@ else
   # 3. Spillover — tareas no completadas
   echo ""
   echo "=== SPILLOVER (tareas no completadas) ==="
-  PENDIENTES=$(grep -E "^\| T-|^-[[:space:]]*\[[ /]\]" "$LAST_SPRINT" 2>/dev/null \
+  PENDIENTES=$(grep -E "^\|[[:space:]]*(\*\*)?T-|^-[[:space:]]*\[[ /]\]" "$LAST_SPRINT" 2>/dev/null \
     | grep -vE "✅|🟢 Completada|\[x\]" || true)
   if [ -z "$PENDIENTES" ]; then
     echo "(Ninguna — sprint anterior limpio ✅)"
@@ -195,6 +195,13 @@ if [ -n "$UNSTAGED" ]; then
   echo -e "${YELLOW}⚠️  GIT: Cambios sin commitear en src/:${NC}"
   echo "$UNSTAGED" | sed 's/^/   /'
   WARNINGS=$((WARNINGS + 1))
+fi
+
+if [ -n "${LAST_SPRINT:-}" ] && [ -f "$LAST_SPRINT" ]; then
+  if ! grep -qE "^\|[[:space:]]*ID[[:space:]]*\|.*\|[[:space:]]*Estado[[:space:]]*\|" "$LAST_SPRINT" 2>/dev/null; then
+    echo -e "${YELLOW}⚠️  FORMATO SPRINT: $(basename "$LAST_SPRINT") no sigue la plantilla estándar (falta columna Estado).${NC}"
+    WARNINGS=$((WARNINGS + 1))
+  fi
 fi
 
 if [ "$WARNINGS" -eq 0 ]; then

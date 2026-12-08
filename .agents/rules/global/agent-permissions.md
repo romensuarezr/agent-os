@@ -24,7 +24,7 @@ Ningún agente posee permisos irrestrictos de escritura, despliegue o borrado so
 | :--- | :---: | :--- | :--- | :--- |
 | **Lectura (Read)** | 🟢 L1 | Permitida libremente | Todos | Solo lectura de archivos del proyecto, logs y métricas. Prohibido leer archivos fuera del workspace o volcados de memoria. |
 | **Escritura en Worktree** | 🟡 L2 | Requiere plan aprobado | `developer`, `reviewer`, `researcher` | Limitada a la rama de feature activa y archivos explícitamente autorizados en el task file. Nunca sobre `main`/`master`. |
-| **Creación de Commits** | 🟡 L2 | Atómico mediante scripts | `developer`, `coordinator` | Solo permitido a través de `scripts/agent/close-task.sh` o comandos atómicos precedidos de verificación limpia (`git status`). |
+| **Creación de Commits** | 🟡 L2 | Atómico mediante scripts | `developer`, `coordinator` | **Obligatorio** usar `scripts/agent/close-task.sh` para cerrar tareas (prohibido `git commit` manual que omita `close-task.sh` / `close-sprint.sh`). Solo se permiten commits manuales para el sellado inicial de planning o fixes fuera de tarea. |
 | **Git Push** | 🔴 L3 | **Decision Gate Humano** | `developer`, `coordinator` | **Prohibido push autónomo.** El usuario debe aprobar explícitamente la subida de ramas o creación de Pull Requests a GitHub. |
 | **Deploy (Despliegues)** | 🔴 L3 | **Decision Gate Humano** | `coordinator`, `ops-auditor` | **Prohibido desplegar autónomamente** en Coolify, Docker Compose o plataformas web sin aprobación humana explícita paso a paso. |
 | **Reinicio de Servicios** | 🔴 L3 | **Decision Gate Humano** | `ops-auditor`, `coordinator` | `docker restart`, `systemctl restart` o recargas de contenedores requieren confirmación explícita previa con justificación de causa raíz. |
