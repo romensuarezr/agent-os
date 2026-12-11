@@ -19,6 +19,7 @@ DRY_RUN=false
 JSON_OUTPUT=false
 OUTPUT=""
 TIMEOUT=15
+TOOLS=false
 
 usage() {
   cat <<'EOF'
@@ -29,6 +30,9 @@ Capas:
   --targets <fichero>   Objetivos de la capa directa (JSON o YAML simple).
                         Sin él, la capa directa se marca omitida.
   --dry-run             Lista objetivos sin tocar la red.
+  --tools               Probe de tool calling: envía una herramienta de
+                        ejemplo y clasifica si el modelo emite una llamada
+                        válida con argumentos correctos (no basta texto).
   --json                Informe en JSON (defecto: Markdown).
   -o <fichero>          Escribe el informe a fichero en vez de stdout.
   --timeout <seg>       Timeout por petición (defecto: 15).
@@ -62,6 +66,7 @@ while [[ $# -gt 0 ]]; do
     --layer) LAYER="$2"; shift 2 ;;
     --targets) TARGETS="$2"; shift 2 ;;
     --dry-run) DRY_RUN=true; shift ;;
+    --tools) TOOLS=true; shift ;;
     --json) JSON_OUTPUT=true; shift ;;
     -o) OUTPUT="$2"; shift 2 ;;
     --timeout) TIMEOUT="$2"; shift 2 ;;
@@ -76,7 +81,8 @@ case "$LAYER" in
 esac
 
 export E2E_LAYER="$LAYER" E2E_TARGETS="$TARGETS" E2E_DRY_RUN="$DRY_RUN" \
-       E2E_JSON="$JSON_OUTPUT" E2E_OUTPUT="$OUTPUT" E2E_TIMEOUT="$TIMEOUT"
+       E2E_JSON="$JSON_OUTPUT" E2E_OUTPUT="$OUTPUT" E2E_TIMEOUT="$TIMEOUT" \
+       E2E_TOOLS="$TOOLS"
 
 python3 - <<'PYEOF'
 import json, os, re, subprocess, sys, time
@@ -87,6 +93,7 @@ dry_run = os.environ["E2E_DRY_RUN"] == "true"
 as_json = os.environ["E2E_JSON"] == "true"
 output = os.environ.get("E2E_OUTPUT") or ""
 timeout = float(os.environ["E2E_TIMEOUT"])
+tools = os.environ.get("E2E_TOOLS") == "true"
 
 # --- Redacción: ninguna clave del entorno ni patrón de token sale en claro ---
 secrets = [v for k, v in os.environ.items()
@@ -164,11 +171,12 @@ def probe_target(name, base_url, key_env, model, declared=None):
              "key_env": key_env, "key_present": bool(key),
              "model_requested": model, "models_status": None,
              "models_count": None, "probe_status": None,
-             "model_served": None, "latency_ms": None,
+             "model_served": None, "latency_ms": None, "tools_status": None,
              "quota_headers": {}, "quota": quota_signal({}),
              "quota_declared": declared or {}, "detail": None}
     if dry_run:
         entry["models_status"] = entry["probe_status"] = "dry-run"
+        entry["tools_status"] = "dry-run" if tools else None
         return entry
     base = (base_url or "").rstrip("/")
     code, body, latency, quota = http("GET", base + "/models", key)
@@ -200,6 +208,40 @@ def probe_target(name, base_url, key_env, model, declared=None):
                 entry["detail"] = "probe con JSON inválido"
         elif code is not None:
             entry["detail"] = redact(body)[:200]
+    if tools and model and entry["models_status"] == "ok":
+        # Tool calling: debe emitir llamada válida con argumentos correctos.
+        code, body, latency, quota = http(
+            "POST", base + "/chat/completions", key,
+            {"model": model, "max_tokens": 64, "tool_choice": "auto",
+             "messages": [{"role": "user", "content":
+                           "Usa la herramienta eco con el valor 42."}],
+             "tools": [{"type": "function", "function": {
+                 "name": "eco", "description": "Devuelve el valor recibido",
+                 "parameters": {"type": "object",
+                                "properties": {"valor": {"type": "integer"}},
+                                "required": ["valor"]}}}]})
+        entry["quota_headers"].update(quota)
+        entry["quota"] = quota_signal(entry["quota_headers"])
+        if code not in (200, 201):
+            entry["tools_status"] = classify(code)
+            if code is not None:
+                entry["detail"] = redact(body)[:200]
+        else:
+            try:
+                msg = (json.loads(body).get("choices") or [{}])[0].get("message") or {}
+                calls = msg.get("tool_calls") or []
+                fn = (calls[0].get("function") or {}) if calls else {}
+                args = fn.get("arguments")
+                if isinstance(args, str):
+                    args = json.loads(args)
+                if fn.get("name") == "eco" and (args or {}).get("valor") == 42:
+                    entry["tools_status"] = "ok"
+                elif calls:
+                    entry["tools_status"] = "bad-args"
+                else:
+                    entry["tools_status"] = "no-tool-call"
+            except Exception:
+                entry["tools_status"] = "bad-body"
     return entry
 
 def load_targets(path):
@@ -277,7 +319,8 @@ if layer in ("omniroute", "all"):
 
 def entry_ok(e):
     return e.get("probe_status") in ("ok", "dry-run", "skipped") and \
-        e.get("models_status") in ("ok", "dry-run", "skipped", None)
+        e.get("models_status") in ("ok", "dry-run", "skipped", None) and \
+        e.get("tools_status") in ("ok", "dry-run", None)
 
 all_ok = all(entry_ok(e) for entries in report["layers"].values()
              for e in entries)
@@ -291,13 +334,14 @@ else:
              + (" (dry-run, sin red)" if dry_run else ""), ""]
     for name, entries in report["layers"].items():
         lines += [f"## Capa {name}", "",
-                  "| Objetivo | Modelos | Probe | Servido | Latencia | Cuota restante | Renovación | Detalle |",
-                  "|---|---|---|---|---|---|---|---|"]
+                  "| Objetivo | Modelos | Probe | Herramientas | Servido | Latencia | Cuota restante | Renovación | Detalle |",
+                  "|---|---|---|---|---|---|---|---|---|"]
         for e in entries:
             lines.append(
                 f"| {e.get('target')} | {e.get('models_status')}"
                 f"{' (' + str(e['models_count']) + ')' if e.get('models_count') is not None else ''}"
-                f" | {e.get('probe_status')} | {e.get('model_served') or '-'}"
+                f" | {e.get('probe_status')} | {e.get('tools_status') or '-'}"
+                f" | {e.get('model_served') or '-'}"
                 f" | {e.get('latency_ms') if e.get('latency_ms') is not None else '-'} ms"
                 f" | {(e.get('quota') or {}).get('remaining') or 'sin señal'}"
                 f" | {(e.get('quota') or {}).get('reset') or (e.get('quota_declared') or {}).get('quota_renews') or 'sin señal'}"

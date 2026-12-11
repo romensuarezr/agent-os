@@ -1,6 +1,6 @@
 ---
 name: inferencia-gratuita
-description: Qué pila de inferencia gratuita hay (FreeLLMAPI, OmniRoute, Ollama local), qué combo usar cuándo y cómo verificar antes de confiar. Solo modelos gratuitos verificados.
+description: Qué pila de inferencia gratuita hay (FreeLLMAPI, OmniRoute), qué combo usar cuándo y cómo verificar antes de confiar, incluido tool calling. Solo modelos gratuitos verificados; Ollama local no apto para agentes.
 ---
 
 # Inferencia gratuita (FreeLLMAPI + OmniRoute)
@@ -24,9 +24,11 @@ primera corrida E2E (`docs/sprints/sprint-inferencia-e2e.md`).
   `auto` con estrategia «El más fiable» y búsqueda web
   (Tavily > Exa > Firecrawl > Linkup > Brave > Parallel > Keenable).
   Inventario en `.agents/config/freellmapi-providers.yaml`.
-- **Ollama local** en el nodo de inferencia: respaldo sin cuota, modelos
-  pequeños; úsalo cuando todo lo demás falla o para datos que no deben
-  salir de la red privada.
+- **Ollama local** en el nodo de inferencia: ⚠️ el modelo local ya
+  demostró que no sirve para llamar a herramientas. Retirado de los combos
+  de OmniRoute y prohibido en combos y fallbacks de agentes hasta probar
+  tool calling modelo a modelo en la corrida E2E. Válido solo para texto
+  sin herramientas y embeddings, nunca como respaldo de un agente.
 
 ## Qué combo usar cuándo
 
@@ -37,11 +39,12 @@ primera corrida E2E (`docs/sprints/sprint-inferencia-e2e.md`).
 | Editorial / blog | `blog` | 128000 |
 | Código / agentes locales | `codigo` | 128000 |
 | Búsqueda web | FreeLLMAPI search | — |
-| Respaldo final | Ollama local | según modelo |
+| Texto sin herramientas / embeddings | Ollama local | según modelo |
 
 Hermes ya usa `calidad` con fallbacks Gemini Flash → Flash Lite →
-FreeLLMAPI `auto` → Ollama local. No cambies ese orden sin datos de la
-corrida E2E.
+FreeLLMAPI `auto`. Los combos ya no cierran con Ollama: un modelo que no
+llama a herramientas deja al agente sin poder actuar justo cuando todo lo
+demás falló. No cambies ese orden sin datos de la corrida E2E.
 
 Pendiente de verificar en la primera corrida E2E: modelo realmente servido
 por cada combo, latencias reales, fallback forzado, endpoint exacto de
@@ -58,6 +61,10 @@ búsqueda de FreeLLMAPI y entrada de FreeLLMAPI en los combos de OmniRoute
 3. **Claves solo por nombre.** Se inyectan con `infisical run --path=/shared`;
    nunca valores en chat, Git, documentos ni informes.
 4. **Probes mínimos y secuenciales** para no quemar cuota.
+5. **Sin tool calling verificado, fuera de agentes.** Responder texto no
+   basta: el modelo debe emitir una llamada válida con argumentos
+   correctos. Ollama local queda fuera de combos y fallbacks de agentes
+   hasta demostrarlo modelo a modelo.
 
 ## Verificar antes de confiar
 
@@ -67,9 +74,9 @@ infisical run --path=/shared -- bash scripts/agent/check-inference-gateway.sh \
   --url http://<nodo-inferencia>:20128/v1 --key-env OMNIROUTER_API_KEY \
   --model calidad --probe --json
 
-# Matriz completa por capas (directas, FreeLLMAPI, combos)
+# Matriz completa por capas (directas, FreeLLMAPI, combos) con tool calling
 infisical run --path=/shared -- bash scripts/ops/inference-e2e.sh \
-  --layer all --targets .agents/config/inference-targets.yaml
+  --layer all --tools --targets .agents/config/inference-targets.yaml
 ```
 
 ## Cuota y renovación antes de trabajo largo
@@ -93,8 +100,9 @@ vez de reintentar en bucle quemando la cuota de los demás destinos.
 1. Repite el probe con `check-inference-gateway.sh` y anota el error
    clasificado (401/403 credencial, 404/410 modelo retirado, 429 cuota,
    5xx proveedor caído).
-2. Baja un escalón: `calidad` → `gratuito` → FreeLLMAPI `auto` → Ollama
-   local. Para código, `codigo` → `gratuito`.
+2. Baja un escalón: `calidad` → `gratuito` → FreeLLMAPI `auto`. Para
+   código, `codigo` → `gratuito`. Nunca bajes a Ollama local en una tarea
+   de agente: no llama a herramientas.
 3. Si el fallo es 401/403 o 410, no reintentes en bucle: es credencial o
    modelo retirado; déjalo anotado para la revisión y sigue con el
    fallback.

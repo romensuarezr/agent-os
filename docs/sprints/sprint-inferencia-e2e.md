@@ -17,6 +17,11 @@ Evidencia que lo motiva (2026-12-11):
   mayoría, con el interruptor de solo-gratuitos desactivado.
 - Proveedores «sin comprobar» hasta la primera petición real
   (KiosAPI, IteraCompute).
+- El modelo local de Ollama ya demostró que no sirve para llamar a
+  herramientas: responde texto, pero un agente que cae a él se queda sin
+  poder actuar. Por eso Ollama se retira de los combos de OmniRoute y no
+  debe usarse en combos ni fallbacks de agentes hasta probar tool calling
+  modelo a modelo; válido solo para texto sin herramientas y embeddings.
 
 ## Estado de partida verificado
 
@@ -30,7 +35,8 @@ Evidencia que lo motiva (2026-12-11):
 - OmniRoute (`<nodo-inferencia>:20128`): combos `gratuito`, `calidad`,
   `blog`, `codigo` solo con modelos gratuitos verificados, contextos
   128k/131k. Hermes usa `calidad` con fallbacks Gemini Flash → Flash Lite →
-  FreeLLMAPI `auto` → Ollama local. Runbook en
+  FreeLLMAPI `auto`. Ollama local retirado de combos y fallbacks de
+  agentes por no llamar a herramientas (ver evidencia arriba). Runbook en
   `docs/runbooks/omniroute-configuracion.md`.
 - Claves de proveedores en Infisical `/shared`. Nombres verificados:
   `FREELLMAPI_API_KEY`, `OMNIROUTER_API_KEY`. El resto, por confirmar en la
@@ -41,7 +47,9 @@ Evidencia que lo motiva (2026-12-11):
 ### Capa 1 — APIs directas vía Infisical (fuente de verdad)
 
 Por cada proveedor con clave en `/shared`: listar modelos del proveedor,
-probe mínimo de chat con el modelo gratuito candidato y registrar estado,
+probe mínimo de chat con el modelo gratuito candidato, probe obligatorio
+de tool calling (el modelo debe emitir una llamada válida con argumentos
+correctos, no solo responder texto) y registrar estado,
 latencia, modelo servido y cabeceras de cuota/renovación cuando el proveedor
 las dé (`x-ratelimit-*`, `retry-after`, etc.): cuota restante y momento de
 renovación si la respuesta lo expone. El YAML de objetivos lleva campos
@@ -66,7 +74,9 @@ Actualiza: `.agents/config/freellmapi-providers.yaml`,
 ### Capa 3 — Combos de OmniRoute
 
 Probe de `gratuito`, `calidad`, `blog` y `codigo` con modelo servido y
-latencia; prueba de fallback forzado controlado (fallo inducido en el primer
+latencia, incluido probe obligatorio de tool calling por combo (llamada
+válida con argumentos correctos a través del combo, no solo texto);
+prueba de fallback forzado controlado (fallo inducido en el primer
 destino sin tocar producción más allá del probe) y comprobación de que
 ningún combo sirve modelos no gratuitos.
 
@@ -91,7 +101,7 @@ infisical run --path=/shared -- bash scripts/ops/inference-e2e.sh \
 ```
 
 - `--layer direct|freellmapi|omniroute|all`, `--dry-run` sin red,
-  `--json`, `-o <fichero>`.
+  `--json`, `-o <fichero>`, `--tools` para el probe de tool calling.
 - La capa directa lee objetivos de un YAML/JSON simple
   (`provider`, `base_url`, `key_env`, `model`), sin secretos: la clave se
   lee del entorno por nombre de variable.
@@ -112,11 +122,15 @@ infisical run --path=/shared -- bash scripts/ops/inference-e2e.sh \
 1. Inventariar nombres de variable en Infisical `/shared` (solo nombres) y
    crear `.agents/config/inference-targets.yaml` con base URL y modelo
    gratuito candidato por proveedor.
-2. Corrida capa 1 completa; marcar proveedores muertos, placeholder o de
-   pago encubierto, y registrar cuota restante/renovación por proveedor
-   (o «sin señal») contrastada con lo declarado en el YAML.
+2. Corrida capa 1 completa con `--tools`; marcar proveedores muertos,
+   placeholder o de pago encubierto, registrar tool calling por modelo y
+   cuota restante/renovación por proveedor (o «sin señal») contrastada con
+   lo declarado en el YAML. Incluir los modelos locales de Ollama uno a
+   uno antes de plantear su vuelta a cualquier combo.
 3. Corrida capa 2 con diff contra capa 1 y YAML; corregir YAML y runbook.
-4. Corrida capa 3 con fallback forzado; corregir combos si procede.
+4. Corrida capa 3 con `--tools` y fallback forzado; corregir combos si
+   procede. Ningún destino sin tool calling verificado queda en un combo
+   de agentes.
 5. Verificar el endpoint de búsqueda de FreeLLMAPI y fijar
    `FREELLMAPI_SEARCH_URL` en la documentación.
 6. Capa 4: prueba desde Hermes y OpenCode; cerrar la guía de uso en la
@@ -130,7 +144,11 @@ infisical run --path=/shared -- bash scripts/ops/inference-e2e.sh \
 - Cada proveedor del YAML queda clasificado: sirve / no sirve / sin
   comprobar, con fecha, y con cuota restante y renovación observadas o
   marcadas «sin señal».
-- Cada combo de OmniRoute probado con modelo servido identificado y
-  fallback demostrado o incidencia abierta.
+- Cada combo de OmniRoute probado con modelo servido identificado,
+  tool calling válido a través del combo y fallback demostrado o
+  incidencia abierta.
+- Modelo sin tool calling verificado queda fuera de combos y fallbacks de
+  agentes aunque responda texto; Ollama local marcado no apto para agentes
+  hasta esa prueba, válido solo para texto sin herramientas y embeddings.
 - Habilidad `inferencia-gratuita` actualizada con datos medidos, sin
   afirmaciones sin verificar.
