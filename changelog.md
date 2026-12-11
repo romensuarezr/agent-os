@@ -14,6 +14,7 @@ Historial de cambios y releases del núcleo de Agent OS.
 ### ✨ Features
 
 - feat(templates): puente FreeLLMAPI reset-code → Brevo SMTP (`templates/freellmapi/reset-notify/`)
+- feat(templates): actualizador seguro de stacks Docker Compose con backup, health check, rollback y timer semanal (`templates/compose-update/`)
 
 ## [1.46.0] — sprint-50 — 2026-12-08
 

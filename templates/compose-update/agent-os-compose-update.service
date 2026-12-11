@@ -1,0 +1,15 @@
+[Unit]
+Description=Update Agent OS compose stacks (backup, pull, health check, rollback)
+Documentation=https://github.com/romensuarezr/agent-os/tree/main/templates/compose-update
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/agent-os/compose-update.env
+Environment=NOTIFY_ENV_FILE=/etc/freellmapi-reset-notify/brevo.env
+ExecStart=/opt/agent-os-compose-update/update-compose-stack.sh
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=3600

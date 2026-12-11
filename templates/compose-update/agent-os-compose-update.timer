@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly Agent OS compose stack updates
+
+[Timer]
+OnCalendar=Sun *-*-* 04:30:00 UTC
+Persistent=true
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target

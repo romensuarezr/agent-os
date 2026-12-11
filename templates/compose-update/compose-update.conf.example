@@ -1,0 +1,11 @@
+# One stack per line:
+# stack|compose_dir|compose_file|service|container|image_ref|health_url|timeout_seconds
+#
+# - compose_file is relative to compose_dir.
+# - health_url is checked with curl -fsS; leave empty only if the image has a
+#   Docker HEALTHCHECK you trust.
+# - timeout_seconds is the health-check window after recreating the container.
+#
+# Example for the datamanager AI stack (Tailscale bind IP).
+freellmapi|/home/ubuntu/freellmapi|docker-compose.yml|freellmapi|freellmapi|ghcr.io/tashfeenahmed/freellmapi:latest|http://100.77.82.13:3001/health|180
+omniroute|/home/ubuntu/omniroute|docker-compose.yml|omniroute|omniroute|diegosouzapw/omniroute:latest|http://100.77.82.13:20128/api/health|240
