@@ -135,7 +135,13 @@ infisical run --path=/shared -- bash scripts/ops/inference-e2e.sh \
    `FREELLMAPI_SEARCH_URL` en la documentación.
 6. Capa 4: prueba desde Hermes y OpenCode; cerrar la guía de uso en la
    habilidad `inferencia-gratuita` con datos medidos.
-7. Programar la corrida periódica (semanal) y revisión de diferencias.
+7. Probar con `--tools` el fallback final de Hermes (Ollama
+   `qwen2.5:3b`): si no emite una tool call válida con argumentos
+   correctos, retirarlo de la cadena de fallbacks de Hermes y dejar
+   constancia del resultado y del cambio en el informe E2E y en la
+   habilidad. Verificar además que ningún combo ni fallback de agente
+   cierra con un modelo sin tool calling verificado.
+8. Programar la corrida periódica (semanal) y revisión de diferencias.
 
 ## Criterios de aceptación
 
