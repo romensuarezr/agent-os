@@ -196,3 +196,26 @@ ssh <worker-node> "docker ps --filter name=freellmapi --format 'table {{.Names}}
 1. Editar `~/freellmapi/config/freellmapi.config.json` en `<worker-node>`.
 2. Reiniciar el contenedor: `docker compose restart freellmapi`.
 3. Validar logs: Buscar la línea `[config] applied /app/config/freellmapi.config.json: ...`.
+
+---
+
+## 7. Reset de contraseña por email (puente Brevo)
+
+FreeLLMAPI no envía correos: `POST /api/auth/forgot-password` imprime el código de un solo uso en los logs del contenedor. Para que el botón "Enviar código" del dashboard entregue el código por email sin parchear la imagen upstream, se despliega el puente de `templates/freellmapi/reset-notify/`.
+
+- **Servicio**: `freellmapi-reset-notify.service` en el nodo que ejecuta FreeLLMAPI.
+- **Función**: vigila `docker logs -f freellmapi`, detecta `Password-reset code: <CODE>` y lo envía por Brevo SMTP Relay al email de la cuenta.
+- **Secretos**: `BREVO_SMTP_HOST`, `BREVO_SMTP_PORT`, `BREVO_SMTP_USER` y `BREVO_SMTP_KEY` (Infisical `prod` → `/shared`), instalados en `/etc/freellmapi-reset-notify/brevo.env` (root, 600).
+- **Estado**: `/var/lib/freellmapi-reset-notify/` (timestamps y códigos ya enviados para evitar duplicados).
+
+Comprobación:
+
+```bash
+systemctl status freellmapi-reset-notify --no-pager
+journalctl -u freellmapi-reset-notify -n 20 --no-pager
+curl -s -X POST http://127.0.0.1:3001/api/auth/forgot-password \
+  -H 'Content-Type: application/json' -d '{}'
+# En unos segundos aparece: "reset code emailed to ..."
+```
+
+Rotación de la clave SMTP: actualizar `BREVO_SMTP_KEY` en Infisical, volver a materializar `brevo.env` y ejecutar `systemctl restart freellmapi-reset-notify`. Solo el código más reciente es válido (15 min).

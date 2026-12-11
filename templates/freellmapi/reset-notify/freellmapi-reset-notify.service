@@ -1,0 +1,24 @@
+[Unit]
+Description=FreeLLMAPI password reset code to Brevo email bridge
+Documentation=https://github.com/romensuarezr/agent-os/tree/main/templates/freellmapi/reset-notify
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/freellmapi-reset-notify/brevo.env
+ExecStart=/usr/bin/python3 /opt/freellmapi-reset-notify/notify.py
+Restart=always
+RestartSec=5
+TimeoutStopSec=10
+
+# Hardening: the process needs the Docker socket (root-equivalent), but nothing else.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/lib/freellmapi-reset-notify
+
+[Install]
+WantedBy=multi-user.target

@@ -9,6 +9,12 @@ Historial de cambios y releases del núcleo de Agent OS.
 4. **Única fuente de verdad**: `changelog.md` es la única fuente canónica de versiones; no se duplica la versión estática en ningún otro archivo.
 5. **Breaking Changes**: Los cambios breaking incrementan `MAJOR` (ej. `2.0.0`), documentándose con su correspondiente ADR en `docs/adrs/`.
 
+## [Unreleased]
+
+### ✨ Features
+
+- feat(templates): puente FreeLLMAPI reset-code → Brevo SMTP (`templates/freellmapi/reset-notify/`)
+
 ## [1.46.0] — sprint-50 — 2026-12-08
 
 ### ✨ Features
