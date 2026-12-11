@@ -1,9 +1,25 @@
 - AI Gateways & Inferencia ($0):
   - FreeLLMAPI ($0 AI Aggregator):
       icon: si-openai
-      href: http://192.0.2.10:3001
-      description: Unified AI inference proxy aggregator
-      ping: http://192.0.2.10:3001/health
+      href: http://100.77.82.13:3001
+      description: Unified AI inference proxy aggregator ($0)
+      ping: http://100.77.82.13:3001/health
+  - OmniRoute AI Gateway:
+      icon: si-probot
+      href: http://100.77.82.13:20128
+      description: Multi-provider AI gateway with RTK compression
+      ping: http://100.77.82.13:20128/
+  - Open-WebUI (AI Chat Interface):
+      icon: si-openai
+      href: http://100.77.82.13:3005
+      description: Web UI chat interface for local & gateway models
+      ping: http://100.77.82.13:3005
+- Control Plane & Secretos:
+  - Infisical Secrets Manager:
+      icon: si-vault
+      href: https://infisical.romensuarez.com
+      description: Centralized secrets manager with Universal Auth
+      ping: https://infisical.romensuarez.com/api/status
 - Productividad Dev & Snippets:
   - GitHub Core (Agent OS):
       icon: si-github
@@ -14,12 +30,83 @@
         repo: romensuarezr/agent-os
   - SearXNG Meta-Search:
       icon: si-searxng
-      href: http://192.0.2.10:8080
+      href: http://searxng-lswo0woww0sswwsk0wkcc4o0.158.179.213.240.sslip.io
       description: Self-hosted meta-search engine
-      ping: http://192.0.2.10:8080
+      ping: http://searxng-lswo0woww0sswwsk0wkcc4o0.158.179.213.240.sslip.io
+  - ByteBox Snippets & CLI:
+      icon: si-gnubash
+      href: http://rw4sc8s8ssg0ws8s8wcowg8k.158.179.213.240.sslip.io
+      description: Developer CLI commands, code snippets and notes organizer
+      ping: http://rw4sc8s8ssg0ws8s8wcowg8k.158.179.213.240.sslip.io/api/cards
+  - Umami Analytics:
+      icon: si-umami
+      href: https://umami.romensuarez.com
+      description: Privacy-focused web analytics platform
+      ping: https://umami.romensuarez.com
+  - n8n Automation:
+      icon: si-n8n
+      href: https://n8n.romensuarez.com
+      description: Workflow and task automation platform
+      ping: https://n8n.romensuarez.com/healthz
+  - Ghost Blog:
+      icon: si-ghost
+      href: https://blog.romensuarez.com
+      description: Personal and technical blog
+      ping: https://blog.romensuarez.com
+  - WhatsApp Bridge:
+      icon: si-whatsapp
+      href: https://whatsapp.romensuarez.com
+      description: Evolution API WhatsApp bridge for agent communications
+      ping: https://whatsapp.romensuarez.com
+  - Twenty CRM:
+      icon: si-twenty
+      href: https://crm.romensuarez.com
+      description: Open source CRM platform (Twenty)
+      ping: https://crm.romensuarez.com/healthz
+  - Calibre Web:
+      icon: si-bookstack
+      href: http://cwa-ewgsk0k0004gwswogks088gc.158.179.213.240.sslip.io
+      description: E-book management and reading platform
+      ping: http://cwa-ewgsk0k0004gwswogks088gc.158.179.213.240.sslip.io
 - "PaaS & Orquestaci\xF3n":
+  - Coolify PaaS:
+      icon: si-docker
+      href: https://coolify.romensuarez.com
+      description: PaaS manager for containerized applications
+      ping: https://coolify.romensuarez.com/login
   - Nango Unified OAuth:
       icon: si-auth0
-      href: http://<nodo-orquestacion>:3009
-      description: Self-hosted unified OAuth & API integration platform
-      ping: http://203.0.113.10:3003/health
+      href: https://nango.romensuarez.com
+      description: Unified OAuth & API integration platform
+      ping: https://nango.romensuarez.com/health
+  - Homepage Control:
+      icon: si-homepage
+      href: http://g8o4sgwsw8k4c0cscoskkks8.158.179.213.240.sslip.io/
+      description: Fleet control dashboard and service status monitor
+      ping: http://g8o4sgwsw8k4c0cscoskkks8.158.179.213.240.sslip.io/
+- "Aplicaciones Sat\xE9lite & Productos":
+  - Outbid Leaderboard:
+      icon: si-trophy
+      href: https://outbid.romensuarez.com
+      description: Leaderboard production web application
+      ping: https://outbid.romensuarez.com
+  - Kanarii Web:
+      icon: si-canva
+      href: http://lwwcgo8kggokcwcgc0kkk0kc.158.179.213.240.sslip.io
+      description: Kanarii intelligent workflow satellite
+      ping: http://lwwcgo8kggokcwcgc0kkk0kc.158.179.213.240.sslip.io
+  - Finca Adama:
+      icon: si-leaf
+      href: https://fincaadama.com
+      description: Finca Adama production website
+      ping: https://fincaadama.com
+  - HD-API:
+      icon: si-fastapi
+      href: https://hd-api.romensuarez.com
+      description: High-density API service
+      ping: https://hd-api.romensuarez.com/docs
+  - Romen Suarez Web:
+      icon: si-nextdotjs
+      href: https://romensuarez.com
+      description: Personal portfolio and production website
+      ping: https://romensuarez.com
