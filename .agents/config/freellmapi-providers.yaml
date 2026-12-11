@@ -1,0 +1,240 @@
+# FreeLLMAPI — inventario de proveedores (2026-12-11)
+# Repo público: sin valores de claves. infisical_var es solo el nombre
+# de la variable en Infisical /shared; <NOMBRE_EN_INFISICAL> = por anotar.
+# 43 proveedores; Custom se desglosa en sus 2 claves (44 entradas).
+endpoint_unificado: http://<nodo-inferencia>:3001/v1
+alias_auto: auto
+clave_unificada_infisical_var: FREELLMAPI_API_KEY
+proveedores:
+  - nombre: Tavily
+    tipo: search
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: Exa
+    tipo: search
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: Firecrawl
+    tipo: search
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: Linkup
+    tipo: search
+    estado: saldo-no-fiable
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+    nota: "avisó saldo bajo a los 4 min pese a anunciar 5 EUR/mes; no recargar"
+  - nombre: Parallel
+    tipo: search
+    estado: gratuito-sin-clave
+    alta: 2026-12-11
+    infisical_var: null
+  - nombre: Keenable
+    tipo: search
+    estado: gratuito-sin-clave
+    alta: 2026-12-11
+    infisical_var: null
+  - nombre: Brave Search
+    tipo: search
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: Outcrawl
+    tipo: search
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: TinyFish
+    tipo: search
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: Kenari
+    tipo: models
+    estado: creditos-compartidos
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+    nota: "excluir de cadena solo-gratuitos"
+  - nombre: KiosAPI
+    tipo: models
+    estado: sin-verificar
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+    nota: "sin marca de correctos el 2026-12-11"
+  - nombre: HAL-X
+    tipo: models
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: AI SENSE
+    tipo: models
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: classifier.dev
+    tipo: models
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: Tanod
+    tipo: models
+    estado: creditos-compartidos
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+    nota: "excluir de cadena solo-gratuitos"
+  - nombre: IteraCompute
+    tipo: models
+    estado: sin-verificar
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+    nota: "sin marca de correctos el 2026-12-11"
+  - nombre: Typhoon
+    tipo: models
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: Plugsky
+    tipo: models
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: Google AI Studio
+    tipo: models
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+    nota: "66,5 % éxito en 30 días"
+  - nombre: Groq
+    tipo: models
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: Cerebras
+    tipo: models
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: ElectronHub
+    tipo: models
+    estado: creditos-compartidos
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+    nota: "excluir de cadena solo-gratuitos"
+  - nombre: NVIDIA NIM
+    tipo: models
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: Mistral
+    tipo: models
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+    nota: "21,2 % éxito en 30 días"
+  - nombre: OpenRouter
+    tipo: models
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: Cohere
+    tipo: models
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: Zhipu AI
+    tipo: models
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: Kilo Gateway
+    tipo: models
+    estado: gratuito-sin-clave
+    alta: 2026-12-11
+    infisical_var: null
+  - nombre: OVH AI Endpoints
+    tipo: models
+    estado: gratuito-sin-clave
+    alta: 2026-12-11
+    infisical_var: null
+  - nombre: HuggingFace Router
+    tipo: models
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: Agnes AI
+    tipo: models
+    estado: creditos-compartidos
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+    nota: "excluir de cadena solo-gratuitos"
+  - nombre: Routeway
+    tipo: models
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: BazaarLink
+    tipo: models
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: Aion Labs
+    tipo: models
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: Requesty
+    tipo: models
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: NaraRouter
+    tipo: models
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: SEA-LION
+    tipo: models
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: OrcaRouter
+    tipo: models
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: UnoRouter
+    tipo: models
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: PowerTokens
+    tipo: models
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: cheapllm.shop
+    tipo: models
+    estado: gratuito
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+  - nombre: AI Horde
+    tipo: models
+    estado: gratuito-sin-clave
+    alta: 2026-12-11
+    infisical_var: null
+    nota: "lento"
+  - nombre: Custom (SambaNova Cloud)
+    tipo: custom
+    estado: clave-placeholder
+    alta: 2026-12-11
+    infisical_var: <NOMBRE_EN_INFISICAL>
+    nota: "0 % éxito en 237 peticiones; sustituir por la real o deshabilitar"
+  - nombre: Custom (Ollama Local)
+    tipo: custom
+    estado: con-problemas
+    alta: 2026-12-11
+    infisical_var: null
+    nota: "0,9 % éxito, incompatibilidad thinking"
