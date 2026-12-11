@@ -1,18 +1,18 @@
-# Idea: Actualización de OpenCode CLI a v2.4.3
+# Idea: Actualización de Infisical CLI a v0.45.21
 
-> **Fecha**: 2026-11-30
+> **Fecha**: 2026-12-11
 > **Origen**: Sonda determinista check-tooling-updates.sh (Paso 1 de planning)
 > **Estado**: 💡 REGISTRADA, NO APROBADA
-> **Herramienta**: opencode (OpenCode CLI)
-> **Versión actual**: 2.4.2 → **Versión detectada**: 2.4.3
+> **Herramienta**: infisical (Infisical CLI)
+> **Versión actual**: 0.45.14 → **Versión detectada**: 0.45.21
 
 ## Contexto y Motivación
 La sonda determinista de automejora de Agent OS ha detectado una nueva versión upstream disponible en el registro oficial (npm).
 Esta propuesta se somete a evaluación del operador humano en el ritual de planning bajo el principio estricto de cero auto-ejecución.
 
 ## Novedades Principales
-- Actualización de versión: 2.4.2 → 2.4.3
-- Registro oficial: npm (https://registry.npmjs.org/@opencode/cli/latest)
+- Actualización de versión: 0.45.14 → 0.45.21
+- Registro oficial: npm (https://registry.npmjs.org/@infisical/cli/latest)
 
 ## Evaluación de Impacto
 - **Complejidad estimada**: S
