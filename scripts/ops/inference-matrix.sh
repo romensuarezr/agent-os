@@ -49,9 +49,10 @@ if [[ "$USE_INFISICAL" -eq 1 ]]; then
   for v in INFISICAL_CLIENT_ID INFISICAL_CLIENT_SECRET INFISICAL_PROJECT_ID; do
     if [[ -z "${!v:-}" ]]; then echo "ABORT: falta $v en el entorno" >&2; exit 3; fi
   done
-  DOMAIN="${INFISICAL_DOMAIN:-${INFISICAL_API_URL:-$(domain_from_fleet)}}"
+  DOMAIN="${INFISICAL_DOMAIN:-$(domain_from_fleet)}"
+  [[ -z "$DOMAIN" ]] && DOMAIN="${INFISICAL_API_URL:-}"
   if [[ -z "$DOMAIN" ]]; then
-    echo "ABORT: no se pudo resolver el dominio de Infisical (fleet.yaml/INFISICAL_API_URL)" >&2
+    echo "ABORT: no se pudo resolver el dominio de Infisical (INFISICAL_DOMAIN/fleet.yaml/INFISICAL_API_URL)" >&2
     exit 3
   fi
   TOKEN="$(infisical login --domain="$DOMAIN" --method=universal-auth \

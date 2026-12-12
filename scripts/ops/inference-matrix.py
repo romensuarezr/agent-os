@@ -241,7 +241,7 @@ def clients_probe(remote_host):
                               "has_ollama_fallback": any("ollama" in str(f.get("provider","")).lower() or "ollama" in str(f.get("model","")).lower() for f in fb if isinstance(f, dict))}
     except Exception as e: cl["hermes_local"] = {"error": str(e)[:150]}
     if remote_host:
-        rc, o, _ = ssh_run(remote_host, "python3 -c \"import yaml,json;d=yaml.safe_load(open('/home/ubuntu/.hermes/config.yaml')) or {};print(json.dumps({'default_model':(d.get('model') or {}).get('default'),'fallback':[{'provider':f.get('provider'),'model':f.get('model')} for f in (d.get('fallback_providers') or [])]}))\"", timeout=60)
+        rc, o, _ = ssh_run(remote_host, "python3 -c \"import os,yaml,json;d=yaml.safe_load(open(os.path.expanduser('~/.hermes/config.yaml'))) or {};print(json.dumps({'default_model':(d.get('model') or {}).get('default'),'fallback':[{'provider':f.get('provider'),'model':f.get('model')} for f in (d.get('fallback_providers') or [])]}))\"", timeout=60)
         try:
             rd = json.loads(o.strip().splitlines()[-1])
             cl["hermes_remote"] = {"host": remote_host, "default_model": rd.get("default_model"),
