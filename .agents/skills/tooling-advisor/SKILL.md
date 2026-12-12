@@ -1,6 +1,6 @@
 ---
 name: tooling-advisor
-description: Prospección pasiva y periódica de herramientas y CLIs de la flota (OpenCode, Hermes, Orca, Infisical, Glances) mediante check-tooling-updates.sh ($0 tokens) y comprensión estructural complementaria de repositorios públicos vía DeepWiki MCP post-scout para formular propuestas técnicas estructuradas en docs/idea-inbox/ bajo el principio estricto de cero auto-ejecución.
+description: Prospección pasiva y periódica de herramientas y CLIs de la flota (OpenCode, Hermes, Orca, Infisical, Glances) mediante check-tooling-updates.sh ($0 tokens) y comprensión estructural complementaria de repositorios públicos vía DeepWiki MCP post-scout para formular propuestas técnicas estructuradas en docs/idea-inbox/ bajo el principio estricto de cero auto-ejecución, y contrato de actualización vía adaptadores declarados en .agents/config/tooling-registry.yaml (sin adaptador, prohibido improvisar: se propone crearlo).
 ---
 
 # 🔭 Tooling Advisor (Prospección Pasiva de Flota y Propuestas)
@@ -143,6 +143,46 @@ La propuesta debe utilizar obligatoriamente la plantilla canónica a continuaci�
 ```
 
 ---
+
+---
+
+## 🔧 Actualizar una herramienta (contrato de adaptadores)
+
+Esta sección no relaja el principio de cero auto-ejecución: ninguna actualización se aplica sin aprobación explícita del operador. Lo que regula es **cómo** se ejecuta una actualización ya aprobada, para que el agente no improvise comandos.
+
+### Antes de actualizar: consultar el manifiesto
+
+Antes de actualizar cualquier herramienta, el agente **debe** consultar `.agents/config/tooling-registry.yaml`, el manifiesto agnóstico del núcleo. Por cada herramienta declara:
+
+- Fuente de la versión instalada/declarada.
+- Registro oficial donde se comprueba la última versión.
+- Adaptador de actualización declarado (ruta) o `manual`.
+
+El núcleo —`check-tooling-updates.sh` y esta skill— es agnóstico: no conoce ninguna herramienta en concreto, solo lee el manifiesto.
+
+### Si hay adaptador declarado: usarlo siempre
+
+- Ejecutar primero el adaptador con `--check` y presentar su salida JSON al operador: versión actual, versión destino, precondiciones y riesgos.
+- Ejecutar `--apply` **solo** con aprobación explícita del operador para esa herramienta y esa versión.
+- Respetar las precondiciones del adaptador (copias previas, ventanas, servicios afectados) y su verificación posterior; si la verificación falla, reportar el fallo literal y no dar la actualización por buena.
+- Prohibido saltarse el adaptador aunque el comando equivalente parezca trivial.
+
+### Si no hay adaptador: prohibido improvisar
+
+- **TERMINANTEMENTE PROHIBIDO** inventar el procedimiento de actualización: nada de `npm update`, `pip install --upgrade`, `curl ... | bash`, cambiar tags de imagen a mano en un panel o compose, ni equivalentes.
+- La única salida es generar una propuesta en `docs/idea-inbox/` para crear el adaptador de esa herramienta, en estado `💡 REGISTRADA, NO APROBADA`, y esperar la decisión en sprint planning.
+- `check-tooling-updates.sh --generate-inbox` propone la creación del adaptador cuando detecta una actualización disponible para una herramienta sin adaptador declarado.
+
+### Adaptadores locales por satélite
+
+- Los adaptadores viven en la capa local de cada satélite (`scripts/ops/` local o el repo de operaciones correspondiente); el manifiesto solo los referencia por ruta.
+- Un adaptador **no viaja** a satélites que no usan esa herramienta, ni los scripts particulares de un satélite viajan al núcleo o a otros satélites. Cada satélite declara en su manifiesto solo las herramientas que usa.
+- El conocimiento específico de cada herramienta lo encapsula su adaptador. Las skills específicas existentes (p. ej. `infisical-secrets`, `coolify-admin`) son ese conocimiento: el agente las consulta para entender precondiciones y riesgos, pero ejecuta siempre vía adaptador, nunca a mano.
+
+### Herramientas con componentes separados
+
+- Cuando una herramienta tiene componentes con ciclos distintos (p. ej. Infisical: CLI local frente a servidor en Coolify), se actualizan por **subcomandos separados** del adaptador, cada uno con su `--check`, su aprobación y su verificación. Nunca en una sola operación mezclada.
+- El componente servidor, y en especial un gestor de secretos, exige **copia reciente verificada** antes de cambiar el tag de imagen; la imagen va siempre fijada por versión, **nunca `latest`**.
 
 ## 🛡️ Guardarraíles y Frontera Portable
 

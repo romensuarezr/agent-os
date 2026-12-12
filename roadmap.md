@@ -1,11 +1,12 @@
 # Roadmap — agent-os
 
 ## En curso
-- **Sprint 48**: Rendición de Cuentas y Auditoría de Orquestación, Compuerta Pre-Merge de Diff, Memoria Arquitectónica (ADR) y Validación E2E con Workers OpenCode (T-252 a T-255). 🟡 En curso. Ver `docs/sprints/sprint-48.md`.
-  - [T-252] Auditoría Determinista de Orquestación y Rendición de Cuentas en `orchestration-report.sh` y `close-sprint.sh` (M). 🟡 Pendiente.
-  - [T-253] Compuerta de Evaluación Pre-Merge de Diff (`deliberate-plan.sh --diff`) en Cierre de Tareas (M). 🟡 Pendiente.
-  - [T-254] Heurística y Rol Evaluador de Memoria Arquitectónica (ADR & Doc Advisor) (M). 🟡 Pendiente.
-  - [T-255] Validación E2E del Flujo Completo con Workers OpenCode y Mini-Sprint Demo (M). 🟡 Pendiente.
+- **Sprint 51**: Verificación E2E de la pila de inferencia gratuita (T-263 a T-267). 🟡 En curso. Ver `docs/sprints/sprint-51.md`. Régimen Desatendida sellado 2026-12-11; ejecución en worktree desde head del PR #5 (borrador, sin merge).
+  - [T-263] Validar harness E2E (`inference-e2e.sh`) en dry-run, `max_tokens` ≥256, enmascarado y `inference-targets.yaml` sin secretos (M). ⬜ Pendiente.
+  - [T-264] Capa 1: APIs directas, 1 modelo/proveedor con `--tools`; Ollama local modelo a modelo (L). ⬜ Pendiente.
+  - [T-265] Capa 2: FreeLLMAPI `/v1/models`, `auto` y búsqueda; diff vs capa 1/YAML (M). ⬜ Pendiente.
+  - [T-266] Capa 3: verificar por API cero Ollama en combos de producción; fallback forzado solo en combo efímero con reversión (M). ⬜ Pendiente.
+  - [T-267] Capa 4: Hermes/OpenCode contra combos; probe `ollama/qwen2.5:3b`, skill e informe E2E consolidado en PR #5 borrador (M). ⬜ Pendiente.
 
 ## Próximo
 - **Sprint 47**: Tooling Homologation, Generación Automática del Manifest de Assets, ByteBox Curator y Promoción a Main (T-248 a T-251). Formalizado como release `v1.43.0` en `multi-agent`. Ver `docs/sprints/_archived/sprint-47.md`.

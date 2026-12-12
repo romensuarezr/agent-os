@@ -71,15 +71,6 @@
 | T-266 | Capa 3: verificar por API que los combos de producción (`gratuito`, `calidad`, `blog`, `codigo` y cualquier otro) no contienen Ollama; probes `--tools`, modelo servido, latencia y fallback forzado; corregir runbook. Solo si apareciera Ollama: snapshot, retirada, verificación y rollback. | M | ✅ Hecho | T-264 | `.agents/tasks/task-266.md` |
 | T-267 | Capa 4: Hermes/OpenCode contra combos; probar `ollama/qwen2.5:3b` con `--tools` y retirarlo del fallback de Hermes si no emite tool call válida (backup previo); actualizar skill y consolidar informe E2E. | M | ⚠️ Parcial | T-265, T-266 | `.agents/tasks/task-267.md` |
 
-## Tareas
-| ID | Descripción | Tamaño | Estado | Dependencias | Task file |
-|---|---|:---:|---|---|---|
-| T-263 | Validar el harness E2E (`inference-e2e.sh`) en dry-run, ajustar probes a `max_tokens` ≥256 y crear `.agents/config/inference-targets.yaml` con proveedores, `base_url`, `key_env`, modelo candidato y cuota declarada, sin secretos. | M | ⬜ Pendiente | — | `.agents/tasks/task-263.md` |
-| T-264 | Corrida capa 1: APIs directas con `--tools`, modelo servido, latencia, tool calling y cuota/renovación o «sin señal»; clasificar proveedores y probar Ollama local modelo a modelo. | L | ⬜ Pendiente | T-263 | `.agents/tasks/task-264.md` |
-| T-265 | Capa 2: FreeLLMAPI `/v1/models`, probe `auto` y búsqueda, diff contra capa 1 y YAML; corregir inventario y runbook; fijar `FREELLMAPI_SEARCH_URL`. | M | ⬜ Pendiente | T-264 | `.agents/tasks/task-265.md` |
-| T-266 | Capa 3: verificar por API que los combos de producción (`gratuito`, `calidad`, `blog`, `codigo` y cualquier otro) no contienen Ollama; probes `--tools`, modelo servido, latencia y fallback forzado; corregir runbook. Solo si apareciera Ollama: snapshot, retirada, verificación y rollback. | M | ⬜ Pendiente | T-264 | `.agents/tasks/task-266.md` |
-| T-267 | Capa 4: Hermes/OpenCode contra combos; probar `ollama/qwen2.5:3b` con `--tools` y retirarlo del fallback de Hermes si no emite tool call válida (backup previo); actualizar skill y consolidar informe E2E. | M | ⬜ Pendiente | T-265, T-266 | `.agents/tasks/task-267.md` |
-
 ## Régimen Operativo del Sprint
 > Sellado en planning (2026-12-11) tras consulta proactiva única al operador; aprobación macro registrada en los task files T-263..T-267.
 - **Régimen**: Desatendida (Nivel Macro sellado en planning + deliberación determinista nivel micro; avance sin parar entre tareas en camino limpio)
