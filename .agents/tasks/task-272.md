@@ -43,7 +43,8 @@ Además: Zhipu `glm-4.7-flash` con probe `--tools`; propuesta Kiro con cuota/ToS
 
 - Propuesta en `docs/idea-inbox/` con evidencia de cuota (Free 50 créditos; Pro 1.000 créditos/mes; trial de 500 créditos al primer upgrade) y ToS.
 - No hay API pública documentada. Recomendación por defecto: mantener Kiro como proveedor OAuth manual, fuera de combos automáticos, y no integrar `opencode-kiro-auth` sin revisión de ToS.
-- **Hecho 2026-12-12**: propuesta creada en `docs/idea-inbox/2026-12-12-kiro-propuesta-operador.md` (Free 50 créditos; Pro 1.000/mes a 20 $; trial 500 créditos al primer upgrade; riesgo ToS por reutilización del token OAuth fuera del cliente oficial). Kiro **sigue 1.º en `calidad`** a la espera de decisión del operador; no se tocó el panel.
+- **Hecho 2026-12-12**: propuesta creada en `docs/idea-inbox/2026-12-12-kiro-propuesta-operador.md` (Free 50 créditos; Pro 1.000/mes a 20 $; trial 500 créditos al primer upgrade; riesgo ToS por reutilización del token OAuth fuera del cliente oficial).
+- **Decisión del operador (2026-12-12)**: Kiro **fuera de los combos**. Motivos: (a) créditos agotados hasta **2027-01-01**; (b) caso de validación AWS abierto; (c) riesgo ToS. Chispa lo retira ahora en el panel de OmniRoute, con **Groq primero en `calidad`**. Pendiente: confirmación de Chispa de la composición final de los combos — T-272 se cierra y la rama se promueve solo cuando lo confirme.
 
 ### 4. Revisión Groq
 
@@ -58,7 +59,7 @@ Además: Zhipu `glm-4.7-flash` con probe `--tools`; propuesta Kiro con cuota/ToS
 
 - [x] Snapshot de configuración actual de Hermes. (Observada config local en `custom:freellmapi`; el cambio de VPS no se repitió por enmienda)
 - [x] Cambio de modelo principal: Nemotron 3 Ultra, Gemini 3.5 Flash Lite, FreeLLMAPI auto, qwen2.5:3b. (Ya ejecutado 2026-12-12; T-272 solo registra el probe directo NVIDIA OK con tools)
-- [ ] Kiro fuera de la ruta principal. (Pendiente de decisión del operador; propuesta registrada)
+- [ ] Kiro fuera de la ruta principal. (Decisión tomada 2026-12-12: fuera de combos — créditos hasta 2027-01-01, caso AWS abierto, riesgo ToS; retiro en panel a cargo de Chispa, cierre condicionado a su confirmación)
 - [x] Verificación posterior: probes `--layer omniroute --tools`. (Nemotron/Groq/Zhipu verificados; combos sin tocar)
 - [x] Zhipu: `glm-4.7-flash` documentado como no disponible (ID inexistente; `glm-4.7` sin saldo). YAML sin cambios.
 - [x] Propuesta Kiro en `docs/idea-inbox/2026-12-12-kiro-propuesta-operador.md`.

@@ -1,8 +1,9 @@
 # Idea: Kiro — propuesta de cuota/ToS y posición en combos (T-272)
 
 - **Fecha:** 2026-12-12
-- **Origen:** T-272 (Sprint 52, carril 2). Decisión pendiente del operador.
-- **Estado:** 💡 REGISTRADA, NO APROBADA — propuesta, no ejecutada.
+- **Origen:** T-272 (Sprint 52, carril 2).
+- **Decisión del operador (2026-12-12):** Kiro **fuera de los combos**; «Chispa» lo retira ahora en el panel de OmniRoute, con Groq primero en `calidad`. Cierre de T-272 condicionado a la confirmación de Chispa de la composición final.
+- **Estado:** ✅ DECIDIDA por el operador (2026-12-12) — ejecución en el panel a cargo de Chispa; T-272 se cierra cuando confirme la composición final.
 - **Tipo:** Inferencia / Proveedor OAuth / Cuota y términos.
 
 ## Contexto
@@ -13,6 +14,12 @@ descontinuado y fuera de combos automáticos, pero funciona. Hoy ocupa la
 1.ª posición del combo `calidad` y aparece en `gratuito` (Sonnet 4.5),
 `blog` (Haiku 4.5) y `codigo` (Qwen3 Coder Next), según
 `docs/runbooks/omniroute-configuracion.md`.
+
+## Motivos de la decisión (operador, 2026-12-12)
+
+1. **Créditos agotados hasta 2027-01-01**: la cuota de Kiro no estará disponible hasta esa fecha, por lo que mantenerlo como 1.º en `calidad` dejaría el combo principal apoyado en un proveedor sin saldo.
+2. **Caso de validación AWS abierto**: la identidad/cuenta asociada está en validación ante AWS, con resolución incierta.
+3. **Riesgo ToS**: reutilizar el token OAuth fuera del cliente oficial puede acarrear suspensión de la cuenta; sin API pública que lo ampare, el riesgo no es asumible para la ruta principal.
 
 No hay API pública documentada de Kiro para consumo programático de terceros.
 
@@ -42,24 +49,19 @@ pero sigue siendo un presupuesto cerrado, no un «gratis ilimitado».
 - No se encontró API pública documentada que ampare el consumo vía
   pasarela.
 
-## QUÉ (propuesta, no el cómo)
+## QUÉ (decidido — ejecución en panel por Chispa, no por esta propuesta)
 
-1. **Mantener Kiro como proveedor OAuth manual**, visible en el panel,
-   fuera de la ruta principal automática.
-2. **Decisión del operador** sobre su 1.ª posición en `calidad`: si Kiro
-   sale de la ruta principal, ese combo necesita un nuevo primer modelo
-   verificado (p. ej. Groq GPT OSS 120B, ya tools-verificado) antes de
-   tocar el panel, con snapshot previo y rollback.
-3. **No integrar** `opencode-kiro-auth` ni reutilizar el token OAuth en
-   otros clientes sin revisión de ToS registrada.
-4. Si se contrata Pro, registrar fecha de caducidad de créditos/trial y
-   revisar el consumo antes de renovar.
+1. **Retirar Kiro de los combos**: ninguna posición en `gratuito`,
+   `calidad`, `blog` ni `codigo`; Groq GPT OSS 120B pasa a 1.º en
+   `calidad` (tools-verificado y 1000 RPD confirmados en T-272).
+2. **Mantener el proveedor OAuth visible pero inactivo** en combos;
+   no integrarlo en otros clientes ni reutilizar su token sin revisión
+   de ToS registrada.
+3. **Reevaluar solo tras 2027-01-01** y con el caso AWS resuelto.
 
-## Criterios de aceptación (cuando el operador decida)
+## Criterios de aceptación
 
-- [ ] Decisión registrada sobre la posición de Kiro en `calidad`.
-- [ ] Si sale: snapshot del combo, reorder con modelo verificado y probe
-      `--layer omniroute --tools` en verde.
-- [ ] Si se mantiene: cuota monitorizada (50/1.000 créditos) y riesgo ToS
-      aceptado por escrito.
+- [x] Decisión registrada (operador, 2026-12-12): Kiro fuera de los combos; Groq 1.º en `calidad`.
+- [ ] Chispa confirma la composición final de los combos tras el cambio en panel (incl. snapshot/rollback si aplicó).
+- [ ] Probe `--layer omniroute --tools` en verde sobre los combos resultantes.
 - [ ] Cero secretos en este documento.
