@@ -12,6 +12,8 @@
 #     con adaptador. auto_execute es siempre false.
 #   - Herramientas con componentes separados (Infisical: CLI y servidor) se
 #     actualizan por subcomandos independientes; nunca en una sola operación.
+#   - `host_role` se resuelve contra `.agents/config/fleet.yaml` (nunca se
+#     escriben hostnames ni IPs en este manifiesto portable).
 
 version: 1
 updated: 2026-12-12
@@ -42,14 +44,19 @@ tools:
       type: command
       command: hermes --version
       remote:
-        host: datamanager
+        host_role: inference-and-data
         command: "PATH=$HOME/.local/bin:$HOME/.hermes/hermes-agent/venv/bin:$PATH hermes --version"
     registry:
       type: github
       repo: NousResearch/hermes-agent
       url: https://api.github.com/repos/NousResearch/hermes-agent/releases/latest
     adapter: manual
-    notes: "Instancia local y gateway remoto; comparar ambas versiones antes de actualizar."
+    proposed_adapter: scripts/ops/hermes-update.sh
+    proposal: docs/idea-inbox/2026-12-12-hermes-update-adapter.md
+    notes: >-
+      Instancia local y gateway remoto; comparar ambas versiones antes de
+      actualizar. Hay un source update interrumpido (lock con PID muerto): la
+      reparación se propone vía adaptador, nunca con `hermes update` improvisado.
 
   orca:
     display_name: Orca IDE
@@ -86,7 +93,7 @@ tools:
     component: server
     version_source:
       type: container-image
-      host: oracle
+      host_role: orchestration-and-paas
       command: "docker ps --format '{{.Image}}' | grep -E '^infisical/infisical:' | head -1"
     registry:
       type: github
@@ -106,7 +113,7 @@ tools:
     kind: daemon
     version_source:
       type: container-image
-      host: datamanager
+      host_role: inference-and-data
       command: "docker inspect glances-telemetry --format '{{.Config.Image}}'"
       fallback_command: "docker exec glances-telemetry glances --version"
     registry:

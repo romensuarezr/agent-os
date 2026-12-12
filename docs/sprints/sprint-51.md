@@ -4,7 +4,7 @@
 **Veredicto**: con-fallos (no abort)
 
 ## Estado
-✅ Finalizado
+✅ Finalizado — con T-265 en ⚠️ Parcial (ver «Integración y merges»)
 
 ## Hallazgos de la corrida E2E
 
@@ -82,6 +82,21 @@ Comando: `infisical run` (vía `inference-matrix.sh`) con `--layers ollama,clien
 | T-265 | Capa 2: FreeLLMAPI `/v1/models`, probe `auto` y búsqueda, diff contra capa 1 y YAML; corregir inventario y runbook; fijar `FREELLMAPI_SEARCH_URL`. | M | ⚠️ Parcial | T-264 | `.agents/tasks/task-265.md` |
 | T-266 | Capa 3: verificar por API que los combos de producción (`gratuito`, `calidad`, `blog`, `codigo` y cualquier otro) no contienen Ollama; probes `--tools`, modelo servido, latencia y fallback forzado; corregir runbook. Solo si apareciera Ollama: snapshot, retirada, verificación y rollback. | M | ✅ Hecho | T-264 | `.agents/tasks/task-266.md` |
 | T-267 | Capa 4: Hermes/OpenCode contra combos; probar `ollama/qwen2.5:3b` con `--tools` y retirarlo del fallback de Hermes si no emite tool call válida (backup previo); actualizar skill y consolidar informe E2E. | M | ✅ Hecho | T-265, T-266 | `.agents/tasks/task-267.md` |
+
+## Integración y merges (2026-12-12)
+
+- **PR #7** (`integrate/sprint-51-e2e`) → squash `e422048` en `main`: integra
+  el sprint, corrige el probe Ollama por SSH (`ollama-probe.py`) y sanea los
+  literales de infraestructura del informe.
+- **PR #8** (`chore/tooling-registry`) → squash `5e9aa9a` en `main`: publica
+  `.agents/config/tooling-registry.yaml` y la propuesta del adaptador
+  `infisical-update.sh`.
+- **`main` resultante**: `5e9aa9a` (verificado tras cada merge, con ambos PR en
+  borrador hasta la aprobación explícita del operador).
+- **T-265 sigue ⚠️ Parcial**: pendiente reimportar FreeLLMAPI con solo modelos
+  gratuitos y repetir el diff de inventario; no se cierra hasta entonces.
+- La nota de planning que daba el PR #5 por abierto quedó obsoleta: PR #5 y #6
+  se mergearon antes de esta integración.
 
 ## Régimen Operativo del Sprint
 > Sellado en planning (2026-12-11) tras consulta proactiva única al operador; aprobación macro registrada en los task files T-263..T-267.
