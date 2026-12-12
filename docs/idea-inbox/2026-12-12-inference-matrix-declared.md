@@ -2,7 +2,7 @@
 
 - **Fecha:** 2026-12-12
 - **Origen:** Enmienda de alcance Sprint 52 (T-273).
-- **Estado:** 💡 REGISTRADA, NO APROBADA — tarea propuesta, no ejecutada en T-269.
+- **Estado:** ✅ IMPLEMENTADA en T-273 (2026-12-14) — adaptador `scripts/ops/inference-matrix-declared.sh`, tests `tests/ops/inference-matrix-declared.sh` 16/16, referenciada en skill `inferencia-gratuita`. Sin `--apply` (solo `--check`/stubs).
 - **Tipo:** Inferencia / Orquestación / Capa declarada de modelos.
 - **Herramienta:** OpenCode (identidades de modelos en `~/.config/opencode/opencode.jsonc`).
 
@@ -20,9 +20,9 @@ El orquestador inference-matrix no tiene una capa «declared» que lea los model
 
 ## Criterios de aceptación
 
-- [ ] Lee únicamente nombres e IDs de modelos (no claves ni secretos).
-- [ ] Probe de texto + `--tools echo(valor=42)` x3 secuencial con pausa.
-- [ ] Clasificación: `ok`, `cooldown`, `429`, `error`, `no-tool-call`.
-- [ ] Salida JSON + tabla Markdown.
-- [ ] Cero secretos en salida.
-- [ ] Probado con `--check` y stubs; ningún `--apply` contra servicios reales.
+- [x] Lee únicamente nombres e IDs de modelos (no claves ni secretos).
+- [x] Probe de texto + `--tools echo(valor=42)` x3 secuencial con pausa.
+- [x] Clasificación: `ok`, `cooldown`, `429`, `error`, `no-tool-call`.
+- [x] Salida JSON + tabla Markdown.
+- [x] Cero secretos en salida.
+- [x] Probado con `--check` y stubs; ningún `--apply` contra servicios reales.

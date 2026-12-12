@@ -60,6 +60,32 @@ python3 scripts/ops/opencode-models-cleanup.py --digest
 - Estado de probes (veredicto, fecha, rate-limit, modelo servido):
   `~/.local/share/opencode/opencode-gateway-probes.jsonl` (XDG state).
   El `--apply` desde registro solo usa `tool_ok` de ≤7 días (`--probe-max-age`).
+
+## Capa «declared» (T-273) — verificación de modelos declarados (solo lectura)
+
+`scripts/ops/inference-matrix-declared.sh` es el adaptador de la capa
+«declared» del orquestador inference-matrix (Sprint 52, T-273). A diferencia
+de `opencode-models-cleanup.py` (que mantiene el selector: descubre, declara
+y puede aplicar cambios de config), la capa declared **solo valida** los
+modelos ya declarados en `~/.config/opencode/opencode.jsonc`: extrae solo
+proveedor e IDs (nunca claves ni `baseURL`), y con `--probe`/`--report`
+hace probe de texto + `--tools eco(valor=42)` x3 secuencial con pausa,
+clasificando `ok`/`cooldown`/`429`/`error`/`no-tool-call`. Sin `--apply`:
+nunca modifica config. Por defecto va en `--stub` (sin red, salidas
+literales para tests); `--no-stub` es explícito y directo contra la
+`baseURL` declarada. Tests: `tests/ops/inference-matrix-declared.sh` (16/16).
+
+```bash
+# Contrato --check (JSON T-269, apply_allowed:false, exit 0/20/30/64)
+bash scripts/ops/inference-matrix-declared.sh --check
+
+# Solo inventario declarado, sin probes ni red
+bash scripts/ops/inference-matrix-declared.sh --declared
+
+# Probe + clasificación con stubs (defecto seguro en T-273) y tabla MD
+bash scripts/ops/inference-matrix-declared.sh --probe --pause 0
+bash scripts/ops/inference-matrix-declared.sh --report --md-out /tmp/declared.md
+```
 - Cadenas FreeLLMAPI declaradas en OpenCode: `auto:contexto-1m` (contexto
   declarado 1000000 por el filtro 1M+, catálogo 800000: discrepancia marcada),
   `auto:codigo` (209715), `auto:blog` (800000), `auto:vision` (209715).

@@ -95,6 +95,13 @@ Implementar capa «declared» del orquestador inference-matrix que lea los model
 - Token Coolify se resuelve en T-269 vía Infisical; si no está, reportar al operador.
 - Sin `--apply` contra servicios reales en T-273.
 
+## Evidencia (2026-12-14)
+
+- Adaptador: `scripts/ops/inference-matrix-declared.sh` (`--check`/`--declared`/`--probe`/`--report`, defecto `--stub` sin red; `--no-stub` explícito). Contrato T-269 con `apply_allowed:false`, exit 0/20/30/64. Extrae solo proveedor/ID/nombre y `credential_declared` booleano; nunca imprime `apiKey` ni `baseURL`.
+- Tests: `tests/ops/inference-matrix-declared.sh` — 16/16 ✅ (JSON válido, 5 clasificaciones literales, cero secretos, MD, exit 20/64, `--declared` real solo lectura).
+- Referencia en skill: `.agents/skills/inferencia-gratuita/SKILL.md` § «Capa declared (T-273)». Idea-inbox actualizada a ✅.
+- Sin `--apply` contra servicios reales (condición 1). Token Coolify no requerido: la capa declared no toca Coolify (patrón T-269 vía Infisical solo si aplica).
+
 ## Estado
 
-**En ejecución** (T-273)
+**✅ Hecho** (T-273) — revisión del operador OK (2026-12-14); cierre formal con `close-task.sh`.
