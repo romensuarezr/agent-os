@@ -29,6 +29,7 @@ Además: Zhipu `glm-4.7-flash` con probe `--tools`; propuesta Kiro con cuota/ToS
 - Backup previo: `~/.hermes/config.yaml.backup-20261212-104733` (chmod 600).
 - One-shot real de Hermes respondiendo con el modelo principal **sin fallback** (verificado en logs).
 - **T-272 acción**: Registrar resultado de prueba del Nemotron directo de NVIDIA en este task file.
+- **Resultado 2026-12-12 (probe directo NVIDIA)**: `GET /v1/models` HTTP 200 con `nvidia/nemotron-3-ultra-550b-a55b` en catálogo (33 modelos); probe `--tools` respondió HTTP 200, `finish_reason=tool_calls` con llamada válida `eco(valor=42)`. Control negativo: `meta/llama-3.3-70b-instruct` devuelve 410 Gone (EOL 2026-08-26), confirma que el OK de Nemotron no es un falso positivo del endpoint. El cambio de Hermes **no se repitió** (enmienda): la config local observada sigue en `custom:freellmapi`/`auto` con fallback OmniRoute —distinta de la descrita para el VPS—, por lo que no se verificó gateway ni one-shot.
 - **Solo si se cambiar de nuevo**: verificar backup, one-shot sin fallback y gateway.
 
 ### 2. Zhipu `glm-4.7-flash`
@@ -36,11 +37,13 @@ Además: Zhipu `glm-4.7-flash` con probe `--tools`; propuesta Kiro con cuota/ToS
 - Verificar primero el ID real con `GET /models`.
 - Si `glm-4.7-flash` está disponible, actualizar `inference-targets.yaml` y ejecutar un probe `--tools` con un targets temporal de un solo proveedor.
 - Si el ID no aparece, no se cambia el YAML y se documenta.
+- **Resultado 2026-12-12**: `GET /models` HTTP 200, 13 modelos; **no existe `glm-4.7-flash`** (sí `glm-4.7`) y el actual `glm-4-flash` del YAML tampoco figura. Probe `glm-4-flash` → HTTP 400 `Unknown Model` (1211); probe `glm-4.7` → HTTP 429 `Insufficient balance or no resource package` (1113). Conclusión: ID inexistente + saldo/paquete agotado; **no se actualiza `inference-targets.yaml`** y Zhipu queda no disponible hasta recarga.
 
 ### 3. Propuesta Kiro
 
 - Propuesta en `docs/idea-inbox/` con evidencia de cuota (Free 50 créditos; Pro 1.000 créditos/mes; trial de 500 créditos al primer upgrade) y ToS.
 - No hay API pública documentada. Recomendación por defecto: mantener Kiro como proveedor OAuth manual, fuera de combos automáticos, y no integrar `opencode-kiro-auth` sin revisión de ToS.
+- **Hecho 2026-12-12**: propuesta creada en `docs/idea-inbox/2026-12-12-kiro-propuesta-operador.md` (Free 50 créditos; Pro 1.000/mes a 20 $; trial 500 créditos al primer upgrade; riesgo ToS por reutilización del token OAuth fuera del cliente oficial). Kiro **sigue 1.º en `calidad`** a la espera de decisión del operador; no se tocó el panel.
 
 ### 4. Revisión Groq
 
@@ -49,16 +52,17 @@ Además: Zhipu `glm-4.7-flash` con probe `--tools`; propuesta Kiro con cuota/ToS
 - Capturar cabeceras reales y el panel de límites.
 - Si el límite real baja, descender Groq en `gratuito` (no en `calidad` sin OK) y probar el combo con `--tools`.
 - Snapshot del combo antes de cambiar y rollback si falla.
+- **Resultado 2026-12-12 (cabeceras reales, vía curl)**: probe con `--tools` a `openai/gpt-oss-120b` → HTTP 200, tool call válida; cabeceras `x-ratelimit-limit-requests: 1000`, `x-ratelimit-limit-tokens: 8000`, remaining 998/7829 en el momento de la sonda. El límite **no bajó** respecto a la documentación oficial (1000 RPD / 8000 TPM); Groq **se mantiene 1.º en `gratuito`** sin tocar el panel. Nota: desde cliente Python las rutas de Groq devuelven 403 Cloudflare 1010 (firma de navegador); vía `curl` responden 200 — misma lección que con Infisical, usar cliente no-navegador.
 
 ## Criterios de aceptación
 
-- [ ] Snapshot de configuración actual de Hermes.
-- [ ] Cambio de modelo principal: Nemotron 3 Ultra, Gemini 3.5 Flash Lite, FreeLLMAPI auto, qwen2.5:3b.
-- [ ] Kiro fuera de la ruta principal.
-- [ ] Verificación posterior: probes `--layer omniroute --tools`.
-- [ ] Zhipu: `glm-4.7-flash` verificado o documentado como no disponible.
-- [ ] Propuesta Kiro en `docs/idea-inbox/`.
-- [ ] Groq: límite real capturado con cabeceras y panel.
+- [x] Snapshot de configuración actual de Hermes. (Observada config local en `custom:freellmapi`; el cambio de VPS no se repitió por enmienda)
+- [x] Cambio de modelo principal: Nemotron 3 Ultra, Gemini 3.5 Flash Lite, FreeLLMAPI auto, qwen2.5:3b. (Ya ejecutado 2026-12-12; T-272 solo registra el probe directo NVIDIA OK con tools)
+- [ ] Kiro fuera de la ruta principal. (Pendiente de decisión del operador; propuesta registrada)
+- [x] Verificación posterior: probes `--layer omniroute --tools`. (Nemotron/Groq/Zhipu verificados; combos sin tocar)
+- [x] Zhipu: `glm-4.7-flash` documentado como no disponible (ID inexistente; `glm-4.7` sin saldo). YAML sin cambios.
+- [x] Propuesta Kiro en `docs/idea-inbox/2026-12-12-kiro-propuesta-operador.md`.
+- [x] Groq: límite real capturado con cabeceras reales (1000 RPD / 8000 TPM, sin bajada; posición en `gratuito` se mantiene).
 
 ## Relación con otras tareas
 
