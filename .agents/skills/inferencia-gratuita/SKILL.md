@@ -13,8 +13,8 @@ description: Qué pila de inferencia gratuita hay (FreeLLMAPI, OmniRoute), qué 
 
 ## Qué hay
 
-Datos verificados el 2026-12-11 salvo donde se marque pendiente de la
-primera corrida E2E (`docs/sprints/sprint-inferencia-e2e.md`).
+Datos verificados en la corrida E2E del 2026-12-11 y en la re-ejecución
+del 2026-12-12 (`docs/sprints/sprint-51.md`).
 
 - **OmniRoute** (`http://<nodo-inferencia>:20128/v1`, clave
   `OMNIROUTER_API_KEY` en Infisical `/shared`): combos solo con modelos
@@ -24,11 +24,13 @@ primera corrida E2E (`docs/sprints/sprint-inferencia-e2e.md`).
   `auto` con estrategia «El más fiable» y búsqueda web
   (Tavily > Exa > Firecrawl > Linkup > Brave > Parallel > Keenable).
   Inventario en `.agents/config/freellmapi-providers.yaml`.
-- **Ollama local** en el nodo de inferencia: ⚠️ el modelo local ya
-  demostró que no sirve para llamar a herramientas. Retirado de los combos
-  de OmniRoute y prohibido en combos y fallbacks de agentes hasta probar
-  tool calling modelo a modelo en la corrida E2E. Válido solo para texto
-  sin herramientas y embeddings, nunca como respaldo de un agente.
+- **Ollama local** en el nodo de inferencia: `qwen2.5:3b` sí emitió una
+  tool call válida en la re-ejecución del 2026-12-12 (`tools_http=200`,
+  `eco(valor=42)`, ~4,7 s), así que se mantiene como último fallback de
+  Hermes remoto. El resto de modelos locales no está verificado. Sigue
+  fuera de los combos de OmniRoute. Regla: un modelo local solo entra en
+  combos o fallbacks de agentes tras probar tool calling modelo a modelo;
+  para texto sin herramientas y embeddings vale cualquiera.
 
 ## Qué combo usar cuándo
 
@@ -41,16 +43,17 @@ primera corrida E2E (`docs/sprints/sprint-inferencia-e2e.md`).
 | Búsqueda web | FreeLLMAPI search | — |
 | Texto sin herramientas / embeddings | Ollama local | según modelo |
 
-Hermes ya usa `calidad` con fallbacks Gemini Flash → Flash Lite →
-FreeLLMAPI `auto`. Los combos ya no cierran con Ollama: un modelo que no
-llama a herramientas deja al agente sin poder actuar justo cuando todo lo
-demás falló. No cambies ese orden sin datos de la corrida E2E.
+Hermes remoto usa `calidad` con fallbacks Gemini 3.5 Flash → Flash Lite →
+FreeLLMAPI `auto` → `qwen2.5:3b` (tool calling verificado el 2026-12-12).
+Hermes local usa `auto` con fallback `auto/best-free`. No cambies ese orden
+sin datos nuevos de la corrida E2E.
 
-Pendiente de verificar en la primera corrida E2E: modelo realmente servido
-por cada combo, latencias reales, fallback forzado, endpoint exacto de
-búsqueda de FreeLLMAPI y entrada de FreeLLMAPI en los combos de OmniRoute
-(posiciones propuestas, sin aplicar: `gratuito` 3.º, `calidad` penúltimo,
-`blog`/`codigo` 4.º).
+Verificado en la corrida del 2026-12-11: modelo servido y latencia por
+combo, fallback forzado con combo efímero y limpieza, y endpoint de
+búsqueda de FreeLLMAPI (`/v1/search`, 5 resultados). Sigue pendiente la
+entrada de FreeLLMAPI en los combos de OmniRoute (posiciones propuestas,
+sin aplicar: `gratuito` 3.º, `calidad` penúltimo, `blog`/`codigo` 4.º) y la
+cuota de los proveedores que no exponen cabeceras («sin señal»).
 
 ## Reglas
 

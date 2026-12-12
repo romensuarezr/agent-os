@@ -20,6 +20,7 @@ JSON_OUTPUT=false
 OUTPUT=""
 TIMEOUT=15
 TOOLS=false
+MAX_TOKENS=256
 
 usage() {
   cat <<'EOF'
@@ -36,6 +37,7 @@ Capas:
   --json                Informe en JSON (defecto: Markdown).
   -o <fichero>          Escribe el informe a fichero en vez de stdout.
   --timeout <seg>       Timeout por petición (defecto: 15).
+  --max-tokens <n>      max_tokens en probes de chat/tools (defecto: 256; mínimo 256).
   -h, --help            Esta ayuda.
 
 Entorno (inyectar con infisical run; los valores nunca se imprimen):
@@ -70,6 +72,7 @@ while [[ $# -gt 0 ]]; do
     --json) JSON_OUTPUT=true; shift ;;
     -o) OUTPUT="$2"; shift 2 ;;
     --timeout) TIMEOUT="$2"; shift 2 ;;
+    --max-tokens) MAX_TOKENS="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Argumento desconocido: $1" >&2; usage >&2; exit 64 ;;
   esac
@@ -80,9 +83,11 @@ case "$LAYER" in
   *) echo "Capa no válida: $LAYER" >&2; exit 64 ;;
 esac
 
+if [[ "$MAX_TOKENS" -lt 256 ]]; then MAX_TOKENS=256; fi
+
 export E2E_LAYER="$LAYER" E2E_TARGETS="$TARGETS" E2E_DRY_RUN="$DRY_RUN" \
        E2E_JSON="$JSON_OUTPUT" E2E_OUTPUT="$OUTPUT" E2E_TIMEOUT="$TIMEOUT" \
-       E2E_TOOLS="$TOOLS"
+       E2E_TOOLS="$TOOLS" E2E_MAX_TOKENS="$MAX_TOKENS"
 
 python3 - <<'PYEOF'
 import json, os, re, subprocess, sys, time
@@ -94,6 +99,7 @@ as_json = os.environ["E2E_JSON"] == "true"
 output = os.environ.get("E2E_OUTPUT") or ""
 timeout = float(os.environ["E2E_TIMEOUT"])
 tools = os.environ.get("E2E_TOOLS") == "true"
+max_tokens = max(256, int(os.environ.get("E2E_MAX_TOKENS") or "256"))
 
 # --- Redacción: ninguna clave del entorno ni patrón de token sale en claro ---
 secrets = [v for k, v in os.environ.items()
@@ -112,7 +118,9 @@ def redact(text):
     return text
 
 def mask_url(url):
-    return re.sub(r"(\d+)\.\d+\.\d+\.(\d+)", r"\1.x.x.\2", url or "")
+    # Sin octetos reales en el informe: marcadores (T-263).
+    u = re.sub(r"\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}", "***", url or "")
+    return re.sub(r"(://)[^/@:]+(?::[^/@]+)?@", r"\1***@", u)
 
 def classify(code):
     if code is None:
@@ -194,7 +202,7 @@ def probe_target(name, base_url, key_env, model, declared=None):
     if model and entry["models_status"] == "ok":
         code, body, latency, quota = http(
             "POST", base + "/chat/completions", key,
-            {"model": model, "max_tokens": 8,
+            {"model": model, "max_tokens": max_tokens,
              "messages": [{"role": "user",
                            "content": "Responde solo: pong"}]})
         entry["probe_status"] = classify(code)
@@ -212,7 +220,7 @@ def probe_target(name, base_url, key_env, model, declared=None):
         # Tool calling: debe emitir llamada válida con argumentos correctos.
         code, body, latency, quota = http(
             "POST", base + "/chat/completions", key,
-            {"model": model, "max_tokens": 64, "tool_choice": "auto",
+            {"model": model, "max_tokens": max_tokens, "tool_choice": "auto",
              "messages": [{"role": "user", "content":
                            "Usa la herramienta eco con el valor 42."}],
              "tools": [{"type": "function", "function": {
