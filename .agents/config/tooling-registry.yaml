@@ -1,0 +1,118 @@
+# Manifiesto de herramientas de la flota — contrato de actualización.
+#
+# Agnóstico: el núcleo y las skills no conocen herramientas concretas, solo
+# leen este registro. Cada entrada declara de dónde sale la versión instalada,
+# dónde se comprueba la última versión oficial y qué adaptador la actualiza.
+#
+# Reglas (skill tooling-advisor):
+#   - adapter: ruta a un script con --check/--apply, o "manual".
+#   - Sin adaptador declarado NO se improvisan comandos de actualización:
+#     se propone crearlo en docs/idea-inbox/ y espera aprobación humana.
+#   - Toda actualización exige aprobación explícita del operador, incluso
+#     con adaptador. auto_execute es siempre false.
+#   - Herramientas con componentes separados (Infisical: CLI y servidor) se
+#     actualizan por subcomandos independientes; nunca en una sola operación.
+
+version: 1
+updated: 2026-12-12
+policy:
+  auto_execute: false
+  require_human_approval: true
+  without_adapter: propose-in-idea-inbox
+  server_images: pinned-by-version  # nunca latest para servidores de estado
+
+tools:
+  opencode:
+    display_name: OpenCode CLI
+    kind: cli
+    version_source:
+      type: command
+      command: opencode --version
+    registry:
+      type: npm
+      package: "@opencode/cli"
+      url: https://registry.npmjs.org/@opencode/cli/latest
+    adapter: manual
+    notes: "CLI de desarrollo; la actualización no toca la configuración local."
+
+  hermes:
+    display_name: Hermes Agent
+    kind: cli-and-gateway
+    version_source:
+      type: command
+      command: hermes --version
+      remote:
+        host: datamanager
+        command: "PATH=$HOME/.local/bin:$HOME/.hermes/hermes-agent/venv/bin:$PATH hermes --version"
+    registry:
+      type: github
+      repo: NousResearch/hermes-agent
+      url: https://api.github.com/repos/NousResearch/hermes-agent/releases/latest
+    adapter: manual
+    notes: "Instancia local y gateway remoto; comparar ambas versiones antes de actualizar."
+
+  orca:
+    display_name: Orca IDE
+    kind: desktop-cli
+    version_source:
+      type: command
+      command: orca-ide --version
+    registry:
+      type: github
+      repo: stablyai/orca
+      url: https://api.github.com/repos/stablyai/orca/releases/latest
+    adapter: manual
+    notes: "El binario orca del sistema puede ser el lector de pantalla de GNOME; usar orca-ide."
+
+  infisical-cli:
+    display_name: Infisical CLI
+    kind: cli
+    component: cli
+    version_source:
+      type: command
+      command: infisical --version
+    registry:
+      type: npm
+      package: "@infisical/cli"
+      url: https://registry.npmjs.org/@infisical/cli/latest
+    adapter: manual
+    proposed_adapter: scripts/ops/infisical-update.sh
+    proposal: docs/idea-inbox/2026-12-12-infisical-update-adapter.md
+    notes: "Subcomando cli; no mezclar con la actualización del servidor."
+
+  infisical-server:
+    display_name: Infisical Server
+    kind: server
+    component: server
+    version_source:
+      type: container-image
+      host: oracle
+      command: "docker ps --format '{{.Image}}' | grep -E '^infisical/infisical:' | head -1"
+    registry:
+      type: github
+      repo: Infisical/infisical
+      url: https://api.github.com/repos/Infisical/infisical/releases/latest
+      image: infisical/infisical
+    adapter: manual
+    proposed_adapter: scripts/ops/infisical-update.sh
+    proposal: docs/idea-inbox/2026-12-12-infisical-update-adapter.md
+    notes: >-
+      Subcomando server. Gestor de secretos: exige copia reciente y verificada
+      en R2 antes de cambiar la imagen; la imagen va fijada por versión,
+      nunca latest. Verificación posterior obligatoria.
+
+  glances:
+    display_name: Glances
+    kind: daemon
+    version_source:
+      type: container-image
+      host: datamanager
+      command: "docker inspect glances-telemetry --format '{{.Config.Image}}'"
+      fallback_command: "docker exec glances-telemetry glances --version"
+    registry:
+      type: pypi
+      package: glances
+      url: https://pypi.org/pypi/glances/json
+      image: nicolargo/glances
+    adapter: manual
+    notes: "Demonio de telemetría; la versión declarada en fleet.yaml debe coincidir."
