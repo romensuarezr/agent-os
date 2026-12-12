@@ -2,9 +2,25 @@
 
 - **Fecha:** 2026-12-12
 - **Origen:** Revisión read-only del kanban de Hermes tras el endurecimiento de memoria del nodo de inferencia (swap 4 GiB + límites por contenedor).
-- **Estado:** 💡 REGISTRADA, NO APROBADA
+- **Estado:** ✅ APLICADA (2026-12-12)
 - **Tipo:** Tooling / Estabilidad de flota / Concurrencia.
 - **Herramienta:** Hermes Agent 1.0.2, dispatcher embebido en el gateway (`kanban.dispatch_in_gateway: true`).
+
+## Aplicación y evidencia (2026-12-12)
+
+- **Copia previa:** `~/.hermes/config.yaml.bak-20261212T101540Z` (permisos `600`).
+- **Bloque añadido** (líneas 1149-1150 del `config.yaml`):
+  ```yaml
+  kanban:
+    max_in_progress: 4
+  ```
+- **YAML validado:** `max_in_progress: 4 int`.
+- **Config efectiva:** `hermes config get kanban` → `max_in_progress: 4`.
+- **Cap efectivo del dispatcher:** `configured: 4 effective: 4`.
+- **Gateway:** `active`, MainPID `938` (sin reinicio).
+- **Kanban:** `hermes kanban stats` → `running 0`.
+- **Dry-run:** `hermes kanban dispatch --dry-run --json` → `spawned: []`, `memory_pressure: null`.
+- **Rollback:** restaurar la copia indicada; el cambio es live en el siguiente tick.
 
 ## QUÉ (tareas para el planning, no el cómo)
 
@@ -59,9 +75,9 @@ Margen disponible       4,94 GiB  (23,42 - 18,48)
 
 El guard vivo de Hermes sigue aplicando por encima del cap: `critical` (<64 MiB o <5 % disponible) no spawnea nada y `elevated` (<128 MiB o <15 %) limita a 1 worker nuevo por tick. El cap de 4 es un techo, no una garantía de 4.
 
-## Diseño de aplicación (cuando se apruebe)
+## Diseño de aplicación (ejecutado el 2026-12-12)
 
-1. Copia de seguridad: `cp -p ~/.hermes/config.yaml ~/.hermes/config.yaml.bak-<UTC>` y `chmod 600`.
+1. Copia de seguridad: `cp -p ~/.hermes/config.yaml ~/.hermes/config.yaml.bak-<UTC>` y `chmod 600` (realizada: `config.yaml.bak-20261212T101540Z`).
 2. Edición YAML: `kanban.max_in_progress: 4` (sin tocar el resto de claves).
 3. Sin reinicio: el dispatcher relee los caps en cada tick.
 4. Verificación:
