@@ -29,9 +29,8 @@ done
 domain_from_fleet() {
   python3 - <<'PY' 2>/dev/null || true
 import os
-cands = [".agents/config/fleet.yaml",
-         "/home/romen/orca/workspaces/agent-os/multi-agent/.agents/config/fleet.yaml",
-         "/home/romen/Proyectos/agent-os/.agents/config/fleet.yaml"]
+cands = [os.path.join(os.getcwd(), ".agents/config/fleet.yaml"),
+         os.path.expanduser("~/.agents/config/fleet.yaml")]
 for p in cands:
     if os.path.exists(p):
         try:
@@ -50,8 +49,11 @@ if [[ "$USE_INFISICAL" -eq 1 ]]; then
   for v in INFISICAL_CLIENT_ID INFISICAL_CLIENT_SECRET INFISICAL_PROJECT_ID; do
     if [[ -z "${!v:-}" ]]; then echo "ABORT: falta $v en el entorno" >&2; exit 3; fi
   done
-  DOMAIN="${INFISICAL_DOMAIN:-$(domain_from_fleet)}"
-  [[ -z "$DOMAIN" ]] && DOMAIN="https://infisical.romensuarez.com"
+  DOMAIN="${INFISICAL_DOMAIN:-${INFISICAL_API_URL:-$(domain_from_fleet)}}"
+  if [[ -z "$DOMAIN" ]]; then
+    echo "ABORT: no se pudo resolver el dominio de Infisical (fleet.yaml/INFISICAL_API_URL)" >&2
+    exit 3
+  fi
   TOKEN="$(infisical login --domain="$DOMAIN" --method=universal-auth \
     --client-id="${INFISICAL_CLIENT_ID}" --client-secret="${INFISICAL_CLIENT_SECRET}" \
     --plain 2>/dev/null | grep -Eo 'eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+' | head -1 || true)"

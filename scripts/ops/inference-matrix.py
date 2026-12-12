@@ -84,23 +84,29 @@ def shared_names():
     """Nombres presentes en el entorno inyectado por `infisical run` (sin valores)."""
     return {k: v for k, v in os.environ.items() if v and len(v) >= 1}
 
-FLEET_FALLBACK_DOMAIN = "https://infisical.romensuarez.com"
+def _fleet_data():
+    """Lee fleet.yaml sin rutas personales: repo actual o ~/.agents."""
+    for cand in (os.path.join(os.getcwd(), ".agents/config/fleet.yaml"),
+                 os.path.expanduser("~/.agents/config/fleet.yaml")):
+        if not os.path.exists(cand): continue
+        try:
+            import yaml
+            return yaml.safe_load(open(cand)) or {}
+        except Exception:
+            return {}
+    return {}
+
+def fleet_gateway_url(name):
+    """URL de una pasarela declarada en fleet.yaml (sin literales en código)."""
+    gw = (_fleet_data().get("inference_gateways") or {}).get(name) or {}
+    return gw.get("base_url", "")
 
 def fleet_domains(extra=""):
-    doms = [FLEET_FALLBACK_DOMAIN]
-    fleet_path = ".agents/config/fleet.yaml"
-    if not os.path.exists(fleet_path):
-        for cand in ("/home/romen/orca/workspaces/agent-os/multi-agent/.agents/config/fleet.yaml",
-                     "/home/romen/Proyectos/agent-os/.agents/config/fleet.yaml"):
-            if os.path.exists(cand): fleet_path = cand; break
-    try:
-        import yaml
-        d = yaml.safe_load(open(fleet_path))
-        for n in (d.get("nodes") or {}).values():
-            s = (n.get("services") or {}).get("infisical") or {}
-            u = s.get("endpoint") or s.get("url")
-            if u: doms.append(u)
-    except Exception: pass
+    doms = []
+    for n in (_fleet_data().get("nodes") or {}).values():
+        s = (n.get("services") or {}).get("infisical") or {}
+        u = s.get("endpoint") or s.get("url")
+        if u and u not in doms: doms.append(u)
     for u in (extra, os.environ.get("INFISICAL_API_URL","")):
         if u and u not in doms: doms.append(u)
     return doms
@@ -269,8 +275,11 @@ def main():
         if a.out: open(a.out,"w").write(text + "\n")
         return 3
     domain = os.environ.get("INFISICAL_DOMAIN", "") or a.infisical_domain or "injected-by-infisical-run"
-    os.environ.setdefault("FREELLMAPI_BASE_URL", "http://100.77.82.13:3001/v1")
-    os.environ.setdefault("OMNIROUTE_BASE_URL", "http://100.77.82.13:20128/v1")
+    for var, gateway in (("FREELLMAPI_BASE_URL", "freellmapi"),
+                         ("OMNIROUTE_BASE_URL", "omniroute")):
+        if not os.environ.get(var):
+            url = fleet_gateway_url(gateway)
+            if url: os.environ[var] = url
     secrets = [v for v in vals.values() if len(v) >= 8]
     report["infisical_domain"] = domain
     report["shared_vars"] = sorted(vals.keys())
@@ -353,7 +362,9 @@ def main():
                 else: search["detail"] = body[:200]
                 report["layers"]["freellmapi_search"] = [search]
             if layer == "omniroute":
-                omni_base = os.environ.get("OMNIROUTE_BASE_URL","http://100.77.82.13:20128/v1")
+                omni_base = (os.environ.get("OMNIROUTE_BASE_URL")
+                             or fleet_gateway_url("omniroute")
+                             or "http://<nodo-inferencia>:20128/v1")
                 if omni_base.endswith("/v1"): omni_base = omni_base[:-3]
                 snap, scode = omni_snapshot(omni_base, vals.get("OMNIROUTER_ACCESS_TOKEN",""))
                 report["omniroute_snapshot"] = snap
