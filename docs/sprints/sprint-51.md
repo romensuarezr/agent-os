@@ -45,7 +45,7 @@
 
 #### Capa 4: Hermes/OpenCode contra combos
 - **hermes_local**: fallback `auto/best-free`, sin ollama
-- **hermes_remote**: host `datamanager`, default `calidad`, fallbacks incluyendo `qwen2.5:3b`, con ollama fallback
+- **hermes_remote**: host `<nodo-inferencia>`, default `calidad`, fallbacks incluyendo `qwen2.5:3b`, con ollama fallback
 
 #### Fallback probe efímero
 - **result**: ok

@@ -101,6 +101,13 @@ def fleet_gateway_url(name):
     gw = (_fleet_data().get("inference_gateways") or {}).get(name) or {}
     return gw.get("base_url", "")
 
+def fleet_node_name(role):
+    """Nombre de nodo por rol declarado en fleet.yaml (sin hostnames fijos)."""
+    for node_id, cfg in (_fleet_data().get("nodes") or {}).items():
+        if (cfg.get("role") or "") == role:
+            return node_id
+    return ""
+
 def fleet_domains(extra=""):
     doms = []
     for n in (_fleet_data().get("nodes") or {}).values():
@@ -258,12 +265,14 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="Solo preflight + dry-run del harness; no toca red de probes.")
     ap.add_argument("--preflight-only", action="store_true", help="Gate previo a la corrida; aborta si falta cobertura.")
     ap.add_argument("--infisical-domain", default="")
-    ap.add_argument("--ollama-host", default=os.environ.get("E2E_OLLAMA_SSH_HOST","datamanager"))
-    ap.add_argument("--hermes-host", default=os.environ.get("E2E_HERMES_SSH_HOST","datamanager"))
+    ap.add_argument("--ollama-host", default=os.environ.get("E2E_OLLAMA_SSH_HOST",""))
+    ap.add_argument("--hermes-host", default=os.environ.get("E2E_HERMES_SSH_HOST",""))
     ap.add_argument("--fallback", action="store_true", help="Activar probe de fallback en combo efímero (T-266). Requiere --layers con omniroute.")
     ap.add_argument("--out", default="")
     ap.add_argument("--md-out", default="")
     a = ap.parse_args()
+    if not a.ollama_host: a.ollama_host = fleet_node_name("inference-and-data")
+    if not a.hermes_host: a.hermes_host = fleet_node_name("inference-and-data")
     layers = a.layers.split(",") if a.layers != "all" else ["direct","freellmapi","omniroute","ollama","clients"]
     report = {"generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "layers": {}, "abort": None, "verdict": "con-fallos"}
     vals = {k: v for k, v in os.environ.items()

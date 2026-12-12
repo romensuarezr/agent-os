@@ -490,7 +490,7 @@
       "has_ollama_fallback": false
     },
     "hermes_remote": {
-      "host": "datamanager",
+      "host": "<nodo-inferencia>",
       "default_model": "calidad",
       "fallback_models": [
         "gemini-3.5-flash",
