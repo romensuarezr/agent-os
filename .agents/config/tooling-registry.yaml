@@ -50,13 +50,16 @@ tools:
       type: github
       repo: NousResearch/hermes-agent
       url: https://api.github.com/repos/NousResearch/hermes-agent/releases/latest
-    adapter: manual
-    proposed_adapter: scripts/ops/hermes-update.sh
-    proposal: docs/idea-inbox/2026-12-12-hermes-update-adapter.md
+    adapter: ~/scripts/update_hermes_fleet.sh
+    adapter_subcommands:
+      - "--check"
+      - "update (por defecto; ejecuta `hermes update --yes`)"
+    adapter_contract: partial
+    adapter_proposal: docs/idea-inbox/2026-12-12-hermes-update-fleet-contract.md
     notes: >-
-      Instancia local y gateway remoto; comparar ambas versiones antes de
-      actualizar. Hay un source update interrumpido (lock con PID muerto): la
-      reparación se propone vía adaptador, nunca con `hermes update` improvisado.
+      Adaptador local preexistente: comprueba y actualiza local, orquestación y
+      nodo de inferencia. Hoy no expone `--apply` ni salida JSON; la adaptación
+      mínima al contrato se propone en el documento enlazado. No se reescribe.
 
   orca:
     display_name: Orca IDE

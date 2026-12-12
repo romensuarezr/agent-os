@@ -2,9 +2,27 @@
 
 - **Fecha:** 2026-12-12
 - **Origen:** Contrato de adaptadores de `tooling-advisor` + warning persistente del gateway de Hermes («6 attempts») en el nodo de inferencia.
-- **Estado:** 💡 REGISTRADA, NO APROBADA
+- **Estado:** ✅ RESUELTA — adaptador preexistente declarado (2026-12-12)
 - **Tipo:** Tooling / Evolución de flota / Reparación de instalación fuente.
 - **Herramienta:** Hermes Agent 1.0.2 (instalación git).
+
+## Resolución (2026-12-12)
+
+✅ **Resuelta por adaptador preexistente.** El operador ya dispone de
+`~/scripts/update_hermes_fleet.sh`, que comprueba y actualiza Hermes en local,
+orquestación y nodo de inferencia. Se declara como adaptador de `hermes` en
+`.agents/config/tooling-registry.yaml`; **no se crea** el
+`scripts/ops/hermes-update.sh` que proponía este documento.
+
+Subcomandos que soporta hoy:
+
+- `--check`: ejecuta `hermes update --check` en los tres nodos en paralelo.
+- sin flags: ejecuta `hermes update --yes` en los tres nodos en paralelo.
+
+No cumple todavía el contrato completo (`--apply` explícito, salida JSON,
+selección por nodo, precondiciones y verificación posterior). La adaptación
+mínima, sin reescribir el script, se propone en
+`docs/idea-inbox/2026-12-12-hermes-update-fleet-contract.md`.
 
 ## QUÉ (tareas para el planning, no el cómo)
 
@@ -72,6 +90,10 @@ improvisar** `hermes update`, borrar el lock a mano o forzar el checkout. La
 única salida es formalizar este adaptador y esperar aprobación en planning.
 
 ## Diseño propuesto del adaptador
+
+> **Histórico:** este diseño no se implementa. La decisión vigente es la
+> resolución de arriba: adaptador preexistente declarado y adaptación mínima
+> del script actual.
 
 ### Subcomando `local`
 
