@@ -139,3 +139,4 @@ Ampliar registro con las siguientes entradas (una por herramienta, excluyendo Op
 - Suite: `tests/validate-control-plane.sh` check 9 (T-247) ya fallaba en baseline `main`
   (propuestas hermes 1.0.3 / glances 5.0.0 sin archivar); no es regresión de esta reconciliación.
   Adaptadores `tests/ops/test_stack_updates.sh`: PASS en las 3 clases (rc=0).
+
