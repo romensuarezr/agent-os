@@ -59,8 +59,8 @@ Además: Zhipu `glm-4.7-flash` con probe `--tools`; propuesta Kiro con cuota/ToS
 
 - [x] Snapshot de configuración actual de Hermes. (Observada config local en `custom:freellmapi`; el cambio de VPS no se repitió por enmienda)
 - [x] Cambio de modelo principal: Nemotron 3 Ultra, Gemini 3.5 Flash Lite, FreeLLMAPI auto, qwen2.5:3b. (Ya ejecutado 2026-12-12; T-272 solo registra el probe directo NVIDIA OK con tools)
-- [ ] Kiro fuera de la ruta principal. (Decisión tomada 2026-12-12: fuera de combos — créditos hasta 2027-01-01, caso AWS abierto, riesgo ToS; retiro en panel a cargo de Chispa, cierre condicionado a su confirmación)
-- [x] Verificación posterior: probes `--layer omniroute --tools`. (Nemotron/Groq/Zhipu verificados; combos sin tocar)
+- [x] Kiro fuera de la ruta principal. (Confirmado 2026-12-12: Chispa retiró Kiro en el panel; conteo OmniRoute 1810→1661/1662; probe `--layer omniroute --tools` post-cambio: `gratuito`/`calidad`/`blog` OK, `codigo` OK al 2.º intento (43972 ms, timeout 60s). `calidad` ya no abre con Kiro — Groq primero según decisión; el modelo servido observado fue `openrouter/free` por degradación del router, no Kiro. Motivos: créditos hasta 2027-01-01, caso AWS abierto, riesgo ToS)
+- [x] Verificación posterior: probes `--layer omniroute --tools`. (Directos Nemotron/Groq/Zhipu OK; combos post-retiro Kiro verificados: gratuito/calidad/blog OK, codigo OK al reintento con timeout 60s)
 - [x] Zhipu: `glm-4.7-flash` documentado como no disponible (ID inexistente; `glm-4.7` sin saldo). YAML sin cambios.
 - [x] Propuesta Kiro en `docs/idea-inbox/2026-12-12-kiro-propuesta-operador.md`.
 - [x] Groq: límite real capturado con cabeceras reales (1000 RPD / 8000 TPM, sin bajada; posición en `gratuito` se mantiene).
