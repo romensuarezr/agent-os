@@ -1,0 +1,13 @@
+{
+  "current_tag": "v0.167.26",
+  "previous_tag": "v0.154.6",
+  "restored": true,
+  "rollback_note": "Tag restored to v0.154.6. El rollback completo exige restaurar la copia de seguridad R2 (snapshot previo <=24h).",
+  "post_verification": {
+    "health_endpoint": "GET /api/v3/health",
+    "status": "ok",
+    "code": 200,
+    "container": "healthy"
+  },
+  "message": "Rollback tag performed."
+}

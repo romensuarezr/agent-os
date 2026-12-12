@@ -1,10 +1,18 @@
 # Roadmap — agent-os
 
 ## En curso
+- **Sprint 52**: Actualización determinista del stack (T-268 a T-272). 🟡 En curso. Ver `docs/sprints/sprint-52.md`. Régimen Tarea a tarea (Clásico) aprobado 2026-12-12; ejecución tras aprobación macro.
+  - [T-268] Inventario y clasificación del stack; política por clase y declaración completa en `tooling-registry.yaml`; cerrar excepción Coolify (desactivar auto-update, tag fijado) (M). ⬜ Pendiente.
+  - [T-269] Adaptadores deterministas por clase (`coolify-service`, `docker-service`, `local-package`) con `--check`/`--apply`/`--json`, precondiciones, post-verificación y rollback; checker registry-driven (L). ⬜ Pendiente.
+  - [T-270] Ronda 1: Infisical CLI `0.45.14 → 0.45.21` y servidor `v0.154.6 → v0.167.26` con backup R2 ≤24 h verificado, tag fijado, verificar tablas en esquema public y health checks (M). ⬜ Pendiente.
+  - [T-271] Cerrar T-265: FreeLLMAPI `/v1/models` + `auto` + búsqueda, reimporte solo gratuitos en OmniRoute y verificación del límite real de OpenRouter por headers (M). ⬜ Pendiente.
+  - [T-272] Carril 2: cambio modelo Hermes principal en VPS — Nemotron 3 Ultra principal, fallbacks Gemini 3.5 Flash Lite, FreeLLMAPI auto y qwen2.5:3b, con backup y verificación; Kiro fuera de ruta principal; Zhipu `glm-4.7-flash` con probe `--tools`; propuesta Kiro con cuota/ToS; revisión de Groq en `gratuito` (M). ⬜ Pendiente.
+
+## Próximo
 - **Sprint 51**: Verificación E2E de la pila de inferencia gratuita (T-263 a T-267). 🟡 En curso. Ver `docs/sprints/sprint-51.md`. Régimen Desatendida sellado 2026-12-11; ejecución en worktree desde head del PR #5 (borrador, sin merge).
   - [T-263] Validar harness E2E (`inference-e2e.sh`) en dry-run, `max_tokens` ≥256, enmascarado y `inference-targets.yaml` sin secretos (M). ⬜ Pendiente.
   - [T-264] Capa 1: APIs directas, 1 modelo/proveedor con `--tools`; Ollama local modelo a modelo (L). ⬜ Pendiente.
-  - [T-265] Capa 2: FreeLLMAPI `/v1/models`, `auto` y búsqueda; diff vs capa 1/YAML (M). ⬜ Pendiente.
+  - [T-265] Capa 2: FreeLLMAPI `/v1/models`, `auto` y búsqueda; diff vs capa 1/YAML (M). ⚠️ Parcial (spillover absorbed en T-271).
   - [T-266] Capa 3: verificar por API cero Ollama en combos de producción; fallback forzado solo en combo efímero con reversión (M). ⬜ Pendiente.
   - [T-267] Capa 4: Hermes/OpenCode contra combos; probe `ollama/qwen2.5:3b`, skill e informe E2E consolidado en PR #5 borrador (M). ⬜ Pendiente.
 

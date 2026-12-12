@@ -1,0 +1,14 @@
+{
+  "current_image": "ghcr.io/gethomepage/homepage:latest",
+  "target_image": "ghcr.io/gethomepage/homepage:latest",
+  "update_available": false,
+  "stateful": true,
+  "preconditions": [
+    "compose file exists",
+    "container healthy",
+    "image tag exists"
+  ],
+  "risk": "low",
+  "apply_allowed": false,
+  "message": "docker service healthy, tag matches"
+}

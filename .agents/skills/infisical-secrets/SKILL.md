@@ -21,17 +21,17 @@ Infisical opera como el gestor centralizado de secretos de la flota de **Agent O
 La configuración del servicio se resuelve de forma dinámica y desacoplada mediante `.agents/config/fleet.yaml` o variables de entorno del host, garantizando portabilidad absoluta en proyectos hijos:
 
 - **Variables de Entorno Estándar**:
-  - `INFISICAL_API_URL`: Endpoint de la API REST (ej. `http://<host>:<puerto>/api` o `https://infisical.tu-dominio.com/api`).
+  - `INFISICAL_API_URL`: Endpoint de la API REST (ej. `http://<host>:<puerto>/api` o `https://<tu-endpoint>/api`).
   - `INFISICAL_CLIENT_ID`: Identificador público de la Machine Identity.
   - `INFISICAL_CLIENT_SECRET`: Clave secreta confidencial de la Machine Identity.
   - `INFISICAL_PROJECT_ID`: Identificador único (UUID) del proyecto o workspace en Infisical.
 
-### Dominio vigente vs sslip stale (verificado e2e T-270)
+### Endpoint y salud: resolver desde fleet.yaml (verificado e2e T-270)
 
-- `INFISICAL_API_URL` heredada apuntaba a `http://backend-<uuid>.<ip>.sslip.io` → `/api/status` **503** (Coolify regeneró dominio al redeplegar).
-- El dominio vigente es el FQDN registrado en Coolify / `fleet.yaml` (`https://infisical.<tu-dominio>`): `/api/status` → **200**.
-- **Regla**: si `/api/status` devuelve ≠200, comprobar dominio en Coolify antes de tocar credenciales. No asumir que el sslip heredado sigue vivo.
-- Cada invocación `shell` es un proceso nuevo: el token minsteado en una shell **no persiste** en la siguiente. Login + `infisical run` deben ir en la **misma** shell.
+- `INFISICAL_API_URL` heredada apuntaba a un dominio efímero y caducado → `/api/status` **503** (Coolify regeneró dominio al redeplegar).
+- El endpoint vigente es el FQDN registrado en Coolify / `.agents/config/fleet.yaml`: `/api/status` → **200**.
+- **Regla**: si `/api/status` devuelve ≠200, resolver el endpoint actual desde `fleet.yaml` (sección `nodes.<nodo>.services.infisical`) y comprobar en Coolify antes de tocar credenciales. No asumir que el dominio heredado sigue vivo.
+- Cada invocación `shell` es un proceso nuevo: el token minteado en una shell **no persiste** en la siguiente. Login + `infisical run` deben ir en la **misma** shell.
 
 ### Bootstrap de identidad por nodo
 
@@ -93,10 +93,8 @@ infisical run \
 
 ## 📁 Organización por Carpetas de Proyectos (`--path`)
 
-En la flota de **Agent OS**, todos los proyectos comparten un workspace central en Infisical (`Agent OS`), organizados en carpetas jerárquicas:
-- `/romensuarez-web`
-- `/kanarii`
-- `/polymarket`
+En la flota de **Agent OS**, todos los proyectos comparten un workspace central en Infisical (`Agent OS`), organizados en carpetas jerárquicas (las carpetas concretas se declaran en la configuración local de flota, fuera del repo público):
+- `/<nombre-del-proyecto>`
 - etc.
 
 > ⚠️ **TRAMPA COMÚN**: Por defecto, la CLI consulta la raíz (`/`), donde hay **0 secretos**. Si estás trabajando en un proyecto específico, **SIEMPRE debes incluir `--path="/<nombre-del-proyecto>"`** al consultar, exportar o inyectar secretos.
@@ -117,16 +115,17 @@ El CLI de Infisical está disponible en el entorno local (bien como binario nati
 
 Ejecuta el subproceso inyectando las variables descifradas directamente en `process.env` sin tocar disco:
 
-> **`--domain` con sufijo `/api` (verificado e2e):** si `INFISICAL_API_URL` ya incluye `/api` (ej. `https://infisical.<tu-dominio>/api`), la CLI compone `{domain}/api/v3/...` → **404**. Usar `--domain` **sin** sufijo `/api` (`https://infisical.<tu-dominio>`) o normalizar quitando el sufijo antes de invocar. El síntoma es 404 en endpoints `/v3/secrets` aunque la identidad sea válida.
+> **`--domain` con sufijo `/api` (verificado e2e):** si `INFISICAL_API_URL` ya incluye `/api` (ej. `https://<tu-endpoint>/api`), la CLI compone `{domain}/api/v3/...` → **404**. Usar `--domain` **sin** sufijo `/api` (`https://<tu-endpoint>`) o normalizar quitando el sufijo antes de invocar. El síntoma es 404 en endpoints `/v3/secrets` aunque la identidad sea válida.
 
 ```bash
-# Ejemplo en romensuarez-web:
+# Ejemplo en un proyecto:
+
 infisical run \
   --token="$INFISICAL_TOKEN" \
   --domain="${INFISICAL_API_URL}" \
   --projectId="${INFISICAL_PROJECT_ID}" \
   --env=dev \
-  --path="/romensuarez-web" \
+  --path="/<nombre-del-proyecto>" \
   -- npm run dev
 ```
 
@@ -142,14 +141,14 @@ infisical run \
   --domain="${INFISICAL_API_URL}" \
   --projectId="${INFISICAL_PROJECT_ID}" \
   --env=dev \
-  --path="/romensuarez-web" \
+  --path="/<nombre-del-proyecto>" \
   -- <comando>
 ```
 
 Si el comando vuelca variables (`docker compose config`, `docker inspect`, `env`), filtra la salida:
 
 ```bash
-infisical run --path="/romensuarez-web" -- docker compose config 2>&1 | bash scripts/agent/lib/redact.sh
+infisical run --path="/<nombre-del-proyecto>" -- docker compose config 2>&1 | bash scripts/agent/lib/redact.sh
 ```
 
 ### 3. Autenticación Alternativa vía API REST Directa (curl / Python)

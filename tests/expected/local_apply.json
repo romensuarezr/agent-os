@@ -1,0 +1,12 @@
+{
+  "current_version": "0.45.14",
+  "target_version": "0.45.21",
+  "applied": true,
+  "post_verification": {
+    "command": "infisical --version",
+    "expected": "0.45.21",
+    "actual": "0.45.21",
+    "match": true
+  },
+  "message": "Infisical CLI updated to 0.45.21"
+}

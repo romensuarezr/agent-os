@@ -126,3 +126,310 @@ tools:
       image: nicolargo/glances
     adapter: manual
     notes: "Demonio de telemetría; la versión declarada en fleet.yaml debe coincidir."
+
+  # --- Orquestación (host de orquestación) ---
+  coolify:
+    display_name: Coolify
+    kind: paas
+    version_source:
+      type: container-image
+      host_role: orchestration-and-paas
+      command: "docker inspect coolify --format '{{.Config.Image}}'"
+    registry:
+      type: docker-hub
+      image: coollabsio/coolify
+    adapter: scripts/ops/coolify.sh
+    notes: >-
+      PaaS manager. Tag fijado: `coollabsio/coolify:4.7.10`.
+      Auto-update desactivado por el operador (UI). Servicio Coolify: no se actualiza directamente, se gestiona por service.
+
+  n8n:
+    display_name: n8n
+    kind: service
+    version_source:
+      type: container-image
+      host_role: orchestration-and-paas
+      command: "docker inspect n8n --format '{{.Config.Image}}'"
+    registry:
+      type: docker-hub
+      image: n8nio/n8n
+    adapter: scripts/ops/coolify.sh
+    notes: >-
+      Workflow automation. Estado (Postgres). Salto mayor 2.0.0 → 3.5.6. Fuera de ronda 1.
+      Usar n8n `next` en ejecución; definición Coolify dice `latest`. Tag fijado obligatorio.
+
+  ghost:
+    display_name: Ghost
+    kind: service
+    version_source:
+      type: container-image
+      host_role: orchestration-and-paas
+      command: "docker inspect ghost --format '{{.Config.Image}}'"
+    registry:
+      type: docker-hub
+      image: ghost
+    adapter: scripts/ops/coolify.sh
+    notes: >-
+      Blog platform. Estado (MySQL). Tag `6-alpine`. Salto 6.79.0 → 6.83.0. Tag fijado obligatorio.
+
+  searxng:
+    display_name: SearXNG
+    kind: service
+    version_source:
+      type: container-image
+      host_role: orchestration-and-paas
+      command: "docker inspect searxng --format '{{.Config.Image}}'"
+    registry:
+      type: docker-hub
+      image: searxng/searxng
+    adapter: scripts/ops/coolify.sh
+    notes: >-
+      Meta-search engine. Sin tag fijo (rolling). Salto a `2026.12.12-01a122555`.
+      Tag fijado obligatorio tras actualización.
+
+  homepage:
+    display_name: homepage
+    kind: service
+    version_source:
+      type: container-image
+      host_role: orchestration-and-paas
+      command: "docker inspect homepage --format '{{.Config.Image}}'"
+    registry:
+      type: docker-hub
+      image: homepage
+    adapter: scripts/ops/coolify.sh
+    notes: "Dashboard. Sin estado. Versión `2.10.0` actual. `latest` permitido con health check."
+
+  umami:
+    display_name: Umami
+    kind: service
+    version_source:
+      type: container-image
+      host_role: orchestration-and-paas
+      command: "docker inspect umami --format '{{.Config.Image}}'"
+    registry:
+      type: docker-hub
+      image: umami-software/umami
+    adapter: scripts/ops/coolify.sh
+    notes: >-
+      Analytics. Estado (Postgres). Tag fijo actual: `umami-software/umami:3.0.3`.
+      Salto 3.0.3 → 3.5.1. Tag fijado obligatorio.
+
+  twenty:
+    display_name: Twenty CRM
+    kind: service
+    version_source:
+      type: container-image
+      host_role: orchestration-and-paas
+      command: "docker inspect twenty --format '{{.Config.Image}}'"
+    registry:
+      type: docker-hub
+      image: twentycrm/twenty
+    adapter: scripts/ops/coolify.sh
+    notes: >-
+      CRM open source. Estado (Postgres + Redis). Tag fijo actual: `v2.46.0`.
+      Salto v2.46.0 → v2.71.0. Tag fijado obligatorio.
+
+  calibre-web:
+    display_name: Calibre Web Automated
+    kind: service
+    version_source:
+      type: container-image
+      host_role: orchestration-and-paas
+      command: "docker inspect calibre-web --format '{{.Config.Image}}'"
+    registry:
+      type: docker-hub
+      image: crocodilestick/calibre-web-automated
+    adapter: scripts/ops/coolify.sh
+    notes: "E-book management. Estado (config + biblioteca). Tag fijo `v4.0.8`. `latest` permitido."
+
+  calibre-downloader:
+    display_name: Calibre Downloader
+    kind: service
+    version_source:
+      type: container-image
+      host_role: orchestration-and-paas
+      command: "docker inspect calibre-downloader --format '{{.Config.Image}}'"
+    registry:
+      type: docker-hub
+      image: ghcr.io/calibrain/calibre-web-automated-book-downloader
+    adapter: scripts/ops/coolify.sh
+    notes: "Book downloader helper. App sin estado + volumen de descargas."
+
+  whatsapp-bridge:
+    display_name: Evolution API (WhatsApp Bridge)
+    kind: service
+    version_source:
+      type: container-image
+      host_role: orchestration-and-paas
+      command: "docker inspect whatsapp-bridge --format '{{.Config.Image}}'"
+    registry:
+      type: docker-hub
+      image: evoapicloud/evolution-api
+    adapter: scripts/ops/coolify.sh
+    notes: >-
+      WhatsApp API bridge. Estado (Postgres + Redis). Salto 2.3.7 → 2.3.8.
+      Tag fijado obligatorio.
+
+  nango:
+    display_name: Nango
+    kind: service
+    version_source:
+      type: container-image
+      host_role: orchestration-and-paas
+      command: "docker inspect nango --format '{{.Config.Image}}'"
+    registry:
+      type: docker-hub
+      image: nangohq/nango
+    adapter: scripts/ops/coolify.sh
+    notes: "OAuth & API integration platform. Tag fijo: `v2.349.0`. `latest` permitido."
+
+  bytebox:
+    display_name: Bytebox
+    kind: service
+    version_source:
+      type: container-image
+      host_role: orchestration-and-paas
+      command: "docker inspect bytebox --format '{{.Config.Image}}'"
+    registry:
+      type: docker-hub
+      image: byteboxapp/bytebox
+    adapter: scripts/ops/coolify.sh
+    notes: "CLI commands and snippets organizer. Tag fijo: `v0.1.21`. `latest` permitido."
+
+  outbid:
+    display_name: Outbid
+    kind: service
+    version_source:
+      type: container-image
+      host_role: orchestration-and-paas
+      command: "docker inspect outbid --format '{{.Config.Image}}'"
+    registry:
+      type: docker-hub
+      image: outbidapp/outbid
+    adapter: scripts/ops/coolify.sh
+    notes: "Leaderboard web app. Tag fijo: `v1.4.0`. `latest` permitido."
+
+  kanarii:
+    display_name: Kanarii
+    kind: service
+    version_source:
+      type: container-image
+      host_role: orchestration-and-paas
+      command: "docker inspect kanarii --format '{{.Config.Image}}'"
+    registry:
+      type: docker-hub
+      image: kanarii/kanarii
+    adapter: scripts/ops/coolify.sh
+    notes: "Intelligent workflow satellite. Tag fijo: `v0.5.0`. `latest` permitido."
+
+  finca-adama:
+    display_name: Finca Adama
+    kind: service
+    version_source:
+      type: container-image
+      host_role: orchestration-and-paas
+      command: "docker inspect finca-adama --format '{{.Config.Image}}'"
+    registry:
+      type: docker-hub
+      image: romensuarez/finca-adama
+    adapter: scripts/ops/coolify.sh
+    notes: "Production website. Tag fijo: `v1.0.0`. `latest` permitido."
+
+  hd-api:
+    display_name: HD API
+    kind: service
+    version_source:
+      type: container-image
+      host_role: orchestration-and-paas
+      command: "docker inspect hd-api --format '{{.Config.Image}}'"
+    registry:
+      type: docker-hub
+      image: romensuarez/hd-api
+    adapter: scripts/ops/coolify.sh
+    notes: "High-density API service. Tag fijo: `v1.0.0`. `latest` permitido."
+
+  portfolio:
+    display_name: Portfolio
+    kind: service
+    version_source:
+      type: container-image
+      host_role: orchestration-and-paas
+      command: "docker inspect portfolio --format '{{.Config.Image}}'"
+    registry:
+      type: docker-hub
+      image: romensuarez/portfolio
+    adapter: scripts/ops/coolify.sh
+    notes: "Personal portfolio. Tag fijo: `v1.0.0`. `latest` permitido."
+
+  finca-adama:
+    display_name: Finca Adama
+    kind: service
+    version_source:
+      type: container-image
+      host_role: orchestration-and-paas
+      command: "docker inspect finca-adama --format '{{.Config.Image}}'"
+    registry:
+      type: docker-hub
+      image: romensuarez/finca-adama
+    adapter: scripts/ops/coolify.sh
+    notes: "Production website. Tag fijo: `v1.0.0`. `latest` permitido."
+
+  # --- Inferencia (host de inferencia) ---
+  open-webui:
+    display_name: Open-WebUI
+    kind: service
+    version_source:
+      type: container-image
+      host_role: inference-and-data
+      command: "docker inspect open-webui --format '{{.Config.Image}}'"
+    registry:
+      type: docker-hub
+      image: ghcr.io/open-webui/open-webui
+    adapter: scripts/ops/coolify.sh
+    notes: >-
+      Web UI chat. Estado (SQLite/DB). Salto 0.10.2 → 0.14.0. Tag fijo obligatorio.
+      `main` branch en ejecución.
+
+  ollama:
+    display_name: Ollama
+    kind: service
+    version_source:
+      type: container-image
+      host_role: inference-and-data
+      command: "docker inspect ollama --format '{{.Config.Image}}'"
+    registry:
+      type: docker-hub
+      image: ollama/ollama
+    adapter: scripts/ops/coolify.sh
+    notes: >-
+      Local inference engine. Estado (almacén de modelos). Salto 0.31.2 → 0.40.22.
+      Tag fijo obligatorio.
+
+  qdrant:
+    display_name: Qdrant
+    kind: service
+    version_source:
+      type: container-image
+      host_role: inference-and-data
+      command: "docker inspect qdrant --format '{{.Config.Image}}'"
+    registry:
+      type: docker-hub
+      image: qdrant/qdrant
+    adapter: scripts/ops/coolify.sh
+    notes: >-
+      Vector DB. Estado (vector DB). Salto 1.18.2 → 1.20.3. Tag fijo obligatorio.
+
+  # --- Local (workstation) ---
+  glances-local:
+    display_name: Glances (local)
+    kind: cli
+    version_source:
+      type: command
+      command: glances --version
+    registry:
+      type: pypi
+      package: glances
+      url: https://pypi.org/pypi/glances/json
+    adapter: manual
+    notes: "Local CLI version. Sync con daemon en host de inferencia."

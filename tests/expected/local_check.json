@@ -1,0 +1,15 @@
+{
+  "current_version": "0.45.14",
+  "target_version": "0.45.21",
+  "update_available": true,
+  "stateful": false,
+  "preconditions": [
+    "npm installed",
+    "disk space sufficient",
+    "rollback version pinned",
+    "current version matches 0.45.14"
+  ],
+  "risk": "low",
+  "apply_allowed": true,
+  "message": "Infisical CLI update available, preconditions met."
+}
