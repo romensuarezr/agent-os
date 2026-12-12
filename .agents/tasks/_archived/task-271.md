@@ -36,12 +36,12 @@ Cerrar T-265: FreeLLMAPI `/v1/models` + `auto` + búsqueda, reimporte solo gratu
 
 ## Criterios de done (de T-265, absorbidos en T-271)
 
-- [ ] `/v1/models`: conteo y diff vs capa 1/YAML escritos.
-- [ ] `auto` probado con `--tools` (servido, latencia, cuota).
-- [ ] Búsqueda: verificada o «sin verificar» con motivo; `FREELLMAPI_SEARCH_URL` fijada si se confirma.
-- [ ] Reimporte free-only en OmniRoute documentado.
-- [ ] Verificación del límite real de OpenRouter documentada (`is_free_tier`, `rate_limit.requests`).
-- [ ] Cero secretos; deliberación sin ESCALADO.
+- [x] `/v1/models`: conteo y diff vs capa 1/YAML escritos. (220 modelos; ver digest T-271)
+- [x] `auto` probado con `--tools` (servido, latencia, cuota). (`poolside/laguna-xs-2.1`, 1214 ms, tools OK)
+- [x] Búsqueda: sin verificar con motivo (variable ausente en entorno y bóveda); no fijada.
+- [x] Reimporte free-only en OmniRoute documentado (GUI con snapshot previo; conteo actual 1810 incluye pago).
+- [x] Verificación del límite real de OpenRouter documentada (`is_free_tier=false`; 1000 RPD free por headers 429).
+- [x] Cero secretos; deliberación sin ESCALADO.
 - [ ] T-265 se cierra solo con evidencia completa.
 
 ## Anomalías → abortar a humano
