@@ -1,0 +1,248 @@
+{
+  "generated": "2026-12-11T20:17:21Z",
+  "layers": {
+    "direct_dryrun": [
+      {
+        "target": "groq",
+        "base_url": "https://api.groq.com/openai/v1",
+        "key_env": "GROQ_API_KEY",
+        "key_present": true,
+        "model_requested": "openai/gpt-oss-120b",
+        "models_status": "ok",
+        "models_count": 11,
+        "probe_status": "ok",
+        "model_served": "openai/gpt-oss-120b",
+        "latency_ms": 506,
+        "tools_status": null,
+        "quota_headers": {
+          "x-ratelimit-limit-requests": "1000",
+          "x-ratelimit-limit-tokens": "8000",
+          "x-ratelimit-remaining-requests": "999",
+          "x-ratelimit-remaining-tokens": "7711",
+          "x-ratelimit-reset-requests": "1m26.4s",
+          "x-ratelimit-reset-tokens": "2.167s"
+        },
+        "quota": {
+          "remaining": "999",
+          "reset": "1m26.4s",
+          "signal": "cabeceras"
+        },
+        "quota_declared": {},
+        "detail": null
+      },
+      {
+        "target": "mistral",
+        "base_url": "https://api.mistral.ai/v1",
+        "key_env": "MISTRAL_API_KEY",
+        "key_present": true,
+        "model_requested": "mistral-small-latest",
+        "models_status": "ok",
+        "models_count": 51,
+        "probe_status": "rate-limit-429",
+        "model_served": null,
+        "latency_ms": 380,
+        "tools_status": null,
+        "quota_headers": {
+          "x-ratelimit-limit-req-minute": "0",
+          "x-ratelimit-remaining-req-minute": "0"
+        },
+        "quota": {
+          "remaining": "0",
+          "reset": null,
+          "signal": "cabeceras"
+        },
+        "quota_declared": {},
+        "detail": "{\"object\":\"error\",\"message\":\"Rate limit exceeded\",\"type\":\"rate_limited\",\"param\":null,\"code\":\"1300\",\"raw_status_code\":429}"
+      },
+      {
+        "target": "openrouter",
+        "base_url": "https://openrouter.ai/api/v1",
+        "key_env": "OPENROUTER_API_KEY",
+        "key_present": true,
+        "model_requested": "openrouter/free",
+        "models_status": "ok",
+        "models_count": 434,
+        "probe_status": "ok",
+        "model_served": "nvidia/nemotron-3.5-lightning:free",
+        "latency_ms": 2161,
+        "tools_status": null,
+        "quota_headers": {},
+        "quota": {
+          "remaining": null,
+          "reset": null,
+          "signal": "sin señal"
+        },
+        "quota_declared": {},
+        "detail": null
+      },
+      {
+        "target": "sambanova",
+        "base_url": "https://api.sambanova.ai/v1",
+        "key_env": "SAMBANOVA_API_KEY",
+        "key_present": true,
+        "model_requested": "DeepSeek-V3.2",
+        "models_status": "ok",
+        "models_count": 4,
+        "probe_status": "http-402",
+        "model_served": null,
+        "latency_ms": 901,
+        "tools_status": null,
+        "quota_headers": {},
+        "quota": {
+          "remaining": null,
+          "reset": null,
+          "signal": "sin señal"
+        },
+        "quota_declared": {},
+        "detail": "{\"error\":{\"balance_units\":0,\"billing_portal_url\":\"https://cloud.sambanova.ai/plans/billing\",\"code\":\"PAYMENT_METHOD_REQUIRED\",\"message\":\"A payment method is required. Add one at https://cloud.sambanova"
+      },
+      {
+        "target": "cerebras",
+        "base_url": "https://api.cerebras.ai/v1",
+        "key_env": "CEREBRAS_API_KEY",
+        "key_present": true,
+        "model_requested": "llama3.3-70b",
+        "models_status": "ok",
+        "models_count": 3,
+        "probe_status": "not-found-404",
+        "model_served": null,
+        "latency_ms": 387,
+        "tools_status": null,
+        "quota_headers": {},
+        "quota": {
+          "remaining": null,
+          "reset": null,
+          "signal": "sin señal"
+        },
+        "quota_declared": {},
+        "detail": "{\"message\":\"Model does not exist or you do not have access to it.\",\"type\":\"not_found_error\",\"param\":\"model\",\"code\":\"model_not_found\"}"
+      },
+      {
+        "target": "google-ai-studio",
+        "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+        "key_env": "GOOGLE_API_KEY",
+        "key_present": true,
+        "model_requested": "gemini-flash-latest",
+        "models_status": "ok",
+        "models_count": 70,
+        "probe_status": "ok",
+        "model_served": "gemini-flash-latest",
+        "latency_ms": 31159,
+        "tools_status": null,
+        "quota_headers": {},
+        "quota": {
+          "remaining": null,
+          "reset": null,
+          "signal": "sin señal"
+        },
+        "quota_declared": {},
+        "detail": null
+      },
+      {
+        "target": "zhipu",
+        "base_url": "https://api.z.ai/api/paas/v4",
+        "key_env": "ZAI_API_KEY",
+        "key_present": true,
+        "model_requested": "glm-4-flash",
+        "models_status": "ok",
+        "models_count": 13,
+        "probe_status": "http-400",
+        "model_served": null,
+        "latency_ms": 495,
+        "tools_status": null,
+        "quota_headers": {},
+        "quota": {
+          "remaining": null,
+          "reset": null,
+          "signal": "sin señal"
+        },
+        "quota_declared": {},
+        "detail": "{\"error\":{\"code\":\"1211\",\"message\":\"Unknown Model, please check the model code.\"}}"
+      },
+      {
+        "target": "huggingface",
+        "base_url": "https://router.huggingface.co/v1",
+        "key_env": "HF_TOKEN",
+        "key_present": true,
+        "model_requested": "Qwen/Qwen2.5-7B-Instruct",
+        "models_status": "ok",
+        "models_count": 104,
+        "probe_status": "http-400",
+        "model_served": null,
+        "latency_ms": 415,
+        "tools_status": null,
+        "quota_headers": {},
+        "quota": {
+          "remaining": null,
+          "reset": null,
+          "signal": "sin señal"
+        },
+        "quota_declared": {},
+        "detail": "{\"error\":{\"message\":\"The requested model 'Qwen/Qwen2.5-7B-Instruct' is not supported by any provider you have enabled.\",\"type\":\"invalid_request_error\",\"param\":\"model\",\"code\":\"model_not_supported\"}}"
+      },
+      {
+        "target": "ollama-local",
+        "base_url": "http://***:11434/v1",
+        "key_env": "",
+        "key_present": false,
+        "model_requested": "qwen2.5:3b",
+        "models_status": "ok",
+        "models_count": 5,
+        "probe_status": "ok",
+        "model_served": "qwen2.5:3b",
+        "latency_ms": 6286,
+        "tools_status": null,
+        "quota_headers": {},
+        "quota": {
+          "remaining": null,
+          "reset": null,
+          "signal": "sin señal"
+        },
+        "quota_declared": {},
+        "detail": null
+      }
+    ]
+  },
+  "abort": null,
+  "verdict": "ok",
+  "infisical_domain": "injected-by-infisical-run",
+  "shared_vars": [
+    "BAZAARLINK_API_KEY",
+    "CEREBRAS_API_KEY",
+    "CLOUDFLARE_API_TOKEN",
+    "EVOLUTION_API_SECRET_KEY",
+    "FIRECRAWL_API_KEY",
+    "FREELLMAPI_API_KEY",
+    "GOOGLE_API_KEY",
+    "GROQ_API_KEY",
+    "HF_TOKEN",
+    "INFISICAL_CLIENT_SECRET",
+    "MISTRAL_API_KEY",
+    "N8N_BASIC_AUTH_PASSWORD",
+    "NANGO_SECRET_KEY",
+    "NGROK_AUTHTOKEN",
+    "OMNIROUTER_ACCESS_TOKEN",
+    "OMNIROUTER_API_KEY",
+    "OMNIROUTER_CLI_KEY",
+    "OPENROUTER_API_KEY",
+    "ORCA_AGENT_HOOK_TOKEN",
+    "ORCA_AGENT_LAUNCH_TOKEN",
+    "ORCA_PANE_KEY",
+    "PIXABAY_API_KEY",
+    "SAMBANOVA_API_KEY",
+    "SEALION_API_KEY",
+    "SENTRY_API_KEY",
+    "STRIPE_AGENT_KEY",
+    "STRIPE_PUBLISHABLE_KEY",
+    "STRIPE_SECRET_KEY",
+    "TWENTY_OPSHUB_API_KEY",
+    "ZAI_API_KEY",
+    "_API_KEY"
+  ],
+  "preflight": {
+    "targets_count": 9,
+    "targets_with_model": 9,
+    "freellmapi_inventory_count": 44,
+    "problems": []
+  }
+}

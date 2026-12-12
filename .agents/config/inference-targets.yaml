@@ -1,0 +1,42 @@
+# Sprint 51 (T-263) — Objetivos capa 1: APIs directas.
+# Sin secretos: `key_env` es solo el NOMBRE de la variable en Infisical /shared.
+# Un modelo candidato por proveedor: preferido o gratuito principal (enmienda 1).
+# La excepción modelo a modelo aplica SOLO a Ollama local (T-264), no aquí.
+- provider: groq
+  base_url: https://api.groq.com/openai/v1
+  key_env: GROQ_API_KEY
+  model: openai/gpt-oss-120b
+- provider: mistral
+  base_url: https://api.mistral.ai/v1
+  key_env: MISTRAL_API_KEY
+  model: mistral-small-latest
+- provider: openrouter
+  base_url: https://openrouter.ai/api/v1
+  key_env: OPENROUTER_API_KEY
+  model: openrouter/free
+- provider: sambanova
+  base_url: https://api.sambanova.ai/v1
+  key_env: SAMBANOVA_API_KEY
+  model: DeepSeek-V3.2
+- provider: cerebras
+  base_url: https://api.cerebras.ai/v1
+  key_env: CEREBRAS_API_KEY
+  model: llama3.3-70b
+- provider: google-ai-studio
+  base_url: https://generativelanguage.googleapis.com/v1beta/openai
+  key_env: GOOGLE_API_KEY
+  model: gemini-flash-latest
+- provider: zhipu
+  base_url: https://api.z.ai/api/paas/v4
+  key_env: ZAI_API_KEY
+  model: glm-4-flash
+- provider: huggingface
+  base_url: https://router.huggingface.co/v1
+  key_env: HF_TOKEN
+  model: Qwen/Qwen2.5-7B-Instruct
+- provider: ollama-local
+  base_url: http://127.0.0.1:11434/v1
+  key_env: ""
+  model: qwen2.5:3b
+# Sin entrada (sin clave verificada con ese nombre en /shared el 2026-12-11):
+# nvidia, cohere. Se reevalúan solo si aparece su key_env real; no se inventan nombres.
