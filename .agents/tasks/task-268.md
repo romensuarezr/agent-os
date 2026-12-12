@@ -75,17 +75,17 @@ Ampliar registro con las siguientes entradas (una por herramienta, excluyendo Op
 
 ## Criterios de aceptación
 
-- [ ] `tooling-registry.yaml` ampliado con 17 entradas (CLI y servidores del stack), incluyendo:
+- [x] `tooling-registry.yaml` ampliado (29 entradas: 18 coolify-service, 6 docker-service, 5 local-package), incluyendo:
   - `update_class` (`coolify-service`, `docker-service`, `local-package`).
   - `stateful`, `secret_bearing`, `self_updates`, `current_tag`, `target_policy`.
   - `host_role`/`host_roles` resueltos contra `fleet.yaml`.
   - `adapter` declarado (o `manual` con propuesta en idea-inbox).
-- [ ] Coolify declarado con `self_updates: true` y `policy_exception: true` en la entrada;
-  desactivado `is_auto_update_enabled` y tag fijado (`4.7.10`).
-- [ ] Cambio de modelo principal de Hermes documentado y verificado (carril 2).
-- [ ] Salida JSON (`--json`) del checker `check-tooling-updates.sh` actualizado para leer el registro.
-- [ ] `docs/sprints/sprint-52-research.md` actualizado con matriz completa y decisiones técnicas.
-- [ ] `roadmap.md` actualizado con T-268/T-269/T-270/T-271/T-272.
+- [x] Coolify declarado con `self_updates: true` y `policy_exception: true` en la entrada;
+  desactivado `is_auto_update_enabled` en UI por el operador 2026-12-12 y tag fijado (`4.7.10`) declarado.
+- [x] Cambio de modelo principal de Hermes documentado y verificado (carril 2). (T-272: Nemotron directo NVIDIA tools OK)
+- [x] Salida JSON (`--json`) del checker `check-tooling-updates.sh` actualizado para leer el registro. (Registry-driven 29 herramientas; docker-hub skipped sin red, network_errors=0; los 5 clásicos intactos)
+- [x] `docs/sprints/sprint-52-research.md` actualizado con matriz completa y decisiones técnicas. (Ya integrado en planning; sin contradicción con el registro)
+- [x] `roadmap.md` actualizado con T-268/T-269/T-270/T-271/T-272.
 
 ## Relación con otras tareas
 
@@ -127,3 +127,15 @@ Ampliar registro con las siguientes entradas (una por herramienta, excluyendo Op
 **Siguiente tarea**: T-269 (Adaptadores deterministas por clase)  
 **Pausa para revisión**: Antes de T-269
 
+
+
+## Reconciliación documental 2026-12-12 (deliberación REVISADO_CON_CAMBIOS)
+
+- La tarea se ejecutó el 2026-12-12 (Coolify sin auto-update en UI + tag `4.7.10`) pero no se
+  marcó en `sprint-52.md` ni se cerró formalmente; la declaración del registro quedó parcial.
+- Reconciliación sin rehacer nada: 29 entradas con los 8 campos por clase, `finca-adama`
+  deduplicada, entradas `omniroute`/`freellmapi` añadidas, `adapter: manual` en docker-service,
+  y checker registry-driven con `docker-hub` como `skipped`.
+- Suite: `tests/validate-control-plane.sh` check 9 (T-247) ya fallaba en baseline `main`
+  (propuestas hermes 1.0.3 / glances 5.0.0 sin archivar); no es regresión de esta reconciliación.
+  Adaptadores `tests/ops/test_stack_updates.sh`: PASS en las 3 clases (rc=0).

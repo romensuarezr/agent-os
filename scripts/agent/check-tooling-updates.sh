@@ -249,6 +249,21 @@ fetch_latest_version() {
   local ver=""
   local status="ok"
 
+  # Registros sin endpoint HTTP de version (imagenes docker-hub y manuales):
+  # se declara skipped SIN tocar la red (ni curl con endpoint vacio), para no
+  # degradar network_errors ni --check cuando el catalogo es registry-driven (T-269).
+  case "$registry" in
+    docker-hub|manual|skipped)
+      echo "null|skipped"
+      return 0
+      ;;
+  esac
+
+  if [ -z "$endpoint" ]; then
+    echo "null|skipped"
+    return 0
+  fi
+
   raw="$(curl -s --connect-timeout 3 --max-time 5 -H "User-Agent: agent-os-probe" "$endpoint" 2>/dev/null || true)"
 
   if [ -z "$raw" ]; then
@@ -306,15 +321,54 @@ except Exception:
   echo "$ver"
 }
 
-# Catálogo declarativo de herramientas monitoreadas
+# Catálogo declarativo (registry-driven, T-269):
+# Si existe .agents/config/tooling-registry.yaml, el catalogo se construye desde el
+# registro (tool_id|nombre|registry_type|endpoint). Entradas docker-hub se listan con
+# registry docker-hub y sin endpoint: fetch_latest_version las marca skipped sin red.
+# Sin registro, fallback a los 5 clasicos para no romper compatibilidad.
 # Formato: tool_id|nombre_mostrado|registry_type|endpoint
-declare -a CATALOG=(
-  "opencode|OpenCode CLI|npm|https://registry.npmjs.org/@opencode/cli/latest"
-  "hermes|Hermes Agent|github|https://api.github.com/repos/NousResearch/hermes-agent/releases/latest"
-  "orca|Orca IDE|github|https://api.github.com/repos/stablyai/orca/releases/latest"
-  "infisical|Infisical CLI|npm|https://registry.npmjs.org/@infisical/cli/latest"
-  "glances|Glances Daemon|pypi|https://pypi.org/pypi/glances/json"
-)
+declare -a CATALOG=()
+
+if [ -f "$ROOT_DIR/.agents/config/tooling-registry.yaml" ]; then
+  _catalog_from_registry="$(
+python3 - "$ROOT_DIR" << 'PYEOF'
+import sys, yaml
+root = sys.argv[1]
+try:
+    d = yaml.safe_load(open(f"{root}/.agents/config/tooling-registry.yaml"))
+except Exception:
+    sys.exit(0)
+tools = (d or {}).get("tools") or {}
+for tool_id, entry in tools.items():
+    entry = entry or {}
+    reg = entry.get("registry") or {}
+    rtype = reg.get("type") or "manual"
+    name = entry.get("display_name") or tool_id
+    url = reg.get("url") or ""
+    # el catalogo historico usa id 'infisical' para el CLI
+    cid = "infisical" if tool_id == "infisical-cli" else tool_id
+    if rtype in ("docker-hub", "manual"):
+        print(f"{cid}|{name}|{rtype}|")
+    elif url:
+        print(f"{cid}|{name}|{rtype}|{url}")
+PYEOF
+  )"
+  if [ -n "$_catalog_from_registry" ]; then
+    while IFS= read -r _line; do
+      [ -n "$_line" ] && CATALOG+=("$_line")
+    done <<< "$_catalog_from_registry"
+  fi
+fi
+
+if [ "${#CATALOG[@]}" -eq 0 ]; then
+  CATALOG=(
+    "opencode|OpenCode CLI|npm|https://registry.npmjs.org/@opencode/cli/latest"
+    "hermes|Hermes Agent|github|https://api.github.com/repos/NousResearch/hermes-agent/releases/latest"
+    "orca|Orca IDE|github|https://api.github.com/repos/stablyai/orca/releases/latest"
+    "infisical|Infisical CLI|npm|https://registry.npmjs.org/@infisical/cli/latest"
+    "glances|Glances Daemon|pypi|https://pypi.org/pypi/glances/json"
+  )
+fi
 
 TOTAL_INSPECTED=0
 UPDATES_AVAILABLE_COUNT=0
@@ -342,7 +396,11 @@ for item in "${CATALOG[@]}"; do
   LATEST="$(echo "$UPSTREAM_RES" | cut -d'|' -f1)"
   STATUS="$(echo "$UPSTREAM_RES" | cut -d'|' -f2)"
 
-  if [ "$STATUS" != "ok" ] || [ "$LATEST" = "null" ]; then
+  if [ "$STATUS" = "skipped" ]; then
+    # docker-hub/manual: sin endpoint de version; no es error de red ni update
+    UPDATE_AVAIL=false
+    DIFF_SUMMARY="skipped (sin endpoint de version: $t_reg)"
+  elif [ "$STATUS" != "ok" ] || [ "$LATEST" = "null" ]; then
     NETWORK_ERRORS_COUNT=$((NETWORK_ERRORS_COUNT + 1))
     UPDATE_AVAIL=false
     DIFF_SUMMARY="error ($STATUS)"
