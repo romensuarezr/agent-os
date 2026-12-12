@@ -10,7 +10,7 @@ fi
 
 if [[ "$1" == "run" && "$2" == "bash scripts/ops/coolify.sh list" ]]; then
   cat <<'EOF'
-INFISICAL CLI v0.45.14 installed at /home/romen/orca/workspaces/agent-os/multi-agent/.local/bin/infisical
+INFISICAL CLI v0.45.21 installed (stub)
 EOF
   exit 0
 fi

@@ -6,6 +6,6 @@
 #   Docker HEALTHCHECK you trust.
 # - timeout_seconds is the health-check window after recreating the container.
 #
-# Example for the datamanager AI stack (Tailscale bind IP).
-freellmapi|/home/ubuntu/freellmapi|docker-compose.yml|freellmapi|freellmapi|ghcr.io/tashfeenahmed/freellmapi:latest|http://100.77.82.13:3001/health|180
-omniroute|/home/ubuntu/omniroute|docker-compose.yml|omniroute|omniroute|diegosouzapw/omniroute:latest|http://100.77.82.13:20128/api/health|240
+# Example for the AI-gateway stack on the private mesh (replace with your bind IP).
+freellmapi|/home/ubuntu/freellmapi|docker-compose.yml|freellmapi|freellmapi|ghcr.io/tashfeenahmed/freellmapi:latest|http://192.0.2.10:3001/health|180
+omniroute|/home/ubuntu/omniroute|docker-compose.yml|omniroute|omniroute|diegosouzapw/omniroute:latest|http://192.0.2.10:20128/api/health|240

@@ -4,7 +4,7 @@
 
 set -euo pipefail
 
-REPO_ROOT="${REPO_ROOT:-/home/romen/orca/workspaces/agent-os/multi-agent}"
+REPO_ROOT="${REPO_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 EXPECTED_DIR="$REPO_ROOT/tests/expected"
 
 # Token simulado para comandos coolify (Infisical token)

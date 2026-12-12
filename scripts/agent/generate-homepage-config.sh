@@ -645,11 +645,11 @@ if search_cfg.get("enabled", True):
         }
     })
 
-# B. Bloque Local Resources (Host PaaS / Oracle VPS)
-paas_label = "Oracle VPS"
+# B. Bloque Local Resources (Host PaaS)
+paas_label = "PaaS VPS"
 for n_name, n_data in nodes.items():
     if "coolify" in n_data.get("services", {}):
-        paas_label = n_data.get("label", "Oracle VPS")
+        paas_label = n_data.get("label", "PaaS VPS")
         break
 
 widgets_yaml.append({

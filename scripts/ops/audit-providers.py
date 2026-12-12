@@ -179,11 +179,11 @@ def get_free_candidates(provider: str, models: List[str]) -> List[str]:
 # Base URLs y API keys por proveedor (para probe)
 PROVIDER_ENDPOINTS = {
     "freellmapi": {
-        "base_url": "http://vnic-susana.taild881ad.ts.net:3001/v1",
+        "base_url": os.environ.get("FREELLMAPI_BASE_URL", "http://192.0.2.10:3001/v1"),
         "api_key_env": "FREELLMAPI_API_KEY",
     },
     "omniroute": {
-        "base_url": "http://vnic-susana.taild881ad.ts.net:20128/v1",
+        "base_url": os.environ.get("OMNIROUTE_BASE_URL", "http://192.0.2.10:20128/v1"),
         "api_key_env": "OMNIROUTE_API_KEY",
     },
     "openrouter": {
