@@ -32,3 +32,8 @@ ip-tailscale|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.  # rangos TEST-NET de docu
 # podría quedar nunca en verde. Es la única exención de fichero, y está aquí, no en el
 # código, para que sea revisable.
 archivo:scripts/agent/lib/locator-hygiene.sh  # es el detector: contiene los patrones por diseño
+
+# Alias SSH por defecto del nodo Hermes en sync-core-vps.sh: es un nombre de
+# alias local del workstation del operador (no un secreto ni una ruta), y sigue
+# siendo sobrescribible por SYNC_CORE_SSH_TARGET o --target en cualquier clon.
+hostname-nodo|SYNC_CORE_SSH_TARGET:-datamanager  # defecto sobrescribible del alias SSH del nodo Hermes en sync-core-vps.sh

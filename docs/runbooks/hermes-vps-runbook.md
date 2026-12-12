@@ -191,7 +191,7 @@ Para mantener el repositorio del Core de Agent OS y sus habilidades sincronizada
                            ▼
 ┌────────────────────────────────────────────────────────┐
 │  ~/.hermes/scripts/sync_agent_os_core.sh               │
-│  1. git fetch & git pull --ff-only origin multi-agent  │
+│  1. git fetch & git pull --ff-only origin ${rama}      │
 │  2. Sincroniza symlinks en ~/.hermes/skills/agent-os/  │
 │  3. Aplica permisos de ejecución (+x) a scripts        │
 │  4. Registra estado en last_core_update.json           │
@@ -207,8 +207,18 @@ Para mantener el repositorio del Core de Agent OS y sus habilidades sincronizada
 
 ### Ejecución Manual y Diagnóstico
 
+La rama destino es parametrizable: `AGENT_OS_SYNC_BRANCH` (defecto `main`, la
+canónica del Core). Con el árbol sucio el sincronizador aborta con la lista de
+ficheros en vez de fallar a mitad del pull. `.agents/config/fleet.yaml` está
+gitignored: **nunca llega por git**; lo copia aparte el disparo post-merge.
+
 ```bash
-# Sincronización interactiva con salida verbose
+# Disparo inmediato post-merge desde el workstation del operador
+# (despliega la plantilla, copia fleet.yaml con permisos 600 y sincroniza)
+bash scripts/ops/sync-core-vps.sh --dry-run            # ensayar sin red
+bash scripts/ops/sync-core-vps.sh --verify             # desplegar + verificar
+
+# Sincronización interactiva en el propio VPS
 bash ${HOME}/scripts/sync_agent_os_core.sh --verbose
 
 # Consultar estado de la última sincronización

@@ -109,6 +109,21 @@ curl -s -X GET "$INFISICAL_API_URL/v1/folders?workspaceId=$INFISICAL_PROJECT_ID&
 
 ## ⚡ Comandos de Operación y Runbooks
 
+### 0. Verificar / Instalar CLI (primer paso obligatorio)
+
+Antes de cualquier operación, confirma disponibilidad:
+
+```bash
+which infisical || npx -y @infisical/cli --version
+```
+
+- Si `which infisical` falla → usa `npx -y @infisical/cli` como prefijo en todos los comandos.
+- Para instalar globalmente (persistente): `npm i -g @infisical/cli`.
+- Si **ninguna opción funciona** (sin red, sin npm, entorno restringido) → usa **API REST directa** (sección 3).
+- En shells no-login (SSH sin `-l`, cron) `~/.local/bin` puede faltar del `PATH` aunque el CLI esté instalado ahí: prueba `$HOME/.local/bin/infisical --version` o antepone `PATH="$HOME/.local/bin:$PATH"`.
+
+> ⚠️ **NO ASUMAS QUE EL CLI EXISTE**. En nodos nuevos, runners efímeros o contenedores minimalistas, el CLI suele estar ausente. La comprobación de 1 segundo arriba evita bucles de "command not found".
+
 El CLI de Infisical está disponible en el entorno local (bien como binario nativo, npm global o vía `npx -y @infisical/cli`).
 
 ### 1. Inyección de Secretos en Memoria (`infisical run`)
