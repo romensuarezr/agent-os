@@ -157,3 +157,4 @@ Implementar adaptadores deterministas por clase (`coolify-service`, `docker-serv
 - Ejecutada el 2026-12-12 (adaptadores `stack-update-*.sh`, `tests/ops/test_stack_updates.sh` PASS en las 3 clases, `--apply` solo simulado) pero sin marcar en el sprint ni archivar.
 - Reconciliación: checker `check-tooling-updates.sh` registry-driven (29 herramientas; `docker-hub` skipped sin red, `network_errors_count=0`, los 5 clásicos intactos).
 - Nota: `tests/validate-control-plane.sh` check 9 (T-247) ya fallaba en baseline `main` (propuestas hermes 1.0.3 / glances 5.0.0 sin archivar); preexistente, no regresión.
+
