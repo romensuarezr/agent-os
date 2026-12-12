@@ -245,7 +245,7 @@
         "http": 200,
         "latency_ms": 431,
         "results_count": 5,
-        "FREELLMAPI_SEARCH_URL": "http://100.77.82.13:3001/v1/search"
+        "FREELLMAPI_SEARCH_URL": "http://<nodo-inferencia>:3001/v1/search"
       }
     ],
     "omniroute": [

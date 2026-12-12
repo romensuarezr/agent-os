@@ -59,8 +59,20 @@
 - **snapshot_unchanged**: true
 
 ### Observaciones técnicas
-- **Ollama local por modelo**: tests tools fallaron con `UnboundLocalError: local variable 'urllib'` (snippet remoto), pese a probe directo `ok`
+- **Ollama local por modelo**: la primera corrida falló con `UnboundLocalError: local variable 'urllib'` en el snippet remoto generado al vuelo. Corregido el 2026-12-12 sustituyéndolo por `scripts/ops/ollama-probe.py` (script versionado, imports en cabecera), enviado por SSH a `python3 -`.
 - **Omniroute snapshot SHA256**: `3f83b5fa2800036b326fafca293c8618846289f959e496359d6b52e982e41a62` verificado
+
+### Re-ejecución 2026-12-12 — capas `ollama` y `clients`
+
+Comando: `infisical run` (vía `inference-matrix.sh`) con `--layers ollama,clients`.
+
+- `ollama_local.models_available`: `["qwen2.5:3b"]`
+- `qwen2.5:3b`: `text_http=200` (812 ms), `tools_http=200`, **`tools_status=ok`** (4709 ms).
+- Tool call válida comprobada: `eco` con `valor=42`.
+- `hermes_local`: `default=auto`, fallback `auto/best-free`, sin Ollama.
+- `hermes_remote`: `default=calidad`, fallback `gemini-3.5-flash`, `gemini-3.5-flash-lite`, `auto`, `qwen2.5:3b`.
+- `opencode`: 476 modelos, smoke `pong` correcto.
+- **Decisión**: `qwen2.5:3b` sí emite tool call válida; **no se retira** del fallback de Hermes remoto y no se toca `~/.hermes/config.yaml`.
 
 ## Tareas
 | ID | Descripción | Tamaño | Estado | Dependencias | Task file |
@@ -69,7 +81,7 @@
 | T-264 | Corrida capa 1: APIs directas con `--tools`, modelo servido, latencia, tool calling y cuota/renovación o «sin señal»; clasificar proveedores y probar Ollama local modelo a modelo. | L | ✅ Hecho | T-263 | `.agents/tasks/task-264.md` |
 | T-265 | Capa 2: FreeLLMAPI `/v1/models`, probe `auto` y búsqueda, diff contra capa 1 y YAML; corregir inventario y runbook; fijar `FREELLMAPI_SEARCH_URL`. | M | ⚠️ Parcial | T-264 | `.agents/tasks/task-265.md` |
 | T-266 | Capa 3: verificar por API que los combos de producción (`gratuito`, `calidad`, `blog`, `codigo` y cualquier otro) no contienen Ollama; probes `--tools`, modelo servido, latencia y fallback forzado; corregir runbook. Solo si apareciera Ollama: snapshot, retirada, verificación y rollback. | M | ✅ Hecho | T-264 | `.agents/tasks/task-266.md` |
-| T-267 | Capa 4: Hermes/OpenCode contra combos; probar `ollama/qwen2.5:3b` con `--tools` y retirarlo del fallback de Hermes si no emite tool call válida (backup previo); actualizar skill y consolidar informe E2E. | M | ⚠️ Parcial | T-265, T-266 | `.agents/tasks/task-267.md` |
+| T-267 | Capa 4: Hermes/OpenCode contra combos; probar `ollama/qwen2.5:3b` con `--tools` y retirarlo del fallback de Hermes si no emite tool call válida (backup previo); actualizar skill y consolidar informe E2E. | M | ✅ Hecho | T-265, T-266 | `.agents/tasks/task-267.md` |
 
 ## Régimen Operativo del Sprint
 > Sellado en planning (2026-12-11) tras consulta proactiva única al operador; aprobación macro registrada en los task files T-263..T-267.

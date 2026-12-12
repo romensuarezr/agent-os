@@ -186,41 +186,35 @@ def ssh_run(host, remote_cmd, timeout=90):
     return p.returncode, p.stdout, p.stderr
 
 def ollama_probe(host, models):
-    """Vía SSH al nodo: tags + probe tools modelo a modelo (solo local)."""
+    """Vía SSH al nodo: tags + probe tools modelo a modelo (solo local).
+
+    El probe remoto es un script versionado (`scripts/ops/ollama-probe.py`)
+    que se envía por stdin a `python3 -`. Nada de código generado al vuelo:
+    esa era la causa del `UnboundLocalError` de la corrida del 2026-12-11.
+    """
     code, out, _ = ssh_run(host, "curl -sS -m 5 http://127.0.0.1:11434/api/tags")
     names = []
     try: names = [m["name"] for m in json.loads(out).get("models", [])]
     except Exception: pass
+    selected = [m for m in (models or names) if m]
+    if not selected:
+        return {"models_available": names, "models": [],
+                "detail": "sin modelos instalados en Ollama"}
+    helper = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ollama-probe.py")
+    with open(helper, encoding="utf-8") as fh:
+        payload = fh.read()
+    cmd = ["ssh","-o","BatchMode=yes","-o","ConnectTimeout=8",host,"python3","-"] + selected
+    p = subprocess.run(cmd, input=payload, capture_output=True, text=True,
+                       timeout=300 + 120 * len(selected))
     results = []
-    for name in (models or names):
-        if name.endswith(":latest"): name = name[:-7]
-        py = ("import json,urllib.error,urllib.request\n"
-              f"m={name!r}\n"
-              "def post(pa,pl):\n"
-              " r=urllib.request.Request('http://127.0.0.1:11434/v1'+pa,data=json.dumps(pl).encode(),headers={'Content-Type':'application/json'},method='POST')\n"
-              " \n"
-              " import time; t=time.time()\n"
-              " try:\n"
-              "  with urllib.request.urlopen(r,timeout=120) as x: return x.status,json.loads(x.read().decode()),int((time.time()-t)*1000)\n"
-              " except urllib.error.HTTPError as e:\n"
-              "  return e.code,{},int((time.time()-t)*1000)\n"
-              " except Exception as e:\n"
-              "  return None,{'e':str(e)[:100]},int((time.time()-t)*1000)\n"
-              "c1,b1,l1=post('/chat/completions',{'model':m,'max_tokens':256,'messages':[{'role':'user','content':'Responde solo: pong'}]})\n"
-              "c2,b2,l2=post('/chat/completions',{'model':m,'max_tokens':256,'tool_choice':'auto','messages':[{'role':'user','content':'Usa la herramienta eco con el valor 42.'}],'tools':[{'type':'function','function':{'name':'eco','description':'Devuelve el valor','parameters':{'type':'object','properties':{'valor':{'type':'integer'}},'required':['valor']}}}]})\n"
-              "st='no-tool-call'\n"
-              "try:\n"
-              " msg=((b2.get('choices') or [{}])[0].get('message') or {}); calls=msg.get('tool_calls') or []\n"
-              " fn=(calls[0].get('function') or {}) if calls else {}; a=fn.get('arguments')\n"
-              " if isinstance(a,str): a=json.loads(a)\n"
-              " st='ok' if fn.get('name')=='eco' and (a or {}).get('valor')==42 else ('bad-args' if calls else 'no-tool-call')\n"
-              "except Exception: st='bad-body'\n"
-              "print(json.dumps({'model':m,'text_http':c1,'text_ms':l1,'tools_http':c2,'tools_status':st,'tools_ms':l2}))\n")
-        p2 = subprocess.run(["ssh","-o","BatchMode=yes","-o","ConnectTimeout=8",host,"python3","-"],
-                            input=py, capture_output=True, text=True, timeout=300)
-        o = p2.stdout or ""
-        try: results.append(json.loads(o.strip().splitlines()[-1]))
-        except Exception: results.append({"model": name, "tools_status": "error", "detail": ((p2.stderr or o)[:150])})
+    for line in (p.stdout or "").splitlines():
+        line = line.strip()
+        if not line: continue
+        try: results.append(json.loads(line))
+        except Exception: continue
+    if not results:
+        detail = ((p.stderr or p.stdout or "sin salida")[:200]).strip()
+        results = [{"model": "*", "tools_status": "error", "detail": detail}]
     return {"models_available": names, "models": results}
 
 def clients_probe(remote_host):
