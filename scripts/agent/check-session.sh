@@ -227,6 +227,34 @@ if [ -d "docs/sprints" ]; then
   fi
 fi
 
+# Guardrail de probes de inferencia gratuita (determinista, sin red ni probes nuevos):
+# consume el digest del registro persistido por opencode-models-cleanup.py --digest.
+# El --check completo (catálogos + probes) queda bajo demanda, nunca en cada arranque.
+CLEANUP_PY=""
+for _cand in "scripts/ops/opencode-models-cleanup.py" "$SCRIPT_DIR/../ops/opencode-models-cleanup.py"; do
+  if [ -f "$_cand" ]; then
+    CLEANUP_PY="$_cand"
+    break
+  fi
+done
+if [ -n "$CLEANUP_PY" ] && command -v python3 >/dev/null 2>&1; then
+  if command -v portable_timeout >/dev/null 2>&1; then
+    MODEL_DIGEST=$(portable_timeout 10 python3 "$CLEANUP_PY" --digest 2>/dev/null || true)
+  else
+    MODEL_DIGEST=$(python3 "$CLEANUP_PY" --digest 2>/dev/null || true)
+  fi
+  case "$MODEL_DIGEST" in
+    *MODEL_PROBES_PENDING_APPLY*|*MODEL_PROBES_ESTIMATED_CTX*|*MODEL_PROBES_STALE*)
+      YELLOW='\033[0;33m'
+      NC='\033[0m'
+      echo -e "${YELLOW}⚠️  INFERENCIA GRATUITA — pendientes del registro de probes:${NC}"
+      echo "$MODEL_DIGEST"
+      echo "Guía: revisa con 'python3 scripts/ops/opencode-models-cleanup.py --check --discover freellmapi --discover omniroute' (sin aplicar hasta aprobar el informe)."
+      echo "---"
+      ;;
+  esac
+fi
+
 LOCK_FILE=".agent-session.lock"
 
 if [ -f "$LOCK_FILE" ]; then

@@ -20,7 +20,7 @@ del 2026-12-12 (`docs/sprints/sprint-51.md`).
   `OMNIROUTER_API_KEY` en Infisical `/shared`): combos solo con modelos
   gratuitos verificados. Sin combo por defecto: pedir el combo por nombre.
 - **FreeLLMAPI** (`http://<nodo-inferencia>:3001/v1`, clave
-  `FREELLMAPI_API_KEY`): 42/108 proveedores, 216 modelos en cadena,
+  `FREELLMAPI_API_KEY`): 42/108 proveedores, 224 modelos en catálogo (2026-12-12),
   `auto` con estrategia «El más fiable» y búsqueda web
   (Tavily > Exa > Firecrawl > Linkup > Brave > Parallel > Keenable).
   Inventario en `.agents/config/freellmapi-providers.yaml`.
@@ -31,6 +31,43 @@ del 2026-12-12 (`docs/sprints/sprint-51.md`).
   fuera de los combos de OmniRoute. Regla: un modelo local solo entra en
   combos o fallbacks de agentes tras probar tool calling modelo a modelo;
   para texto sin herramientas y embeddings vale cualquiera.
+
+## Herramienta canónica: limpieza y descubrimiento del selector
+
+`scripts/ops/opencode-models-cleanup.py` es la vía para mantener el selector
+de OpenCode con solo gratuitos usables (71 modelos tras la corrida del
+2026-12-12). Las otras dos herramientas de abajo quedan para diagnosis de
+pasarela/combos; el inventario y las altas pasan por esta.
+
+```bash
+# Informe (no toca config): clasificación, límites models.dev/OpenRouter,
+# discrepancias de contexto declarado, rate-limit observado y fecha de probe
+python3 scripts/ops/opencode-models-cleanup.py --check
+
+# Probe e2e solo a gratuitos de un proveedor (secuencial, con pausa y
+# reintento único ante fallos transitorios; persiste veredictos)
+python3 scripts/ops/opencode-models-cleanup.py --check --probe-only freellmapi
+
+# Descubrir candidatos en gateways y probarlos con tool call directo
+python3 scripts/ops/opencode-models-cleanup.py --check \
+  --discover freellmapi --discover omniroute --probe-discovered
+
+# Digest sin red (lo ejecuta check-session.sh en cada arranque):
+# pendientes de declarar, contextos estimados y veredictos caducados (>7 días)
+python3 scripts/ops/opencode-models-cleanup.py --digest
+```
+
+- Estado de probes (veredicto, fecha, rate-limit, modelo servido):
+  `~/.local/share/opencode/opencode-gateway-probes.jsonl` (XDG state).
+  El `--apply` desde registro solo usa `tool_ok` de ≤7 días (`--probe-max-age`).
+- Cadenas FreeLLMAPI declaradas en OpenCode: `auto:contexto-1m` (contexto
+  declarado 1000000 por el filtro 1M+, catálogo 800000: discrepancia marcada),
+  `auto:codigo` (209715), `auto:blog` (800000), `auto:vision` (209715).
+  `auto:default` sigue activa en el servidor; no tocar sin probe.
+- Contextos marcados `(contexto estimado)` en el nombre: declarados con valor
+  de muestra (104857/128000) porque el catálogo no daba contexto. Pueden
+  compactar pronto si el modelo real admite más; revisarlos cuando el
+  catálogo dé el dato (el `--check` los marca como discrepancia).
 
 ## Qué combo usar cuándo
 
@@ -68,10 +105,29 @@ cuota de los proveedores que no exponen cabeceras («sin señal»).
    basta: el modelo debe emitir una llamada válida con argumentos
    correctos. Ollama local queda fuera de combos y fallbacks de agentes
    hasta demostrarlo modelo a modelo.
+6. **Ocultar o deshabilitar exige evidencia e2e en el mismo run.** Nada de
+   decisiones por detección estática (sufijo, credenciales): el probe manda.
+7. **Los gratuitos que fallan por cuota se quedan visibles.** No ocultar
+   gratuitos con `Free usage limit reached`/429: pueden volver al renovar.
+8. **`paso2 sin centinela` en modelos de razonamiento = reprobar antes de
+   descartar.** Suele ser el presupuesto de tokens truncando su *thinking*
+   (paso 2 con ≥1024). El 2026-12-12 rescató 11/14 candidatos así.
+9. **Consentimientos y accesos por proveedor se anotan literales.**
+   UnoRouter: consentir en `https://unorouter.com/consents`; sin acceso del
+   token a un modelo el error es `This token has no access to model …`
+   (no es consentimiento). Groq directo: tier con TPM tan bajo que el
+   payload de OpenCode no cabe nunca (deshabilitado en el selector).
+10. **Ojo con saldos de terceros en las cadenas.** Varios miembros 1M de
+    `auto:contexto-1m` dependen de ElectronHub con saldo cero: pueden fallar
+    hasta que renueve su crédito. El combo espejo en OmniRoute no se crea
+    hasta que el probe de la cadena pase.
 
 ## Verificar antes de confiar
 
 ```bash
+# Selector completo: limpieza, límites y discrepancias (canónica, ver arriba)
+python3 scripts/ops/opencode-models-cleanup.py --check
+
 # Una pasarela concreta (modelos + probe mínimo)
 infisical run --path=/shared -- bash scripts/agent/check-inference-gateway.sh \
   --url http://<nodo-inferencia>:20128/v1 --key-env OMNIROUTER_API_KEY \
