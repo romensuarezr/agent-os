@@ -1,0 +1,20 @@
+{
+  "current_tag": "v0.154.6",
+  "target_tag": "v0.167.26",
+  "applied": true,
+  "volumes_before": "",
+  "volumes_after": "",
+  "api": {
+    "operation": "update-compose",
+    "service": "infisical-server",
+    "endpoint": "PUT /api/applications/<uuid>/compose"
+  },
+  "post_verification": {
+    "health_endpoint": "GET /api/v3/health",
+    "status": "ok",
+    "code": 200,
+    "container": "healthy"
+  },
+  "previous_tag_recorded": "v0.154.6",
+  "message": "Service infisical-server image tag updated to v0.167.26"
+}

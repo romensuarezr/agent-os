@@ -25,6 +25,19 @@ La configuración del servicio se resuelve de forma dinámica y desacoplada medi
   - `INFISICAL_CLIENT_ID`: Identificador público de la Machine Identity.
   - `INFISICAL_CLIENT_SECRET`: Clave secreta confidencial de la Machine Identity.
   - `INFISICAL_PROJECT_ID`: Identificador único (UUID) del proyecto o workspace en Infisical.
+
+### Dominio vigente vs sslip stale (verificado e2e T-270)
+
+- `INFISICAL_API_URL` heredada apuntaba a `http://backend-<uuid>.<ip>.sslip.io` → `/api/status` **503** (Coolify regeneró dominio al redeplegar).
+- El dominio vigente es el FQDN registrado en Coolify / `fleet.yaml` (`https://infisical.<tu-dominio>`): `/api/status` → **200**.
+- **Regla**: si `/api/status` devuelve ≠200, comprobar dominio en Coolify antes de tocar credenciales. No asumir que el sslip heredado sigue vivo.
+- Cada invocación `shell` es un proceso nuevo: el token minsteado en una shell **no persiste** en la siguiente. Login + `infisical run` deben ir en la **misma** shell.
+
+### Bootstrap de identidad por nodo
+
+- La identidad Universal Auth se mintea por nodo con su propio `INFISICAL_CLIENT_ID`/`INFISICAL_CLIENT_SECRET`. Sin sesión válida, `infisical run` cae en login interactivo por navegador (timeout en entornos sin GUI) y termina en `screen/tty` error.
+- En entornos no interactivos: mintear token en la misma shell con `infisical login --method=universal-auth --client-id=... --client-secret=... --plain` y pasarlo efímeramente (`--token="$TOKEN"` / `INFISICAL_TOKEN` solo en el proceso). Nunca persistir el token en disco ni en el transcript.
+- `infisical login status` tras mintear con `--plain` puede seguir diciendo «not authenticated»: el token efímero no crea sesión persistente; eso es esperado y no indica fallo si `infisical run` inyecta.
 - **Configuración en Flota (`.agents/config/fleet.yaml`)**:
   - Consulta la sección `nodes.<nodo>.services.infisical` para resolver el endpoint y consola sin exponer datos en git.
 - **Modo Recomendado**: `infisical` standalone lite (<500MB RAM) con PostgreSQL y Redis local.
@@ -103,6 +116,8 @@ El CLI de Infisical está disponible en el entorno local (bien como binario nati
 ### 1. Inyección de Secretos en Memoria (`infisical run`)
 
 Ejecuta el subproceso inyectando las variables descifradas directamente en `process.env` sin tocar disco:
+
+> **`--domain` con sufijo `/api` (verificado e2e):** si `INFISICAL_API_URL` ya incluye `/api` (ej. `https://infisical.<tu-dominio>/api`), la CLI compone `{domain}/api/v3/...` → **404**. Usar `--domain` **sin** sufijo `/api` (`https://infisical.<tu-dominio>`) o normalizar quitando el sufijo antes de invocar. El síntoma es 404 en endpoints `/v3/secrets` aunque la identidad sea válida.
 
 ```bash
 # Ejemplo en romensuarez-web:
@@ -466,6 +481,18 @@ evidencia de uso que da `secret-locate.sh`.
    credencial de proveedor usada por varios → `shared` con `scope-shared`.
 3. **Etiqueta en el momento de crearla.** Es la única vez que tienes el contexto fresco.
 4. Regenera el catálogo.
+
+#### Caso real T-270 — `COOLIFY_API_KEY` no estaba en `/shared`
+
+En la subida T-270, `infisical run --path=/shared` inyectó 45 secretos y devolvió `COOLIFY_API_KEY=ausente`. El barrido por carpetas (solo presencia, sin valores) la localizó en **`prod/Agencia_IA`**, no en `/shared`. Regla operativa:
+
+- Si una clave «no aparece», **no asumir la carpeta**: enumerar carpetas (`infisical secrets folders get`) y probar presencia por `--path` en cada una.
+- `secret-locate.sh --name X` con `INFISICAL_API_URL` correcta es el primer paso determinista; si devuelve 403 al enumerar carpetas con la identidad de máquina, el barrido manual por `infisical export --path=/<carpeta>` contando solo nombres es el respaldo válido — nunca imprimir valores.
+- `COOLIFY_API_KEY` pertenece a la carpeta del proyecto que la consume (`Agencia_IA`), no a la transversal `shared`. No mover secretos entre carpetas sin decisión de alcance.
+
+#### Prohibición dura — ningún secreto en informes
+
+**Ningún valor de secreto se imprime en informes, diagnósticos ni recomendaciones, aunque se haya obtenido de `docker inspect`, logs o cualquier otra fuente.** Solo se informa de presencia/ausencia, longitud o hash truncado cuando sea necesario para verificar un cambio. Si un comando previo ya expuso un valor, no repetirlo ni citarlo en el cierre documental.
 
 
 ---

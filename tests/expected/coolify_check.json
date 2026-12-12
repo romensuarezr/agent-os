@@ -1,0 +1,21 @@
+{
+  "current_model": "freellmapi/nemotron-3-ultra-550b",
+  "current_tag": "v0.154.6",
+  "target_tag": "v0.167.26",
+  "update_available": true,
+  "stateful": true,
+  "preconditions": [
+    "INFISICAL_TOKEN configured",
+    "coolify service running",
+    "tag v0.167.26 exists",
+    "backup R2 <=24h verified",
+    "schema public present",
+    "compose without backend-go",
+    "volume names verified before apply (abort if duplicated prefix appears)",
+    "volume names verified after apply (abort+rollback if changed)"
+  ],
+  "volumes_before": "",
+  "risk": "medium",
+  "apply_allowed": true,
+  "message": "Infisical server update available, preconditions met. Volume names snapshot recorded."
+}

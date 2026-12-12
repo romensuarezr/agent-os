@@ -16,6 +16,12 @@ Historial de cambios y releases del núcleo de Agent OS.
 - feat(templates): puente FreeLLMAPI reset-code → Brevo SMTP (`templates/freellmapi/reset-notify/`)
 - feat(templates): actualizador seguro de stacks Docker Compose con backup, health check, rollback y timer semanal (`templates/compose-update/`)
 
+### 🐛 Fixes / Operación
+
+- feat(T-270): Infisical CLI `0.45.14 → 0.45.21` y servidor `v0.154.6 → v0.167.26` (tag fijado) con backup fresco verificado (`pg_restore --list rc=0`), esquema `public` de 216 tablas, `/api/status` 200 y verificación de identidad post-upgrade (`infisical run`, `COOLIFY_API_KEY=presente` en `prod/Agencia_IA`).
+- fix(coolify-service): precondición de nombres de volumen antes/después en `stack-update-coolify.sh`. El primer `--apply` vía API duplicó el prefijo de los volúmenes del servicio (`…_…-pg-data`, nuevo y vacío) y creó filas duplicadas en `local_persistent_volumes`; la DB quedó vacía (401 Universal Auth). Recuperación sin restaurar dump: rollback a `v0.154.6` + volumen original, eliminación de filas duplicadas, re-apply cambiando solo el tag en disco y en el registro de Coolify.
+- docs(infisical-secrets): causas e2e verificadas del bloqueo de acceso — dominio vigente frente a sslip stale, bootstrap de identidad por nodo, `--domain` con sufijo `/api`, `secret-locate.sh` cuando una clave no aparece, y prohibición dura de imprimir secretos en informes.
+
 ## [1.46.0] — sprint-50 — 2026-12-08
 
 ### ✨ Features
