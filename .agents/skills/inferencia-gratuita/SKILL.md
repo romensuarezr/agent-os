@@ -55,11 +55,34 @@ python3 scripts/ops/opencode-models-cleanup.py --check \
 # Digest sin red (lo ejecuta check-session.sh en cada arranque):
 # pendientes de declarar, contextos estimados y veredictos caducados (>7 días)
 python3 scripts/ops/opencode-models-cleanup.py --digest
+
+# Inventario persistido SOLO de gratuitos (contexto, salida, tools, precio y
+# último probe). Ruta por defecto: .agents/config/model-inventory.yaml del
+# repo actual (gitignored; cada satélite la regenera al ejecutar el script).
+python3 scripts/ops/opencode-models-cleanup.py --check --inventory-out
+# o con ruta explícita (YAML o JSON por extensión):
+python3 scripts/ops/opencode-models-cleanup.py --check --inventory-out /ruta/inv.yaml
 ```
 
 - Estado de probes (veredicto, fecha, rate-limit, modelo servido):
   `~/.local/share/opencode/opencode-gateway-probes.jsonl` (XDG state).
   El `--apply` desde registro solo usa `tool_ok` de ≤7 días (`--probe-max-age`).
+
+- **Inventario persistido de gratuitos** (`--inventory-out`): escribe
+  `.agents/config/model-inventory.yaml` del repo actual (o la ruta indicada,
+  YAML/JSON por extensión) con los modelos gratuitos visibles y su metadata:
+  id, nombre declarado, motivo de gratuidad, contexto/salida/tools con fuente,
+  precio, valores declarados de contexto/salida/tools y último probe. **Solo
+  gratuitos**: un modelo de pago no es usable sin pago y no entra. Sin
+  secretos (nunca `apiKey` ni `baseURL`; `credentials` solo guarda el *nombre*
+  de la fuente). Vive en `.gitignore`: cada satélite lo regenera en su máquina
+  y no se versiona. La salida de `--check` sigue siendo la referencia para el
+  informe humano; el YAML es la foto legible por agentes.
+- **Un probe `rate_limit`/`cooldown`/`timeout`/5xx es temporal, no un
+  bloqueo**: el modelo sigue disponible, solo no respondió en la ventana de
+  la prueba. El inventario lo marca en `probe.temporary` y ese estado jamás
+  se usa para ocultar o deshabilitar; los gratuitos con cuota agotada siguen
+  visibles (regla 7).
 
 ## Capa «declared» (T-273) — verificación de modelos declarados (solo lectura)
 
@@ -131,8 +154,9 @@ cuota de los proveedores que no exponen cabeceras («sin señal»).
    basta: el modelo debe emitir una llamada válida con argumentos
    correctos. Ollama local queda fuera de combos y fallbacks de agentes
    hasta demostrarlo modelo a modelo.
-6. **Ocultar o deshabilitar exige evidencia e2e en el mismo run.** Nada de
-   decisiones por detección estática (sufijo, credenciales): el probe manda.
+6. **Ocultar o deshabilitar exige evidencia e2e de fallo duro en el mismo
+   run.** Nada de decisiones por detección estática (sufijo, credenciales):
+   el probe manda, y un rate-limit/cooldown/timeout/5xx no es evidencia.
 7. **Los gratuitos que fallan por cuota se quedan visibles.** No ocultar
    gratuitos con `Free usage limit reached`/429: pueden volver al renovar.
 8. **`paso2 sin centinela` en modelos de razonamiento = reprobar antes de
@@ -147,6 +171,31 @@ cuota de los proveedores que no exponen cabeceras («sin señal»).
     `auto:contexto-1m` dependen de ElectronHub con saldo cero: pueden fallar
     hasta que renueve su crédito. El combo espejo en OmniRoute no se crea
     hasta que el probe de la cadena pase.
+11. **Editar `~/.config/opencode/opencode.jsonc` siempre con parser JSON,
+    nunca con conteo de llaves ni cortes por línea** (lección 2026-12-13: un
+    borrado manual por brace-counting dejó el JSON inválido; OpenCode ignoró
+    toda la config y el selector mostró el estado por defecto, sin freellmapi
+    ni omniroute). Flujo seguro: backup con fecha → `json.loads` → mutar el
+    dict → `json.dumps` → revalidar → `opencode reload`.
+12. **Retirar un proveedor exige tres pasos, no solo el jsonc** (lección
+    AnyAPI 2026-12-13): (1) borrar su bloque de `provider`/`providers` en el
+    jsonc, (2) `opencode auth logout <id> <cred_id>` — con credencial en la
+    DB, OpenCode sigue descubriendo el catálogo del proveedor aunque no esté
+    declarado —, (3) `opencode reload` y verificar con `opencode models`.
+    Caso AnyAPI: su cuota `:free` es un fondo diario **compartido entre
+    todos los usuarios** («Rate limit reached: free-tier daily cap is shared
+    across users»), así que los gratuitos dejan de ser fiables; proveedor
+    retirado el 2026-12-13. Los modelos NVIDIA equivalentes siguen
+    disponibles vía `openrouter` y `omniroute`. Ojo: el bloque puede vivir en
+    `provider` **o** en `providers`; si queda en la otra sección, el catálogo
+    sigue apareciendo aunque `auth` esté vacío. Verifica ambas con
+    `grep -c anyapi` y `opencode models`.
+13. **Rate-limit, cooldown y timeout son estados temporales, no bajas.**
+    Los gratuitos que fallan por 429/`retry-after`, cooldown, timeout o 5xx
+    siguen disponibles: la ventana se renueva. No ocultar, deshabilitar ni
+    borrar por ese resultado; el inventario lo anota como `temporary` y solo
+    un fallo duro (auth/acceso/consentimiento o respuesta incompleta) cuenta
+    como evidencia para retirar.
 
 ## Verificar antes de confiar
 

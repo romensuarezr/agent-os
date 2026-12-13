@@ -9,6 +9,9 @@ docs/llm-context/*
 .agents/context/last-sync.md
 .agents/context/agent-os-changelog.md
 
+# Inventario local de modelos gratuitos — cada repo lo regenera
+.agents/config/model-inventory.yaml
+
 # Session lock — nunca commitear con status=open
 # Para forzar reset: editar status a "template" o borrar el archivo
 .agent-session.lock

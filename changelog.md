@@ -15,9 +15,11 @@ Historial de cambios y releases del núcleo de Agent OS.
 
 - feat(templates): puente FreeLLMAPI reset-code → Brevo SMTP (`templates/freellmapi/reset-notify/`)
 - feat(templates): actualizador seguro de stacks Docker Compose con backup, health check, rollback y timer semanal (`templates/compose-update/`)
+- feat(ops): `opencode-models-cleanup.py --inventory-out` genera un inventario persistido solo de modelos gratuitos en `.agents/config/model-inventory.yaml` del repo actual (gitignored; cada satélite lo regenera, YAML/JSON por ruta) con contexto, salida, tools, precio, valores declarados y último probe; los fallos temporales (rate-limit/cooldown/timeout/5xx) se marcan `temporary` y nunca se usan para ocultar modelos.
 
 ### 🐛 Fixes / Operación
 
+- fix(opencode-models): `--apply` ya no deshabilita proveedores ni oculta modelos por fallos temporales del probe (429/cooldown/timeout/5xx); solo un fallo duro (auth/acceso/consentimiento/respuesta incompleta) cuenta como evidencia e2e.
 - feat(T-270): Infisical CLI `0.45.14 → 0.45.21` y servidor `v0.154.6 → v0.167.26` (tag fijado) con backup fresco verificado (`pg_restore --list rc=0`), esquema `public` de 216 tablas, `/api/status` 200 y verificación de identidad post-upgrade (`infisical run`, `COOLIFY_API_KEY=presente` en `prod/Agencia_IA`).
 - fix(coolify-service): precondición de nombres de volumen antes/después en `stack-update-coolify.sh`. El primer `--apply` vía API duplicó el prefijo de los volúmenes del servicio (`…_…-pg-data`, nuevo y vacío) y creó filas duplicadas en `local_persistent_volumes`; la DB quedó vacía (401 Universal Auth). Recuperación sin restaurar dump: rollback a `v0.154.6` + volumen original, eliminación de filas duplicadas, re-apply cambiando solo el tag en disco y en el registro de Coolify.
 - docs(infisical-secrets): causas e2e verificadas del bloqueo de acceso — dominio vigente frente a sslip stale, bootstrap de identidad por nodo, `--domain` con sufijo `/api`, `secret-locate.sh` cuando una clave no aparece, y prohibición dura de imprimir secretos en informes.

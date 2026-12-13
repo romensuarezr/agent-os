@@ -8,6 +8,7 @@ Uso: python3 -m unittest tests.ops.test_opencode_models_cleanup -v
   o: python3 tests/ops/test_opencode_models_cleanup.py
 """
 import importlib.util
+import json
 import sys
 import tempfile
 import time
@@ -232,6 +233,112 @@ class TestFixContextsLookup(unittest.TestCase):
         }}}}
         rows = mod.estimated_context_models(cfg)
         self.assertEqual([(p, m) for _, p, m, _ in rows], [("freellmapi", "a")])
+
+
+class TestProbeTemporary(unittest.TestCase):
+    def test_tool_ok_no_es_temporal(self):
+        self.assertIsNone(mod.probe_temporary_reason({"status": "tool_ok"}))
+
+    def test_429_es_rate_limit_temporal(self):
+        self.assertEqual(
+            mod.probe_temporary_reason(
+                {"status": "fallo", "error": "HTTP 429: too many requests"}),
+            "rate_limit")
+
+    def test_fallo_duro_no_es_temporal(self):
+        self.assertIsNone(
+            mod.probe_temporary_reason(
+                {"status": "fallo", "error": "401 invalid api key"}))
+
+    def test_solo_fallos_duros_deshabilitan(self):
+        self.assertFalse(mod.probes_all_hard_fail({}))
+        self.assertFalse(mod.probes_all_hard_fail(
+            {"a": {"status": "tool_ok"}}))
+        self.assertFalse(mod.probes_all_hard_fail(
+            {"a": {"status": "fallo", "error": "HTTP 429 too many requests"}}))
+        self.assertFalse(mod.probes_all_hard_fail({
+            "a": {"status": "fallo", "error": "401"},
+            "b": {"status": "fallo", "error": "429"},
+        }))
+        self.assertTrue(mod.probes_all_hard_fail(
+            {"a": {"status": "fallo", "error": "401"}}))
+
+
+class TestExistingDisabledModels(unittest.TestCase):
+    def test_union_de_ambas_secciones(self):
+        cfg = {
+            "provider": {"p": {"models": {"a": {"disabled": True}}}},
+            "providers": {"p": {"models": {"b": {"disabled": True}, "c": {}}}},
+        }
+        self.assertEqual(mod.existing_disabled_models(cfg, "p"), {"a", "b"})
+
+
+class TestDefaultInventoryPath(unittest.TestCase):
+    def test_apunta_al_repo_actual(self):
+        p = mod.default_inventory_path()
+        self.assertTrue(p.is_absolute())
+        self.assertEqual(p.parts[-3:],
+                         (".agents", "config", "model-inventory.yaml"))
+
+
+class TestWriteInventory(unittest.TestCase):
+    def test_solo_gratuitos_sin_secretos_y_rate_limit_temporal(self):
+        results = [{
+            "provider": "openrouter",
+            "models_visible": 2,
+            "free_candidates": [],
+            "credentials": "auth.json",
+            "classification": "usable_sin_probe",
+        }]
+        selector = {"openrouter": ["vendor/free-model:free", "vendor/paid-model"]}
+        cfg = {"provider": {"openrouter": {
+            "options": {"apiKey": "sk-secret", "baseURL": "https://secret.example/v1"},
+            "models": {"vendor/free-model:free": {
+                "name": "Free Model",
+                "tool_call": True,
+                "limit": {"context": 32768, "output": 4096},
+            }},
+        }}}
+        logs = {("openrouter", "vendor/free-model:free"): {
+            "status": "fallo",
+            "error": "HTTP 429: too many requests",
+            "date": time.strftime("%Y-%m-%dT%H:%M:%S"),
+            "rate_limit": {"retry-after": "30"},
+            "served_model": None,
+        }}
+        or_cat = {
+            "vendor/free-model:free": {
+                "context_length": 65536, "output_length": 8192, "tools": True,
+                "precio0": True, "pricing": {"prompt": "0", "completion": "0"},
+            },
+            "vendor/paid-model": {
+                "context_length": 4096, "output_length": 1024, "tools": False,
+                "precio0": False, "pricing": {"prompt": "0.001", "completion": "0.002"},
+            },
+        }
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "inventory.json"
+            written = mod.write_inventory(out, results, selector, cfg, logs,
+                                          or_cat, {}, {})
+            text = Path(written).read_text()
+            data = json.loads(text)
+        self.assertEqual(Path(written), out)
+        self.assertEqual(data["free_models"], 1)
+        prov = data["providers"]["openrouter"]
+        self.assertEqual(prov["models_free"], 1)
+        self.assertEqual([m["id"] for m in prov["models"]],
+                         ["vendor/free-model:free"])
+        entry = prov["models"][0]
+        self.assertEqual(entry["context"], 65536)
+        self.assertEqual(entry["context_source"], "openrouter")
+        self.assertEqual(entry["declared_context"], 32768)
+        self.assertEqual(entry["declared_output"], 4096)
+        self.assertEqual(entry["declared_tools"], True)
+        self.assertEqual(entry["probe"]["status"], "fallo")
+        self.assertEqual(entry["probe"]["temporary"], "rate_limit")
+        self.assertNotIn("sk-secret", text)
+        self.assertNotIn("secret.example", text)
+        self.assertNotIn("paid-model", text)
 
 
 if __name__ == "__main__":

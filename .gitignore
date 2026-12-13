@@ -117,6 +117,10 @@ Thumbs.db
 # nombres de los proyectos del operador, así que no se versiona.
 .agents/config/secrets-catalog.yaml
 
+# Inventario local de modelos gratuitos: lo regenera cada repo/satélite con
+# scripts/ops/opencode-models-cleanup.py --inventory-out. No se versiona.
+.agents/config/model-inventory.yaml
+
 # Registro de despachos (T-104): estado local del operador (qué se despachó,
 # dónde y por qué ruta). Un `git add -A` lo barrería como al catálogo, así que
 # se excluye con la ruta exacta. No va al manifest: no es un asset distribuible.

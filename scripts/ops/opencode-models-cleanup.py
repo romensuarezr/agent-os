@@ -44,8 +44,10 @@ Acciones (--apply, con backup chmod 600):
 - Ocultar un modelo exige e2e de ese modelo: con --probe-paid solo se propone
   ocultar los modelos de pago cuyo probe NO devolvio tool_ok (en openrouter,
   precio > 0 en catalogo tambien es evidencia de pago).
-- Deshabilitar un proveedor tambien exige e2e fallido en este run (probe de sus
-  gratuitos o, con --probe-paid, de sus modelos); sin evidencia solo se reporta.
+- Deshabilitar un proveedor tambien exige fallo duro e2e en este run (probe de
+  sus gratuitos o, con --probe-paid, de sus modelos); sin evidencia solo se
+  reporta. Un rate-limit/cooldown/timeout/5xx NO es evidencia: el proveedor
+  sigue visible para reintentar al renovar.
 
 Uso:
   opencode-models-cleanup.py                 # --check (defecto, no toca nada)
@@ -53,6 +55,16 @@ Uso:
   opencode-models-cleanup.py --check --probe-only openrouter   # e2e lento
   opencode-models-cleanup.py --check --discover freellmapi --discover omniroute --probe-discovered
   opencode-models-cleanup.py --apply         # backup + escribir + verificar selector
+  opencode-models-cleanup.py --check --inventory-out   # foto persistida de gratuitos
+
+Inventario persistido (--inventory-out [RUTA]):
+- Escribe YAML (o JSON por extension) solo con los modelos gratuitos visibles:
+  id, nombre declarado, motivo de gratuidad, contexto/salida/tools con fuente,
+  precio, valores declarados y ultimo probe. Sin secretos (nunca apiKey/baseURL).
+- Ruta por defecto: .agents/config/model-inventory.yaml del repo actual
+  (gitignored; cada satelite la regenera al ejecutar el script).
+- Un probe rate_limit/cooldown/timeout/5xx se marca temporary: el modelo sigue
+  disponible, solo no respondio en esa ventana; jamas se usa para ocultarlo.
 
 Nota: --apply reescribe el jsonc como JSON (se pierden comentarios); el backup lo preserva.
 """
@@ -72,6 +84,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 CONFIG_PATH = Path.home() / ".config" / "opencode" / "opencode.jsonc"
+INVENTORY_REL_PATH = Path(".agents") / "config" / "model-inventory.yaml"
+INVENTORY_DEFAULT = object()
 AUTH_PATH = Path.home() / ".local" / "share" / "opencode" / "auth.json"
 SENTINEL_PATH = Path("/tmp/opencode-probe-sentinel.txt")
 SENTINEL_TOKEN = "PROBE-SENTINEL-7f3a9c-OPENCODE-E2E"
@@ -109,10 +123,8 @@ KNOWN_FREE: Dict[str, set] = {
     "omniroute": {
         "gratuito", "calidad", "blog", "codigo",
         "auto/coding:free", "auto/cheap", "auto/best-free", "auto/free", "auto:free",
-        "freellmapi/deepseek-v4-pro", "freellmapi/nemotron-3-ultra-550b",
-        "freellmapi/gemini-3.5-flash-lite",
-        "huggingchat/google/gemma-4-31b-it", "huggingchat/google/gemma-4-31B-it",
-        "openrouter/qwen/qwen3-coder-next",
+        "deepseek-v4-pro", "nemotron-3-ultra-550b", "gemini-3.5-flash-lite",
+        "gemma-4-31b-it", "gemma-4-31B-it", "qwen/qwen3-coder-next",
     },
 }
 
@@ -218,11 +230,13 @@ def openrouter_catalog() -> Dict[str, Dict[str, Any]]:
     for m in data.get("data", []):
         p = m.get("pricing", {}) or {}
         precio0 = str(p.get("prompt")) in ("0", "0.0") and str(p.get("completion")) in ("0", "0.0")
+        pricing = {k: p[k] for k in ("prompt", "completion", "request", "image") if k in p} or None
         out[m["id"]] = {
             "context_length": m.get("context_length"),
             "output_length": (m.get("top_provider") or {}).get("max_completion_tokens"),
             "precio0": precio0,
             "tools": "tools" in (m.get("supported_parameters") or []),
+            "pricing": pricing,
         }
     return out
 
@@ -259,6 +273,7 @@ def models_dev_catalog() -> Dict[str, Dict[str, Dict[str, Any]]]:
                 "context": limit.get("context"),
                 "output": limit.get("output"),
                 "tools": m.get("tool_call"),
+                "cost": m.get("cost") if isinstance(m.get("cost"), dict) else None,
             }
         if entry:
             out[pid] = entry
@@ -330,6 +345,40 @@ def is_transient_probe(res: Dict[str, Any]) -> bool:
                               r"temporarily|overloaded|upstream", err)))
 
 
+def probe_temporary_reason(rec: Optional[Dict[str, Any]]) -> Optional[str]:
+    """Motivo temporal de un probe fallido: el modelo sigue disponible, no ahora.
+
+    Rate-limit/cooldown/timeout/5xx no son evidencia de que el modelo no sirva;
+    solo indican que la prueba choco con una ventana de limitacion. Nunca se
+    usa este estado para ocultar o deshabilitar un modelo.
+    """
+    if not rec or rec.get("status") == "tool_ok":
+        return None
+    err = (rec.get("error") or "").lower()
+    if "429" in err or "rate limit" in err or "too many requests" in err:
+        return "rate_limit"
+    if rec.get("rate_limit"):
+        return "rate_limit"
+    if "cooldown" in err or "cool down" in err:
+        return "cooldown"
+    if "timeout" in err or "timed out" in err:
+        return "timeout"
+    if re.search(r"\b(502|503|504)\b|overloaded|temporarily|upstream", err):
+        return "upstream"
+    return None
+
+
+def probes_all_hard_fail(probes: Dict[str, Dict[str, Any]]) -> bool:
+    """True solo si todos los probes fallaron por causa NO temporal.
+
+    Un rate-limit/cooldown/timeout/5xx nunca cuenta como evidencia para
+    deshabilitar un proveedor o modelo: puede volver al renovar la ventana.
+    """
+    return bool(probes) and all(
+        p.get("status") != "tool_ok" and probe_temporary_reason(p) is None
+        for p in probes.values())
+
+
 def rate_summary(rl: Optional[Dict[str, Any]]) -> str:
     if not rl:
         return "-"
@@ -340,6 +389,20 @@ def rate_summary(rl: Optional[Dict[str, Any]]) -> str:
     parts = [f"{k}={rl[k]}" for k in keys if k in rl]
     parts += [f"{k}={v}" for k, v in rl.items() if k not in keys]
     return "; ".join(parts)[:140] or "-"
+
+
+def has_hard_failure(probes: Dict[str, Dict[str, Any]]) -> bool:
+    """True si hay fallos y ninguno es temporal (todos los fallos son duros).
+
+    Un 429/cooldown/timeout no autoriza a deshabilitar un proveedor ni a
+    ocultar un modelo: puede volver al renovar la ventana. Solo auth/acceso/
+    consentimiento o una respuesta incompleta cuentan como evidencia.
+    """
+    if not probes:
+        return False
+    if any(p.get("status") == "tool_ok" for p in probes.values()):
+        return False
+    return all(probe_temporary_reason(p) is None for p in probes.values())
 
 
 def classify_provider(provider: str, disabled_now: List[str],
@@ -424,8 +487,13 @@ def probe_e2e(provider: str, model_id: str, timeout: int = 150) -> Dict[str, Any
 
 
 def existing_disabled_models(cfg: Dict[str, Any], provider: str) -> set:
-    models = cfg.get("providers", {}).get(provider, {}).get("models", {})
-    return {mid for mid, e in models.items() if isinstance(e, dict) and e.get("disabled") is True}
+    """IDs con disabled:true en provider Y providers (ambas secciones)."""
+    hidden = set()
+    for sec in ("provider", "providers"):
+        models = (cfg.get(sec) or {}).get(provider, {}).get("models", {})
+        hidden |= {mid for mid, e in models.items()
+                   if isinstance(e, dict) and e.get("disabled") is True}
+    return hidden
 
 
 def provider_section(cfg: Dict[str, Any], provider: str) -> Tuple[Optional[str], Optional[Dict[str, Any]]]:
@@ -786,6 +854,144 @@ def run_fix_contexts(cfg: Dict[str, Any], dev_cat: Dict[str, Dict[str, Dict[str,
     return 0
 
 
+def default_inventory_path() -> Path:
+    """Inventario local del repo actual (git root); cwd si no hay git."""
+    try:
+        root = subprocess.run(
+            ["git", "rev-parse", "--show-toplevel"],
+            capture_output=True, text=True, timeout=5,
+        )
+        if root.returncode == 0 and root.stdout.strip():
+            return Path(root.stdout.strip()) / INVENTORY_REL_PATH
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return Path.cwd() / INVENTORY_REL_PATH
+
+
+def write_inventory(path: Path, results: List[Dict[str, Any]],
+                    selector: Dict[str, List[str]], cfg: Dict[str, Any],
+                    latest_logs: Dict[Tuple[str, str], Dict[str, Any]],
+                    or_cat: Dict[str, Any],
+                    dev_cat: Dict[str, Dict[str, Dict[str, Any]]],
+                    gw_ctx: Dict[str, Dict[str, Optional[int]]],
+                    discovery_results: Optional[List[Dict[str, Any]]] = None) -> Path:
+    """Inventario persistido SOLO de modelos gratuitos visibles.
+
+    Fuentes: selector (`opencode models`), catalogs (models.dev > OpenRouter >
+    gateway), jsonc (nombre/contexto declarado) y registro de probes.
+    Un probe rate_limit/cooldown/timeout/5xx se marca `temporary`: el modelo
+    sigue disponible, solo no respondio en la ventana de la prueba; nunca se
+    usa como evidencia para ocultarlo. YAML si la extension es .yaml/.yml y
+    PyYAML esta disponible; si no, JSON. Sin secretos: nunca incluye apiKey
+    ni baseURL.
+    """
+    ts = time.strftime("%Y-%m-%dT%H:%M:%S")
+    providers: Dict[str, Any] = {}
+    total_visible = 0
+    total_free = 0
+    for r in results:
+        prov = r["provider"]
+        models = selector[prov]
+        total_visible += len(models)
+        _, pcfg = provider_section(cfg, prov)
+        declared = (pcfg or {}).get("models") or {}
+        # Modelos ocultos de pago declarados (provider y providers)
+        hidden = existing_disabled_models(cfg, prov)
+        entries = []
+        for mid in models:
+            reason = free_reason(prov, mid, or_cat)
+            if not reason:
+                continue  # solo gratuitos: un modelo de pago no es usable sin pago
+            dv = dev_cat.get(prov, {}).get(mid, {})
+            info = or_cat.get(mid, {}) if prov == "openrouter" else {}
+            gwc = gw_ctx.get(prov, {}).get(mid)
+            if dv.get("context"):
+                ctx, ctx_src = dv["context"], "models.dev"
+            elif info.get("context_length"):
+                ctx, ctx_src = info["context_length"], "openrouter"
+            elif gwc:
+                ctx, ctx_src = gwc, "gateway"
+            else:
+                ctx, ctx_src = None, None
+            decl = declared.get(mid) if isinstance(declared.get(mid), dict) else {}
+            decl_limit = decl.get("limit") if isinstance(decl.get("limit"), dict) else {}
+            probe = latest_logs.get((prov, mid))
+            age = probe_age_days(probe) if probe else None
+            entries.append({
+                "id": mid,
+                "name": decl.get("name"),
+                "free_reason": reason,
+                "context": ctx,
+                "context_source": ctx_src,
+                "output": dv.get("output") or info.get("output_length"),
+                "tools": dv.get("tools") if dv.get("tools") is not None else info.get("tools"),
+                "declared_context": declared_context(cfg, prov, mid),
+                "declared_output": decl_limit.get("output"),
+                "declared_tools": decl.get("tool_call"),
+                "pricing": dv.get("cost") or info.get("pricing"),
+                "probe": ({
+                    "status": probe.get("status"),
+                    "date": probe.get("date"),
+                    "age_days": round(age, 1) if age is not None else None,
+                    "rate_limit": probe.get("rate_limit"),
+                    "served_model": probe.get("served_model"),
+                    "temporary": probe_temporary_reason(probe),
+                } if probe else None),
+            })
+        total_free += len(entries)
+        providers[prov] = {
+            "classification": r["classification"],
+            "credentials": r["credentials"],
+            "models_visible": len(models),
+            "models_free": len(entries),
+            "models_hidden": len(hidden),
+            "models": entries,
+        }
+    data = {
+        "generated_at": ts,
+        "generated_by": "scripts/ops/opencode-models-cleanup.py --inventory-out",
+        "notes": [
+            "solo modelos gratuitos visibles; los de pago no son usables sin pago",
+            "probe.temporary != no disponible: rate-limit/cooldown/timeout/5xx se reintentan",
+        ],
+        "selector_total_visible": total_visible,
+        "free_models": total_free,
+        "providers": providers,
+    }
+    if discovery_results:
+        data["discovered_not_declared"] = [
+            {
+                "provider": d["provider"],
+                "section": d.get("section"),
+                "candidates": [{
+                    "id": c["id"],
+                    "free_reason": c["reason"],
+                    "context": c.get("context_length"),
+                    "probe": c.get("probe"),
+                    "temporary": probe_temporary_reason(c.get("probe")),
+                } for c in d["candidates"]],
+            }
+            for d in discovery_results
+        ]
+    path = Path(path).expanduser()
+    if path.parent and not path.parent.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+    suffix = path.suffix.lower()
+    if suffix in (".yaml", ".yml"):
+        try:
+            import yaml  # type: ignore
+        except ImportError:
+            path = path.with_suffix(".json")
+        else:
+            path.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True,
+                                           width=200) + "")
+            os.chmod(path, 0o644)
+            return path
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    os.chmod(path, 0o644)
+    return path
+
+
 def run_digest(cfg: Dict[str, Any], max_age_days: float) -> int:
     """Digest sin red ni probes nuevos (lo consume check-session.sh en cada arranque)."""
     latest = latest_probe_records()
@@ -846,6 +1052,12 @@ def main() -> int:
     ap.add_argument("--probe-timeout", type=int, default=45, metavar="SEG",
                     help="timeout por peticion del probe al gateway (defecto 45)")
     ap.add_argument("--json", action="store_true", help="emitir JSON al final")
+    ap.add_argument("--inventory-out", nargs="?", metavar="RUTA",
+                    const=INVENTORY_DEFAULT,
+                    default=None,
+                    help="escribe inventario persistido de modelos gratuitos visibles "
+                         "(YAML/JSON por extension; sin RUTA: "
+                         ".agents/config/model-inventory.yaml del repo actual)")
     ap.add_argument("--digest", action="store_true",
                     help="digest sin red ni probes: pendientes/estimados/caducados del registro "
                          "(lo consume check-session.sh)")
@@ -863,6 +1075,8 @@ def main() -> int:
 
     cfg = read_jsonc(CONFIG_PATH)
     if args.digest:
+        if args.inventory_out:
+            ap.error("--digest no escribe inventario; usa --check --inventory-out")
         return run_digest(cfg, args.probe_max_age)
     disabled_now = list(cfg.get("disabled_providers", []) or [])
     selector = selector_providers()
@@ -883,6 +1097,8 @@ def main() -> int:
     latest_logs = latest_probe_records()
 
     if args.fix_contexts:
+        if args.inventory_out:
+            ap.error("--fix-contexts no escribe inventario; ejecuta --check --inventory-out")
         approve = {s.strip() for s in args.approve_contexts.split(",") if s.strip()}
         return run_fix_contexts(cfg, dev_cat, or_cat, gw_ctx, approve)
 
@@ -965,19 +1181,18 @@ def main() -> int:
                 continue
             pp = paid_probes.get(mid)
             if pp is not None:
-                if pp["status"] != "tool_ok":
+                # Un fallo temporal (429/cooldown/timeout) no prueba que el
+                # modelo sea inusable: no se oculta por eso.
+                if pp["status"] != "tool_ok" and probe_temporary_reason(pp) is None:
                     to_hide.append(mid)
             elif provider == "openrouter" and or_cat.get(mid, {}).get("precio0") is False:
                 to_hide.append(mid)
         if cls in ("usable", "usable_sin_probe", "mal_configurado") and to_hide:
             hide_entries[provider] = to_hide
-        # Deshabilitar exige evidencia e2e de fallo en este run; sin ella, solo reportar.
-        free_ok = any(p["status"] == "tool_ok" for p in probes.values())
-        paid_ok = any(p["status"] == "tool_ok" for p in paid_probes.values())
-        has_evidence = bool(
-            (probes and not free_ok)
-            or (paid_probes and not paid_ok and not free_ok)
-        )
+        # Deshabilitar exige evidencia e2e de fallo duro en este run; un
+        # rate-limit/cooldown/timeout deja al proveedor en "sin evidencia".
+        has_evidence = probes_all_hard_fail(probes) or (
+            not probes and probes_all_hard_fail(paid_probes))
         if cls in ("sin_credenciales", "solo_pago", "error_proveedor") and provider not in disabled_now:
             if has_evidence:
                 add_disabled.append(provider)
@@ -1042,8 +1257,10 @@ def main() -> int:
                     "served_model": res.get("served_model"),
                 })
                 if res.get("status") == "tool_ok":
+                    # Nombre limpio sin prefijo; OpenCode ya agrupa por proveedor
+                    model_short = cand["id"].split("/")[-1] if "/" in cand["id"] else cand["id"]
                     add_models.setdefault(gprov, {})[cand["id"]] = {
-                        "name": f"{prefix} {cand['id']}"
+                        "name": f"{prefix} {model_short}"
                                 + (" (contexto estimado)" if not cand.get("context_length") else ""),
                         "tool_call": True,
                         "cost": {"input": 0, "output": 0},
@@ -1064,8 +1281,10 @@ def main() -> int:
                 cand["probe"] = {"status": "tool_ok", "date": rec.get("date"),
                                  "error": None, "rate_limit": rec.get("rate_limit"),
                                  "from_log": True}
+                # Nombre limpio sin prefijo; OpenCode ya agrupa por proveedor
+                model_short = cand["id"].split("/")[-1] if "/" in cand["id"] else cand["id"]
                 add_models.setdefault(gprov, {})[cand["id"]] = {
-                    "name": f"{prefix} {cand['id']}"
+                    "name": f"{prefix} {model_short}"
                             + (" (contexto estimado)" if not cand.get("context_length") else ""),
                     "tool_call": True,
                     "cost": {"input": 0, "output": 0},
@@ -1181,6 +1400,16 @@ def main() -> int:
                          "add_models": {p: sorted(e) for p, e in add_models.items()},
                          "unverified": unverified},
         }, indent=2, ensure_ascii=False))
+
+    if args.inventory_out:
+        inv_path = (default_inventory_path()
+                    if args.inventory_out is INVENTORY_DEFAULT
+                    else Path(args.inventory_out))
+        inv_path = write_inventory(inv_path, results, selector,
+                                   cfg, latest_logs, or_cat, dev_cat, gw_ctx,
+                                   discovery_results)
+        print(f"\n[INVENTARIO] {inv_path} — "
+              f"{sum(len(r['free_candidates']) for r in results)} gratuitos visibles")
 
     if not apply_mode:
         print("\n[CHECK] No se ha tocado la config.")
