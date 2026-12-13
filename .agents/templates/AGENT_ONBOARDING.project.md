@@ -63,5 +63,27 @@ bash scripts/agent/secret-locate.sh --list
 - [Ej: Todos los hooks deben exportar `isLoading`].
 - [Ej: Los estilos se gestionan con Vanilla CSS].
 
+## Delegación a OpenCode (ahorro de cuota)
+
+Regla global: `.agents/rules/opencode-delegation.md` (instalada por `sync.sh`).
+
+**Comando canónico**:
+```bash
+bash scripts/agent/opencode-dispatch.sh \
+  --task-id <ID> \
+  --model <provider/model> \
+  --auto-fallback \
+  --max-fallbacks 3 \
+  --skill <nombre> \
+  --instruction "..." \
+  --json
+```
+
+**Regenerar inventario de modelos** (si >7 días o falta):
+```bash
+python3 scripts/ops/opencode-models-cleanup.py --check --inventory-out
+```
+
 ---
+
 *Copia este archivo en `.agents/AGENT_ONBOARDING.md` de tu nuevo proyecto y rellena los datos.*

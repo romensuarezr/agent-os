@@ -97,5 +97,4 @@ jobs:
         run: python3 -m pip install --quiet pyyaml
 
       - name: Run control plane validation
-        continue-on-error: true  # Quitar continue-on-error al mergear T-279
         run: bash tests/validate-control-plane.sh
