@@ -1,7 +1,7 @@
 # Sprint 53 — 2026-12-13 → 2026-12-18
 
 ## Estado
-✅ Cerrado
+✅ Completado
 
 ## Tareas
 | ID | Descripción | Tamaño | Estado | Dependencias | Task file |
