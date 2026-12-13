@@ -4,7 +4,7 @@
 **Veredicto**: con-fallos (no abort)
 
 ## Estado
-✅ Finalizado — con T-265 en ⚠️ Parcial (ver «Integración y merges»)
+✅ Completado (T-265 en ⚠️ Parcial, absorbido por T-271 — ver «Integración y merges»)
 
 ## Hallazgos de la corrida E2E
 
