@@ -104,6 +104,11 @@ skills:
     scope: universal
     description: Protocolo estricto de desarrollo para evitar duplicación de código
       e imponer reutilización.
+  inferencia-gratuita:
+    scope: stack
+    description: Qué pila de inferencia gratuita hay (FreeLLMAPI, OmniRoute), qué
+      combo usar cuándo y cómo verificar antes de confiar, incluido tool calling.
+      Solo modelos gratuitos verificados; Ollama local no apto para agentes.
   infisical-secrets:
     scope: infra
     infra:
