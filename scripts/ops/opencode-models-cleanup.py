@@ -1064,6 +1064,12 @@ def main() -> int:
     ap.add_argument("--probe-max-age", type=float, default=7.0, metavar="DIAS",
                     help="antiguedad maxima (dias) de un veredicto para aplicar desde registro "
                          "(defecto 7)")
+    ap.add_argument("--probe-missing", action="store_true",
+                    help="junto a --check: re-probar TODOS los gratuitos visibles con probe "
+                         "ausente/None o caducado (probe_age_days >= --probe-max-age) en todos "
+                         "los proveedores del selector, secuencial con --pause; reintenta 1 vez "
+                         "si el fallo es transitorio y, si sigue, registra temporary y no oculta; "
+                         "nunca modifica opencode.jsonc sin --apply")
     ap.add_argument("--fix-contexts", action="store_true",
                     help="proponer correccion de contextos estimados desde catalogos; "
                          "aplica solo lo aprobado por modelo (TTY o --approve-contexts)")
@@ -1102,7 +1108,7 @@ def main() -> int:
         approve = {s.strip() for s in args.approve_contexts.split(",") if s.strip()}
         return run_fix_contexts(cfg, dev_cat, or_cat, gw_ctx, approve)
 
-    if probe_providers or (args.discover and args.probe_discovered):
+    if probe_providers or args.probe_missing or (args.discover and args.probe_discovered):
         SENTINEL_PATH.write_text(SENTINEL_TOKEN + "\n")
 
     results: List[Dict[str, Any]] = []
@@ -1169,6 +1175,49 @@ def main() -> int:
         if provider in probe_providers and args.probe_paid:
             for mid in paid_ids:
                 paid_probes[mid] = probe_e2e(provider, mid)
+
+        # --- --probe-missing: re-probar gratuitos con probe ausente o caducado ---
+        # Candidatos: probe ausente/None o probe_age_days(probe) >= probe_max_age
+        # (edad desconocida tambien cuenta como ausente). Un probe vigente
+        # (< probe_max_age) NO se re-prueba, sea cual sea su estado.
+        if args.probe_missing and free:
+            probed = 0
+            for f in free:
+                rec = latest_logs.get((provider, f["id"]))
+                if rec is not None:
+                    age = probe_age_days(rec)
+                    if age is not None and age < args.probe_max_age:
+                        continue
+                if probed:
+                    time.sleep(max(0.0, args.pause))
+                probed += 1
+                res = probe_e2e(provider, f["id"])
+                if is_transient_probe(res):
+                    # Un reintento tras pausa ante fallo transitorio (como --probe-only).
+                    time.sleep(max(0.0, args.pause))
+                    res2 = probe_e2e(provider, f["id"])
+                    res2["attempts"] = 2
+                    res2["retry_of"] = f"{res.get('status')}: {res.get('error')}"
+                    res = res2
+                # Registrar siempre el veredicto; si sigue transitorio (429/
+                # timeout/cooldown/5xx) el inventario lo marca temporary.
+                record = {
+                    "date": res.get("date"), "provider": provider, "model": f["id"],
+                    "status": res.get("status"), "error": res.get("error"),
+                    "tool": res.get("tool"), "reason": f["reason"],
+                    "context_length": f.get("context_length"),
+                    "rate_limit": res.get("rate_limit"),
+                    "served_model": res.get("served_model"),
+                    "via": "opencode-run",
+                }
+                if res.get("attempts") is not None:
+                    record["attempts"] = res["attempts"]
+                if res.get("retry_of") is not None:
+                    record["retry_of"] = res["retry_of"]
+                append_probe_log(record)
+                # Actualizar latest_logs para que write_inventory lo refleje inmediatamente
+                latest_logs[(provider, f["id"])] = res
+                # NO se oculta el modelo aunque falle (regla: temporal no es evidencia)
 
         cls = classify_provider(provider, disabled_now, probes, creds, free)
 

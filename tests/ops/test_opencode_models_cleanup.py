@@ -7,7 +7,9 @@ TTL del apply-from-log y heuristica de reintentos transitorios.
 Uso: python3 -m unittest tests.ops.test_opencode_models_cleanup -v
   o: python3 tests/ops/test_opencode_models_cleanup.py
 """
+import contextlib
 import importlib.util
+import io
 import json
 import sys
 import tempfile
@@ -339,6 +341,191 @@ class TestWriteInventory(unittest.TestCase):
         self.assertNotIn("sk-secret", text)
         self.assertNotIn("secret.example", text)
         self.assertNotIn("paid-model", text)
+
+
+class TestProbeMissing(unittest.TestCase):
+    """Tests offline para --probe-missing (mockeando probe_e2e y append_probe_log)."""
+
+    _PATCHED = ("probe_e2e", "append_probe_log", "latest_probe_records",
+                "selector_providers", "read_jsonc", "credential_sources",
+                "openrouter_catalog", "models_dev_catalog", "auth_providers",
+                "db_credential_providers", "gateway_catalog", "SENTINEL_PATH")
+
+    def setUp(self):
+        self._orig = {name: getattr(mod, name) for name in self._PATCHED}
+        self._td = tempfile.TemporaryDirectory()
+        mod.SENTINEL_PATH = Path(self._td.name) / "sentinel.txt"
+
+    def tearDown(self):
+        for name, value in self._orig.items():
+            setattr(mod, name, value)
+        self._td.cleanup()
+
+    def _run_main(self, *extra):
+        old_argv = sys.argv
+        sys.argv = ["cleanup", "--check", "--probe-missing",
+                    "--probe-max-age", "7", "--pause", "0", *extra]
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                return mod.main()
+        finally:
+            sys.argv = old_argv
+
+    def test_probe_missing_none_and_expired(self):
+        """Prueba modelos con probe None y caducados (>= probe_max_age) en proveedores no-gateway."""
+        # Mock: selector devuelve openrouter y opencode con modelos gratuitos
+        mod.selector_providers = lambda: {
+            "openrouter": ["modelo1:free", "modelo2:free", "modelo3:free"],
+            "opencode": ["modelo4:free", "modelo5:free"],
+            "unorouter": ["modelo6:free"],
+        }
+        mod.read_jsonc = lambda p: {"disabled_providers": []}
+        mod.credential_sources = lambda *a, **k: ["env:KEY"]
+        mod.openrouter_catalog = lambda: {
+            "modelo1:free": {"precio0": True, "context_length": 32768, "output_length": 4096, "tools": True, "pricing": {}},
+            "modelo2:free": {"precio0": True, "context_length": 32768, "output_length": 4096, "tools": True, "pricing": {}},
+            "modelo3:free": {"precio0": True, "context_length": 32768, "output_length": 4096, "tools": True, "pricing": {}},
+        }
+        mod.models_dev_catalog = lambda: {
+            "opencode": {"modelo4:free": {"context": 8192, "output": 2048, "tools": True, "cost": None}},
+            "unorouter": {"modelo6:free": {"context": 16384, "output": 4096, "tools": True, "cost": None}},
+        }
+
+        # Mock probe_e2e: devuelve tool_ok para modelo1, fallo para modelo2, timeout para modelo3
+        call_log = []
+        def mock_probe_e2e(provider, model_id):
+            call_log.append((provider, model_id))
+            if model_id == "modelo1:free":
+                return {"status": "tool_ok", "error": None, "date": "2026-01-01T00:00:00", "rate_limit": None, "tool": "read", "served_model": None}
+            if model_id == "modelo2:free":
+                return {"status": "fallo", "error": "upstream error", "date": "2026-01-01T00:00:00", "rate_limit": None, "tool": None, "served_model": None}
+            if model_id == "modelo3:free":
+                return {"status": "timeout", "error": "timeout 150s", "date": "2026-01-01T00:00:00", "rate_limit": None, "tool": None, "served_model": None}
+            if model_id == "modelo4:free":
+                return {"status": "tool_ok", "error": None, "date": "2026-01-01T00:00:00", "rate_limit": None, "tool": "read", "served_model": None}
+            if model_id == "modelo5:free":
+                return {"status": "timeout", "error": "timeout 150s", "date": "2026-01-01T00:00:00", "rate_limit": None, "tool": None, "served_model": None}
+            if model_id == "modelo6:free":
+                return {"status": "tool_ok", "error": None, "date": "2026-01-01T00:00:00", "rate_limit": None, "tool": "read", "served_model": None}
+            return {"status": "fallo", "error": "unknown", "date": "2026-01-01T00:00:00", "rate_limit": None}
+
+        log_records = []
+        def mock_append_probe_log(rec):
+            log_records.append(rec)
+
+        # latest_logs: modelo1 vigente (1 dia), modelo2 sin registro (None), modelo3 caducado (30 dias)
+        def mock_latest_probe_records():
+            return {
+                ("openrouter", "modelo1:free"): {"status": "tool_ok", "date": days_ago(1), "error": None, "rate_limit": None, "tool": "read"},
+                ("openrouter", "modelo3:free"): {"status": "tool_ok", "date": days_ago(30), "error": None, "rate_limit": None, "tool": "read"},
+                # modelo2:free no tiene registro
+                # opencode modelos no tienen registro
+            }
+
+        mod.probe_e2e = mock_probe_e2e
+        mod.append_probe_log = mock_append_probe_log
+        mod.latest_probe_records = mock_latest_probe_records
+
+        rc = self._run_main()
+
+        self.assertEqual(rc, 0)
+        # Verificar que se llamo probe_e2e para modelos sin probe (modelo2) y caducado (modelo3)
+        # y para opencode (modelo4, modelo5) y unorouter (modelo6)
+        called = {(p, m) for p, m in call_log}
+        self.assertIn(("openrouter", "modelo2:free"), called)  # sin probe
+        self.assertIn(("openrouter", "modelo3:free"), called)  # caducado (30 dias > 7)
+        self.assertIn(("opencode", "modelo4:free"), called)    # sin probe
+        self.assertIn(("opencode", "modelo5:free"), called)    # sin probe
+        self.assertIn(("unorouter", "modelo6:free"), called)   # sin probe
+        # modelo1 NO debe reprobarse (probe vigente < 7 dias)
+        self.assertNotIn(("openrouter", "modelo1:free"), called)
+        # Verificar logs registrados
+        self.assertTrue(len(log_records) >= 5)
+
+    def test_probe_missing_transient_keeps_visible(self):
+        """Ante rate_limit/timeout, el modelo se conserva con estado temporary (no se oculta)."""
+        mod.selector_providers = lambda: {
+            "openrouter": ["modelo_timeout:free"],
+        }
+        mod.read_jsonc = lambda p: {"disabled_providers": []}
+        mod.credential_sources = lambda *a, **k: ["env:KEY"]
+        mod.openrouter_catalog = lambda: {
+            "modelo_timeout:free": {"precio0": True, "context_length": 32768, "output_length": 4096, "tools": True, "pricing": {}},
+        }
+        mod.models_dev_catalog = lambda: {}
+
+        call_count = {"n": 0}
+        def mock_probe_e2e(provider, model_id):
+            call_count["n"] += 1
+            if call_count["n"] == 1:
+                return {"status": "timeout", "error": "timeout 150s", "date": "2026-01-01T00:00:00", "rate_limit": None, "tool": None, "served_model": None}
+            # Reintento: sigue siendo timeout (transitorio)
+            return {"status": "timeout", "error": "timeout 150s", "date": "2026-01-01T00:00:01", "rate_limit": None, "tool": None, "served_model": None}
+
+        log_records = []
+        def mock_append_probe_log(rec):
+            log_records.append(rec)
+
+        def mock_latest_probe_records():
+            return {}
+
+        mod.probe_e2e = mock_probe_e2e
+        mod.append_probe_log = mock_append_probe_log
+        mod.latest_probe_records = mock_latest_probe_records
+
+        rc = self._run_main()
+
+        self.assertEqual(rc, 0)
+        # Dos llamadas: inicial + reintento unico ante fallo transitorio
+        self.assertEqual(call_count["n"], 2)
+        self.assertEqual(len(log_records), 1)  # solo el resultado final tras reintento
+        last_rec = log_records[-1]
+        self.assertEqual(last_rec["status"], "timeout")
+        self.assertEqual(last_rec["attempts"], 2)
+        # Sigue transitorio -> temporary: el modelo se conserva visible (sin --apply
+        # no hay cambios de config y rc=0; el inventario lo marca temporary).
+        self.assertEqual(mod.probe_temporary_reason(last_rec), "timeout")
+
+    def test_probe_missing_rate_limit_temporary_and_inventory(self):
+        """Ante 429: sin reintento (no transitorio para is_transient_probe),
+        el modelo sigue visible y el inventario lo marca temporary al instante."""
+        mod.selector_providers = lambda: {"openrouter": ["modelo_429:free"]}
+        mod.read_jsonc = lambda p: {"disabled_providers": []}
+        mod.credential_sources = lambda *a, **k: ["env:KEY"]
+        mod.openrouter_catalog = lambda: {
+            "modelo_429:free": {"precio0": True, "context_length": 32768,
+                                "output_length": 4096, "tools": True, "pricing": {}},
+        }
+        mod.models_dev_catalog = lambda: {}
+        mod.latest_probe_records = lambda: {}
+
+        calls = []
+
+        def mock_probe_e2e(provider, model_id):
+            calls.append((provider, model_id))
+            return {"status": "fallo", "error": "HTTP 429: too many requests",
+                    "date": time.strftime("%Y-%m-%dT%H:%M:%S"),
+                    "rate_limit": {"retry-after": "30"}, "tool": None,
+                    "served_model": None}
+
+        log_records = []
+        mod.probe_e2e = mock_probe_e2e
+        mod.append_probe_log = log_records.append
+
+        with tempfile.TemporaryDirectory() as td:
+            inv = Path(td) / "inv.json"
+            rc = self._run_main("--inventory-out", str(inv))
+            data = json.loads(inv.read_text())
+        self.assertEqual(rc, 0)
+        # is_transient_probe no reintenta 429: una sola llamada, un registro.
+        self.assertEqual(calls, [("openrouter", "modelo_429:free")])
+        self.assertEqual(len(log_records), 1)
+        self.assertEqual(mod.probe_temporary_reason(log_records[0]), "rate_limit")
+        # El inventario refleja el veredicto recien guardado y conserva el modelo.
+        entries = data["providers"]["openrouter"]["models"]
+        self.assertEqual([e["id"] for e in entries], ["modelo_429:free"])
+        self.assertEqual(entries[0]["probe"]["status"], "fallo")
+        self.assertEqual(entries[0]["probe"]["temporary"], "rate_limit")
 
 
 if __name__ == "__main__":

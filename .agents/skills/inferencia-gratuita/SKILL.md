@@ -48,6 +48,14 @@ python3 scripts/ops/opencode-models-cleanup.py --check
 # reintento único ante fallos transitorios; persiste veredictos)
 python3 scripts/ops/opencode-models-cleanup.py --check --probe-only freellmapi
 
+# Re-probar TODOS los gratuitos visibles con probe ausente/None o caducado
+# (>= probe_max_age) en TODOS los proveedores del selector (openrouter,
+# opencode, unorouter, freellmapi, omniroute...). Secuencial con --pause,
+# reintenta 1 vez si fallo transitorio; si sigue transitorio, registra
+# como temporary y NO oculta el modelo. Requiere --check; nunca modifica
+# opencode.jsonc sin --apply. Inventario refleja veredictos recién guardados.
+python3 scripts/ops/opencode-models-cleanup.py --check --probe-missing --inventory-out
+
 # Descubrir candidatos en gateways y probarlos con tool call directo
 python3 scripts/ops/opencode-models-cleanup.py --check \
   --discover freellmapi --discover omniroute --probe-discovered
