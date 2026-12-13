@@ -141,7 +141,7 @@ Tabla canónica de utilidades operativas y diagnóstico determinista:
 | `scripts/agent/deliberate-plan.sh` | Motor determinista de arbitraje Coder-Reviewer con timeout 5s y degradación offline a `SIN_REVISOR` | $0 |
 | `scripts/agent/design-digest.sh` | Generador de registro histórico de diseño con redacción obligatoria (`lib/redact.sh`) y fail-closed | $0 |
 | `scripts/agent/check-session.sh` | Diagnóstico de contexto y pre-flight determinista de sesión de desarrollo | $0 |
-| `scripts/agent/check-tooling-updates.sh` | Sonda de actualizaciones: servicios desplegados por defecto (`--deployed`), CLIs con `--local` y dedup offline con `--dedup-check` | $0 |
+| `scripts/agent/check-tooling-updates.sh` | Sonda de actualizaciones: servicios desplegados por defecto (`--deployed`), CLIs con `--local` (obligatorio en CI/satélites sin SSH) y dedup offline con `--dedup-check` | $0 |
 | `scripts/ops/deployed-inventory.py` | Inventario read-only de contenedores VPS/Coolify por SSH, cruce con el registro y comparación de tag/digest contra upstream | $0 |
 | `scripts/agent/check-sprint.sh` | Verificación de estado de tareas del sprint activo | $0 |
 | `scripts/agent/close-task.sh` | Cierre atómico de tarea, archivado de task file y digest de diseño | $0 |

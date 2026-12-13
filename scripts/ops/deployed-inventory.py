@@ -668,9 +668,12 @@ _SSH_LIST = "docker ps -aq | xargs -r docker inspect"
 
 
 def ssh_run(alias: str, remote_command: str, timeout: float = SSH_TIMEOUT) -> tuple[int, str, str]:
+    # BatchMode=yes rechaza hosts desconocidos sin prompt interactivo (fallback no-interactivo).
+    # StrictHostKeyChecking=yes evita añadir claves automáticamente; requiere known_hosts previo.
     command = [
         "ssh",
         "-o", "BatchMode=yes",
+        "-o", "StrictHostKeyChecking=yes",
         "-o", f"ConnectTimeout={max(2, int(timeout))}",
         alias,
         remote_command,

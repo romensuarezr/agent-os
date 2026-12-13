@@ -40,9 +40,9 @@ if [ "$SHOW_HELP" = true ]; then
   if type show_help >/dev/null 2>&1; then
     show_help "check-tooling-updates.sh" \
       "bash scripts/agent/check-tooling-updates.sh [--deployed|--local] [--tool <nombre>] [--check] [--json] [--generate-inbox] [--dedup-check <tool> <version>]" \
-      "Inspecciona de forma determinista las versiones de la flota. Por defecto inventaría los servicios desplegados (SSH + registros upstream); con --local revisa los CLIs del host." \
+      "Inspecciona de forma determinista las versiones de la flota. Por defecto inventaría los servicios desplegados (SSH + registros upstream); con --local revisa los CLIs del host. CI y satélites sin SSH deben usar --local." \
       "--deployed           Sonda de servicios desplegados en VPS/Coolify (por defecto): tags, digests y auto-gestión." \
-      "--local              Sonda clásica de CLIs locales (opencode, hermes, orca, infisical, glances)." \
+      "--local              Sonda clásica de CLIs locales (opencode, hermes, orca, infisical, glances). Obligatorio en CI/satélites sin SSH." \
       "--tool <nombre>      Filtra la inspección a una herramienta concreta." \
       "--check              Modo auditoría: exit 1 si hay actualizaciones, 2 ante error/rate limit o entradas sin verificar con --strict, 0 si todo está al día." \
       "--json               Emite el informe estructurado en formato JSON." \
@@ -53,6 +53,7 @@ if [ "$SHOW_HELP" = true ]; then
       "ejemplo: bash scripts/agent/check-tooling-updates.sh --check"
   else
     echo "Uso: bash scripts/agent/check-tooling-updates.sh [--deployed|--local] [--tool <nombre>] [--check] [--json] [--generate-inbox] [--dedup-check <tool> <version>] [-h|--help]"
+    echo "NOTA: CI y satélites sin SSH deben usar --local"
     exit 0
   fi
 fi
