@@ -392,7 +392,7 @@ fi
 # 3b. Scripts de operaciones (scripts/ops)
 if [ -d "$AGENT_OS_OPS" ]; then
     echo "  Sincronizando scripts de operaciones (scripts/ops)..."
-    for ops_sc in "$AGENT_OS_OPS"/*.sh; do
+    for ops_sc in "$AGENT_OS_OPS"/*.sh "$AGENT_OS_OPS"/*.py; do
         [ -f "$ops_sc" ] || continue
         ops_name=$(basename "$ops_sc")
         sync_file "$ops_sc" "$TARGET_OPS/$ops_name" "ops: $ops_name"
@@ -406,9 +406,20 @@ fi
 if [ -d "$AGENT_OS_SKILLS" ]; then
     echo "  Sincronizando skills activas en destino..."
     mkdir -p "$TARGET_SKILLS"
+    # Skills obligatorias/base que SÍ se crean en el satélite aunque no existan allí
+    MANDATORY_SKILLS="orchestrator inferencia-gratuita"
     for skill in "$AGENT_OS_SKILLS"/*; do
         [ -e "$skill" ] || continue
         skill_name=$(basename "$skill")
+        
+        # Determinar si es skill obligatoria (sí se crea aunque no exista en destino)
+        is_mandatory=false
+        for mandatory in $MANDATORY_SKILLS; do
+            if [ "$skill_name" = "$mandatory" ]; then
+                is_mandatory=true
+                break
+            fi
+        done
         
         # Si el proyecto hijo no tiene instalada esta skill, verificar si tiene la versión legacy .md
         if [ ! -e "$TARGET_SKILLS/$skill_name" ]; then
@@ -424,6 +435,23 @@ if [ -d "$AGENT_OS_SKILLS" ]; then
                     mv "$TARGET_SKILLS/${skill_name}.md" "$TARGET_SKILLS/$skill_name/SKILL.md" 2>/dev/null || true
                     TOUCHED_FILES+=(".agents/skills/${skill_name}.md")
                 fi
+            elif [ "$is_mandatory" = true ]; then
+                # Skill obligatoria: se crea en el satélite aunque no exista
+                if [ "$DRY_RUN" = true ]; then
+                    echo "    [dry-run] crear skill obligatoria: $skill_name"
+                    DRY_RUN_CREATE+=(".agents/skills/$skill_name/")
+                else
+                    echo "    [crear] skill obligatoria: $skill_name"
+                    mkdir -p "$TARGET_SKILLS/$skill_name"
+                    # Sincronizar recursivamente desde el core
+                    while IFS= read -r fsrc; do
+                        rel_path="${fsrc#"$AGENT_OS_SKILLS/"}"
+                        fdst="$TARGET_SKILLS/$rel_path"
+                        sync_file "$fsrc" "$fdst" "skill: $rel_path"
+                    done < <(find "$skill" -type f)
+                    TOUCHED_FILES+=(".agents/skills/$skill_name/")
+                fi
+                continue
             else
                 if [ "$DRY_RUN" = true ]; then
                     echo "    [dry-run] omitir skill no presente en hijo: $skill_name"
@@ -477,8 +505,39 @@ if [ -d "$AGENT_OS_PATH/.agents/config" ] && [ -d "$TARGET_PROJECT/.agents/confi
         if [ "$cfg_name" = "fleet.yaml" ] || [ "$cfg_name" = "fleet.local.yaml" ]; then
             continue
         fi
+        # NO sincronizar model-inventory.yaml (se genera localmente en cada proyecto)
+        if [ "$cfg_name" = "model-inventory.yaml" ]; then
+            continue
+        fi
         sync_file "$cfg" "$TARGET_PROJECT/.agents/config/$cfg_name" "config: $cfg_name"
     done
+fi
+
+# 6c. Sincronizar model-denylist.yaml (obligatorio, se crea aunque no exista en destino)
+MODEL_DENYLIST_SRC="$AGENT_OS_PATH/.agents/config/model-denylist.yaml"
+MODEL_DENYLIST_DST="$TARGET_PROJECT/.agents/config/model-denylist.yaml"
+if [ -f "$MODEL_DENYLIST_SRC" ]; then
+    echo "  Sincronizando model-denylist.yaml..."
+    if [ "$DRY_RUN" = true ]; then
+        if [ ! -f "$MODEL_DENYLIST_DST" ]; then
+            echo "    [dry-run] crear: config: model-denylist.yaml"
+            DRY_RUN_CREATE+=(".agents/config/model-denylist.yaml")
+        elif ! cmp -s "$MODEL_DENYLIST_SRC" "$MODEL_DENYLIST_DST"; then
+            echo "    [dry-run] diferir: config: model-denylist.yaml (personalización local o actualización disponible)"
+            DRY_RUN_MODIFY+=(".agents/config/model-denylist.yaml")
+        else
+            echo "    [dry-run] idéntico: config: model-denylist.yaml"
+        fi
+    else
+        mkdir -p "$(dirname "$MODEL_DENYLIST_DST")"
+        if [ ! -f "$MODEL_DENYLIST_DST" ] || ! cmp -s "$MODEL_DENYLIST_SRC" "$MODEL_DENYLIST_DST"; then
+            cp "$MODEL_DENYLIST_SRC" "$MODEL_DENYLIST_DST"
+            echo "    [sincronizado] config: model-denylist.yaml"
+            TOUCHED_FILES+=(".agents/config/model-denylist.yaml")
+        else
+            echo "    [sync] config: model-denylist.yaml (idéntico)"
+        fi
+    fi
 fi
 
 # 7. Propagación de templates de docs y templates de root a proyectos hijos existentes
