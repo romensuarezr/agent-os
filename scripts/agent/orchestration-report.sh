@@ -387,5 +387,34 @@ else:
     print(f"  • Tareas con cajas disjuntas e independientes: {', '.join(independent_tasks) if independent_tasks else 'Ninguna'}")
     print(f"  • Modo de ejecución observado: {parallel_mode.upper()}")
     print(f"  • Diagnóstico determinista: {parallel_diag}")
+
+    # DELEGACIÓN REAL A OPENCODE (desde opencode-dispatches.jsonl)
+    dispatch_path = os.path.join(root_dir, ".agents", "context", "opencode-dispatches.jsonl")
+    if os.path.isfile(dispatch_path):
+        print("\n🤖 DELEGACIÓN REAL A OPENCODE:")
+        print(f"{'TASK_ID':<10} {'MODELO_USADO':<28} {'INTENTOS':<8} {'LATENCIA_S':<10} {'FALLBACKS':<9} {'VEREDICTO'}")
+        print("-" * 90)
+        try:
+            with open(dispatch_path, "r", encoding="utf-8", errors="ignore") as f:
+                for line in f:
+                    line_str = line.strip()
+                    if not line_str:
+                        continue
+                    try:
+                        obj = json.loads(line_str)
+                        tid = obj.get("task_id", "N/A")
+                        model_used = obj.get("model_used", "N/A")[:27]
+                        attempts = str(obj.get("attempts", "N/A"))
+                        duration_s = obj.get("duration_s", 0)
+                        if isinstance(duration_s, float):
+                            duration_s = round(duration_s, 2)
+                        fallbacks = str(obj.get("fallback_events", 0))
+                        status = obj.get("status", "N/A")
+                        print(f"{tid:<10} {model_used:<28} {attempts:<8} {duration_s:<10} {fallbacks:<9} {status}")
+                    except Exception:
+                        pass
+        except Exception:
+            pass
+
     print("=" * 80)
 PYEOF

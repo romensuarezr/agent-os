@@ -501,10 +501,21 @@ while true; do
                 done
                 models_tried_json="${models_tried_json%,}"
                 models_tried_json+="]"
-                echo "{\"task_id\": \"$TASK_ID\", \"model\": \"$CURRENT_MODEL\", \"status\": \"GATE_REQUIRED\", \"exit_code\": 30, \"reason\": \"MAX_FALLBACKS_REACHED\", \"model_used\": \"$CURRENT_MODEL\", \"models_tried\": $models_tried_json, \"fallback_events\": $fallback_events}"
+                result_json="{\"task_id\": \"$TASK_ID\", \"model\": \"$CURRENT_MODEL\", \"status\": \"GATE_REQUIRED\", \"exit_code\": 30, \"reason\": \"MAX_FALLBACKS_REACHED\", \"timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\", \"model_requested\": \"$MODEL\", \"attempts\": $((logic_attempts + 1)), \"duration_s\": $duration_s, \"judge_exit_code\": $exit_code, \"model_used\": \"$CURRENT_MODEL\", \"models_tried\": $models_tried_json, \"fallback_events\": $fallback_events}"
+                echo "$result_json"
             else
                 echo "Task $TASK_ID requires gate after $fallback_events fallbacks, model_used=$CURRENT_MODEL" >&2
+                models_tried_json="["
+                for m in "${MODELS_TRIED[@]}"; do
+                    models_tried_json+="\"$m\","
+                done
+                models_tried_json="${models_tried_json%,}"
+                models_tried_json+="]"
+                result_json="{\"task_id\": \"$TASK_ID\", \"model\": \"$CURRENT_MODEL\", \"status\": \"GATE_REQUIRED\", \"exit_code\": 30, \"reason\": \"MAX_FALLBACKS_REACHED\", \"timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\", \"model_requested\": \"$MODEL\", \"attempts\": $((logic_attempts + 1)), \"duration_s\": $duration_s, \"judge_exit_code\": $exit_code, \"model_used\": \"$CURRENT_MODEL\", \"models_tried\": $models_tried_json, \"fallback_events\": $fallback_events}"
             fi
+            # Log to JSONL (fail-soft)
+            mkdir -p "$WORKTREE/.agents/context" 2>/dev/null || true
+            echo "$result_json" >> "$WORKTREE/.agents/context/opencode-dispatches.jsonl" 2>/dev/null || true
             exit 30
         fi
 
@@ -526,10 +537,21 @@ while true; do
                 done
                 models_tried_json="${models_tried_json%,}"
                 models_tried_json+="]"
-                echo "{\"task_id\": \"$TASK_ID\", \"model\": \"$MODEL\", \"status\": \"GATE_REQUIRED\", \"exit_code\": 30, \"reason\": \"ALL_CANDIDATES_EXHAUSTED\", \"model_used\": \"$CURRENT_MODEL\", \"models_tried\": $models_tried_json, \"fallback_events\": $fallback_events}"
+                result_json="{\"task_id\": \"$TASK_ID\", \"model\": \"$MODEL\", \"status\": \"GATE_REQUIRED\", \"exit_code\": 30, \"reason\": \"ALL_CANDIDATES_EXHAUSTED\", \"timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\", \"model_requested\": \"$MODEL\", \"attempts\": $((logic_attempts + 1)), \"duration_s\": $duration_s, \"judge_exit_code\": $exit_code, \"model_used\": \"$CURRENT_MODEL\", \"models_tried\": $models_tried_json, \"fallback_events\": $fallback_events}"
+                echo "$result_json"
             else
                 echo "Task $TASK_ID: all candidates exhausted after $fallback_events fallbacks, model_used=$CURRENT_MODEL" >&2
+                models_tried_json="["
+                for m in "${MODELS_TRIED[@]}"; do
+                    models_tried_json+="\"$m\","
+                done
+                models_tried_json="${models_tried_json%,}"
+                models_tried_json+="]"
+                result_json="{\"task_id\": \"$TASK_ID\", \"model\": \"$MODEL\", \"status\": \"GATE_REQUIRED\", \"exit_code\": 30, \"reason\": \"ALL_CANDIDATES_EXHAUSTED\", \"timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\", \"model_requested\": \"$MODEL\", \"attempts\": $((logic_attempts + 1)), \"duration_s\": $duration_s, \"judge_exit_code\": $exit_code, \"model_used\": \"$CURRENT_MODEL\", \"models_tried\": $models_tried_json, \"fallback_events\": $fallback_events}"
             fi
+            # Log to JSONL (fail-soft)
+            mkdir -p "$WORKTREE/.agents/context" 2>/dev/null || true
+            echo "$result_json" >> "$WORKTREE/.agents/context/opencode-dispatches.jsonl" 2>/dev/null || true
             exit 30
         fi
     fi
@@ -552,10 +574,22 @@ while true; do
             done
             models_tried_json="${models_tried_json%,}"
             models_tried_json+="]"
-            echo "{\"task_id\": \"$TASK_ID\", \"model\": \"$CURRENT_MODEL\", \"status\": \"PASS\", \"attempts\": $((logic_attempts + 1)), \"duration_s\": $duration_s, \"log_dir\": \"$LOG_DIR\", \"judge_exit_code\": $judge_exit_code, \"exit_code\": $exit_code, \"model_used\": \"$CURRENT_MODEL\", \"models_tried\": $models_tried_json, \"fallback_events\": $fallback_events}"
+            result_json="{\"task_id\": \"$TASK_ID\", \"model\": \"$CURRENT_MODEL\", \"status\": \"PASS\", \"timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\", \"model_requested\": \"$MODEL\", \"attempts\": $((logic_attempts + 1)), \"duration_s\": $duration_s, \"log_dir\": \"$LOG_DIR\", \"judge_exit_code\": $judge_exit_code, \"exit_code\": $exit_code, \"model_used\": \"$CURRENT_MODEL\", \"models_tried\": $models_tried_json, \"fallback_events\": $fallback_events}"
+            echo "$result_json"
         else
             echo "Task $TASK_ID passed with model $CURRENT_MODEL in attempt $((logic_attempts + 1))"
+            # Build JSON for logging
+            models_tried_json="["
+            for m in "${MODELS_TRIED[@]}"; do
+                models_tried_json+="\"$m\","
+            done
+            models_tried_json="${models_tried_json%,}"
+            models_tried_json+="]"
+            result_json="{\"task_id\": \"$TASK_ID\", \"model\": \"$CURRENT_MODEL\", \"status\": \"PASS\", \"timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\", \"model_requested\": \"$MODEL\", \"attempts\": $((logic_attempts + 1)), \"duration_s\": $duration_s, \"log_dir\": \"$LOG_DIR\", \"judge_exit_code\": $judge_exit_code, \"exit_code\": $exit_code, \"model_used\": \"$CURRENT_MODEL\", \"models_tried\": $models_tried_json, \"fallback_events\": $fallback_events}"
         fi
+        # Log to JSONL (fail-soft)
+        mkdir -p "$WORKTREE/.agents/context" 2>/dev/null || true
+        echo "$result_json" >> "$WORKTREE/.agents/context/opencode-dispatches.jsonl" 2>/dev/null || true
         exit 0
     fi
     
@@ -576,9 +610,20 @@ while true; do
         done
         models_tried_json="${models_tried_json%,}"
         models_tried_json+="]"
-        echo "{\"task_id\": \"$TASK_ID\", \"model\": \"$CURRENT_MODEL\", \"status\": \"GATE_REQUIRED\", \"attempts\": $logic_attempts, \"duration_s\": $duration_s, \"log_dir\": \"$LOG_DIR\", \"judge_exit_code\": $judge_exit_code, \"exit_code\": $exit_code, \"model_used\": \"$CURRENT_MODEL\", \"models_tried\": $models_tried_json, \"fallback_events\": $fallback_events}"
+        result_json="{\"task_id\": \"$TASK_ID\", \"model\": \"$CURRENT_MODEL\", \"status\": \"GATE_REQUIRED\", \"timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\", \"model_requested\": \"$MODEL\", \"attempts\": $logic_attempts, \"duration_s\": $duration_s, \"log_dir\": \"$LOG_DIR\", \"judge_exit_code\": $judge_exit_code, \"exit_code\": $exit_code, \"model_used\": \"$CURRENT_MODEL\", \"models_tried\": $models_tried_json, \"fallback_events\": $fallback_events}"
+        echo "$result_json"
     else
         echo "Task $TASK_ID requires gate after $logic_attempts attempts with model $CURRENT_MODEL"
+        models_tried_json="["
+        for m in "${MODELS_TRIED[@]}"; do
+            models_tried_json+="\"$m\","
+        done
+        models_tried_json="${models_tried_json%,}"
+        models_tried_json+="]"
+        result_json="{\"task_id\": \"$TASK_ID\", \"model\": \"$CURRENT_MODEL\", \"status\": \"GATE_REQUIRED\", \"timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\", \"model_requested\": \"$MODEL\", \"attempts\": $logic_attempts, \"duration_s\": $duration_s, \"log_dir\": \"$LOG_DIR\", \"judge_exit_code\": $judge_exit_code, \"exit_code\": $exit_code, \"model_used\": \"$CURRENT_MODEL\", \"models_tried\": $models_tried_json, \"fallback_events\": $fallback_events}"
     fi
+    # Log to JSONL (fail-soft)
+    mkdir -p "$WORKTREE/.agents/context" 2>/dev/null || true
+    echo "$result_json" >> "$WORKTREE/.agents/context/opencode-dispatches.jsonl" 2>/dev/null || true
     exit 30
 done

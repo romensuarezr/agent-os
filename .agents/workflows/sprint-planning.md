@@ -406,6 +406,7 @@ El agente presenta el informe consolidado y emite **OBLIGATORIAMENTE** la siguie
 🛣️ Propuesta de Carriles de Ejecución (DAG):
 - Carril 1: [T-XXX → T-YYY] (secuencial: comparten caja de archivos o dependencias)
 - Carril 2: [T-ZZZ] (independiente: caja de archivos disjunta, paralelizable si hay capacidad)
+- Indicar qué tareas se delegarán a OpenCode: `opencode-dispatch.sh --auto-fallback --max-fallbacks 3 --skill <nombre>`
 
 🔬 Estado de Research y Prospección:
 - Scout OSS: Completado en docs/sprints/sprint-[SPRINT_SIGUIENTE]-research.md (Gate Scout-First T-129 verificado)

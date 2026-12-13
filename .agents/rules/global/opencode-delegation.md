@@ -39,3 +39,7 @@ Siempre pasar `--skill <nombre>` explícito si aplica una skill. **Nunca** asumi
 ## Merge / Promote
 Nunca mergear ni `/promote` sin **OK explícito del operador**.  
 Cero secretos en Git.
+
+## Skills de referencia
+- `.agents/skills/orchestrator/SKILL.md`: playbooks, umbral, `/gate` e informe de enrutamiento.
+- `.agents/skills/inferencia-gratuita/SKILL.md`: pasarelas, combos auditados, inventario y probes.

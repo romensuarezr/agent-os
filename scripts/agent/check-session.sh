@@ -255,6 +255,73 @@ if [ -n "$CLEANUP_PY" ] && command -v python3 >/dev/null 2>&1; then
   esac
 fi
 
+# Chequeo local offline ($0 tokens, fail-soft) del inventario de modelos
+INVENTORY_FILE=".agents/config/model-inventory.yaml"
+if [ -f "$INVENTORY_FILE" ] && command -v python3 >/dev/null 2>&1; then
+  INV_RESULT=$(
+    python3 - "$INVENTORY_FILE" 2>/dev/null << 'PYEOF' || true
+import sys
+import yaml
+from datetime import datetime, timezone
+
+inv_file = sys.argv[1]
+try:
+    with open(inv_file, 'r') as f:
+        inv = yaml.safe_load(f)
+except Exception:
+    print("MODEL_INVENTORY_STALE")
+    sys.exit(0)
+
+if 'generated_at' not in inv or inv['generated_at'] is None:
+    print("MODEL_INVENTORY_STALE")
+    sys.exit(0)
+
+def parse_iso(dt_str):
+    dt_str = dt_str.rstrip('Z')
+    if '+' in dt_str or ('-' in dt_str[10:]):
+        return datetime.fromisoformat(dt_str)
+    else:
+        return datetime.fromisoformat(dt_str).replace(tzinfo=timezone.utc)
+
+try:
+    gen_at = parse_iso(inv['generated_at'])
+except Exception:
+    print("MODEL_INVENTORY_STALE")
+    sys.exit(0)
+
+now_utc = datetime.now(timezone.utc)
+age_days = (now_utc - gen_at).total_seconds() / 86400.0
+
+if age_days >= 7:
+    print("MODEL_INVENTORY_STALE")
+else:
+    print("MODEL_INVENTORY_OK")
+PYEOF
+  )
+  case "$INV_RESULT" in
+    *MODEL_INVENTORY_STALE*)
+      YELLOW='\033[0;33m'
+      NC='\033[0m'
+      echo -e "${YELLOW}⚠️  MODEL_INVENTORY_STALE: El inventario de modelos (.agents/config/model-inventory.yaml) tiene >= 7 días o es inválido.${NC}"
+      echo "Guía: python3 scripts/ops/opencode-models-cleanup.py --check --inventory-out"
+      echo "---"
+      ;;
+    *MODEL_INVENTORY_MISSING*)
+      YELLOW='\033[0;33m'
+      NC='\033[0m'
+      echo -e "${YELLOW}⚠️  MODEL_INVENTORY_MISSING: No existe .agents/config/model-inventory.yaml.${NC}"
+      echo "Guía: python3 scripts/ops/opencode-models-cleanup.py --check --inventory-out"
+      echo "---"
+      ;;
+  esac
+elif [ ! -f "$INVENTORY_FILE" ]; then
+  YELLOW='\033[0;33m'
+  NC='\033[0m'
+  echo -e "${YELLOW}⚠️  MODEL_INVENTORY_MISSING: No existe .agents/config/model-inventory.yaml.${NC}"
+  echo "Guía: python3 scripts/ops/opencode-models-cleanup.py --check --inventory-out"
+  echo "---"
+fi
+
 LOCK_FILE=".agent-session.lock"
 
 if [ -f "$LOCK_FILE" ]; then
