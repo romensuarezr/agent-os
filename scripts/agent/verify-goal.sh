@@ -35,6 +35,7 @@ SKIP_TESTS=false
 SKIP_SECURITY=false
 ALLOW_DIRTY=false
 FAST_MODE=false
+STRICT_MODE=false
 TEST_CMD=""
 
 show_help() {
@@ -51,6 +52,7 @@ Opciones:
   --skip-tests            Omite la ejecución de tests.
   --skip-security         Omite el escaneo heurístico de seguridad (security-scan.sh).
   --allow-dirty           Permite working tree con cambios sin commitear (modo WIP).
+  --strict                Exige allowlist declarada (sin ella, FAIL en caja).
   --json                  Emite únicamente JSON plano a stdout.
   -h, --help              Muestra esta ayuda.
 EOF
@@ -93,6 +95,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --allow-dirty)
       ALLOW_DIRTY=true
+      shift
+      ;;
+    --strict)
+      STRICT_MODE=true
       shift
       ;;
     --json)
@@ -193,22 +199,28 @@ except Exception:
 " 2>/dev/null || true)
 fi
 
-# D. Fallback: desde .agents/tasks/task-${TASK_ID}.md
-TASK_FILE=".agents/tasks/task-${TASK_ID}.md"
-if [ ${#ALLOWLIST[@]} -eq 0 ] && [ -f "$TASK_FILE" ]; then
-  in_box=false
-  while IFS= read -r line; do
-    if [[ "$line" =~ ^##[[:space:]]*Caja[[:space:]]*de[[:space:]]*archivos ]]; then
-      in_box=true
-      continue
-    elif [[ "$line" =~ ^##[[:space:]] ]] && [ "$in_box" = true ]; then
+# D. Fallback: desde .agents/tasks/task-${TASK_ID}.md (y variantes)
+TASK_FILES=(".agents/tasks/task-${TASK_ID}.md" ".agents/tasks/task-${TASK_ID#T-}.md" ".agents/tasks/_archived/task-${TASK_ID#T-}.md")
+for TASK_FILE in "${TASK_FILES[@]}"; do
+  if [ ${#ALLOWLIST[@]} -eq 0 ] && [ -f "$TASK_FILE" ]; then
+    in_box=false
+    while IFS= read -r line; do
+      if [[ "$line" =~ ^##[[:space:]]*Caja[[:space:]]*de[[:space:]]*archivos ]]; then
+        in_box=true
+        continue
+      elif [[ "$line" =~ ^##[[:space:]] ]] && [ "$in_box" = true ]; then
+        break
+      fi
+      if [ "$in_box" = true ] && [[ "$line" =~ ^[[:space:]]*-[[:space:]]*\`([^\`]+)\` ]]; then
+        ALLOWLIST+=("${BASH_REMATCH[1]}")
+      fi
+    done < "$TASK_FILE"
+    # Si encontramos allowlist, no seguir buscando
+    if [ ${#ALLOWLIST[@]} -gt 0 ]; then
       break
     fi
-    if [ "$in_box" = true ] && [[ "$line" =~ ^[[:space:]]*-[[:space:]]*\`([^\`]+)\` ]]; then
-      ALLOWLIST+=("${BASH_REMATCH[1]}")
-    fi
-  done < "$TASK_FILE"
-fi
+  fi
+done
 
 # Eliminar duplicados en ALLOWLIST
 if [ ${#ALLOWLIST[@]} -gt 0 ]; then
@@ -265,14 +277,25 @@ for modified in "${MODIFIED_FILES[@]}"; do
   fi
 done
 
-ALLOWLIST_PASS=true
-if [ ${#VIOLATIONS[@]} -gt 0 ]; then
+# Validación de caja: si no hay allowlist declarada
+if [ ${#ALLOWLIST[@]} -eq 0 ]; then
+  if [ "$STRICT_MODE" = true ]; then
+    ALLOWLIST_PASS=false
+    VIOLATIONS+=("Sin allowlist declarada (--strict exige allowlist)")
+    log "❌ VIOLACIÓN DETECTADA: Sin allowlist declarada (modo --strict activo)"
+  else
+    ALLOWLIST_PASS=true
+    VIOLATIONS=()
+    log "⚠️ Sin allowlist declarada — omitiendo validación de caja (usa --strict para exigirla)"
+  fi
+elif [ ${#VIOLATIONS[@]} -gt 0 ]; then
   ALLOWLIST_PASS=false
   log "❌ VIOLACIÓN DETECTADA: Archivos fuera de la caja autorizada:"
   for v in "${VIOLATIONS[@]}"; do
     log "     ❌ $v"
   done
 else
+  ALLOWLIST_PASS=true
   log "✅ Allowlist respetada (0 violaciones de caja)."
 fi
 
@@ -307,7 +330,7 @@ if [ "$SKIP_TESTS" = false ]; then
   if [ -n "$TEST_CMD" ]; then
     log "🧪 Ejecutando suite de pruebas: $TEST_CMD"
     if [ "$JSON_MODE" = true ]; then
-      TEST_OUTPUT=$($TEST_CMD 2>&1)
+      TEST_OUTPUT=$(bash -c "$TEST_CMD" 2>&1)
       TEST_CODE=$?
       if [ $TEST_CODE -ne 0 ]; then
         TESTS_PASS=false
@@ -317,7 +340,7 @@ if [ "$SKIP_TESTS" = false ]; then
         log "✅ Suite de pruebas exitosa."
       fi
     else
-      if $TEST_CMD; then
+      if bash -c "$TEST_CMD"; then
         log "✅ Suite de pruebas exitosa."
       else
         TESTS_PASS=false

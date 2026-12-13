@@ -313,4 +313,126 @@ if "KeyError" in output_str:
 print("Test 12 OK: WORKTREE_ERROR con error 'rama ya existe' y sin KeyError")
 PY
 
+echo "Running Test 13: verify-goal bash -c compound command + task-id prefix + opencode-dispatch --allowlist forward"
+
+# 13a) verify-goal.sh --task-id T-185 --skip-security --allow-dirty --test-cmd "true && true"
+# en un repo git temporal con .agents/tasks/task-185.md (Caja de archivos: foo.txt) y foo.txt modificado
+# -> exit 0 (bash -c ejecuta true && true y resuelve task-185.md aunque --task-id lleve prefijo T-)
+
+TEST13_DIR=$(mktemp -d)
+cleanup_test13() {
+    rm -rf "$TEST13_DIR"
+}
+trap cleanup_test13 EXIT
+
+cd "$TEST13_DIR"
+git init -q
+git config user.email "test@test.com"
+git config user.name "Test"
+
+# Crear estructura de task file
+mkdir -p .agents/tasks
+cat > .agents/tasks/task-185.md <<'TASKEOF'
+## Caja de archivos autorizados
+- `foo.txt`
+TASKEOF
+
+# Crear archivo foo.txt y commitear (task file también commiteado para que no cuente como violación)
+echo "original" > foo.txt
+git add foo.txt .agents/tasks/task-185.md
+git commit -m "initial" -q
+
+# Modificar foo.txt (working tree dirty)
+echo "modified" > foo.txt
+
+# Crear stub de verify-goal que usa el real pero con test-cmd "true && true"
+# El script real verify-goal.sh ahora soporta bash -c "true && true"
+REAL_VERIFY="$REPO_ROOT/scripts/agent/verify-goal.sh"
+
+echo "  Test 13a: verify-goal compound command && task-id prefix"
+set +e
+bash "$REAL_VERIFY" \
+  --task-id T-185 \
+  --skip-security \
+  --allow-dirty \
+  --test-cmd "true && true" \
+  --json > "$STUB_DIR/verify-out.json" 2>"$STUB_DIR/verify-err.log"
+VERIFY_EXIT=$?
+set -e
+
+if [[ $VERIFY_EXIT -ne 0 ]]; then
+  echo "Test 13a FAILED: exit $VERIFY_EXIT (expected 0)" >&2
+  cat "$STUB_DIR/verify-out.json" >&2
+  cat "$STUB_DIR/verify-err.log" >&2
+  exit 1
+fi
+
+python3 - "$STUB_DIR/verify-out.json" <<'PY'
+import json, sys
+with open(sys.argv[1]) as f:
+    data = json.load(f)
+assert data.get("status") == "PASS", f"status={data.get('status')}"
+assert data.get("tests_pass") == True, f"tests_pass={data.get('tests_pass')}"
+print("  Test 13a OK: compound command 'true && true' works with T- prefix task-id")
+PY
+
+# 13b) opencode-dispatch.sh --allowlist "a.txt,b.txt" reenvía --allowlist a.txt,b.txt al juez
+
+echo "  Test 13b: opencode-dispatch --allowlist forwarding"
+
+# Stub de opencode que siempre devuelve 0
+cat > "$TEST13_DIR/opencode-stub13.sh" <<'STUB'
+#!/bin/bash
+exit 0
+STUB
+chmod +x "$TEST13_DIR/opencode-stub13.sh"
+
+# Stub de verify-goal que captura si recibió --allowlist
+cat > "$TEST13_DIR/verify-capture13.sh" <<STUB
+#!/bin/bash
+# Capturar argumentos
+echo "ARGS: \$@" > "$TEST13_DIR/verify-args.txt"
+echo '{"status":"PASS","tests_pass":true,"allowlist_pass":true,"security_pass":true,"violations":[],"exit_code":0}'
+exit 0
+STUB
+chmod +x "$TEST13_DIR/verify-capture13.sh"
+
+# Ejecutar opencode-dispatch con --allowlist
+ALLOWLIST_OUT="$TEST13_DIR/allowlist-out.json"
+set +e
+OPENCODE_BIN="$TEST13_DIR/opencode-stub13.sh" \
+VERIFY_GOAL_BIN="$TEST13_DIR/verify-capture13.sh" \
+bash "$REPO_ROOT/scripts/agent/opencode-dispatch.sh" \
+  --task-id test13b \
+  --model freellmapi/command-a \
+  --instruction "test allowlist forward" \
+  --worktree "$TEST13_DIR" \
+  --inventory "$STUB_DIR/inventory-auto.yaml" \
+  --denylist "$STUB_DIR/denylist-auto.yaml" \
+  --allowlist "a.txt,b.txt" \
+  --json > "$ALLOWLIST_OUT" 2>"$STUB_DIR/allowlist-err.log"
+ALLOWLIST_EXIT=$?
+set -e
+
+if [[ $ALLOWLIST_EXIT -ne 0 ]]; then
+  echo "Test 13b FAILED: exit $ALLOWLIST_EXIT (expected 0)" >&2
+  cat "$ALLOWLIST_OUT" >&2
+  cat "$STUB_DIR/allowlist-err.log" >&2
+  exit 1
+fi
+
+# Verificar que el juez recibió --allowlist
+if [[ ! -f "$TEST13_DIR/verify-args.txt" ]]; then
+  echo "Test 13b FAILED: verify-args.txt no creado" >&2
+  exit 1
+fi
+
+if ! grep -q "a.txt,b.txt" "$TEST13_DIR/verify-args.txt"; then
+  echo "Test 13b FAILED: --allowlist no reenviado al juez" >&2
+  cat "$TEST13_DIR/verify-args.txt" >&2
+  exit 1
+fi
+
+echo "  Test 13b OK: --allowlist correctamente reenviado al juez"
+
 echo "All tests passed!"
