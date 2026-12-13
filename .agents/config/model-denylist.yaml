@@ -1,26 +1,64 @@
-version: "1.0.0"
+version: "1.1.0"
 updated_at: "2026-12-13"
-description: "Denylist explícita de modelos/combos excluidos de la delegación OpenCode aunque figuren como tool_ok en model-inventory.yaml."
+description: "Denylist explícita de modelos/combos excluidos de la delegación OpenCode aunque figuren como tool_ok en model-inventory.yaml. Fail-closed: todo combo dinámico cuya composición no sea demostrable 100% gratuita por API entra aquí."
 
 policy:
   inventory_max_age_days: 7
   require_probe_status: "tool_ok"
+  freshness_basis: "probe.date"
   fail_closed: true
 
 excluded:
+  # --- FreeLLMAPI: routers/cadenas no auditables por API de inferencia ---
   - id: "freellmapi/auto:solo-gratuitos"
     reason: "Copia sin exclusiones: no filtra modelos de pago. Excluido por mandato del operador (Sprint 53, T-274)."
-    evidence: "Declarado tool_ok el 2026-12-12T22:09:52, pero su cadena no garantiza solo gratuitos."
+    evidence: "Declarado tool_ok el 2026-12-12T22:09:52; /api/chains 404, /api/profiles 401."
     audited_at: "2026-12-13"
 
+  - id: "freellmapi/auto"
+    reason: "Router dinámico no auditable con clave de inferencia (/api/chains 404, /api/profiles 401)."
+    evidence: "GET /v1/models solo expone nombre genérico; no demuestra lista cerrada de miembros gratuitos."
+    audited_at: "2026-12-13"
+
+  - id: "freellmapi/auto:blog"
+    reason: "Cadena no auditable con clave de inferencia (/api/chains 404, /api/profiles 401)."
+    evidence: "GET /v1/models solo expone etiqueta 'named fallback chain' sin miembros."
+    audited_at: "2026-12-13"
+
+  - id: "freellmapi/auto:codigo"
+    reason: "Cadena no auditable con clave de inferencia (/api/chains 404, /api/profiles 401). Aunque demostró resiliencia en T-275/T-278, sin API de composición auditable no puede certificarse 100% gratuita."
+    evidence: "GET /v1/models solo expone etiqueta 'named fallback chain' sin miembros."
+    audited_at: "2026-12-13"
+
+  - id: "freellmapi/auto:contexto-1m"
+    reason: "Cadena no auditable con clave de inferencia; además inferencia-gratuita advierte dependencia de ElectronHub con saldo cero."
+    evidence: "GET /v1/models sin miembros; /api/chains 404, /api/profiles 401."
+    audited_at: "2026-12-13"
+
+  - id: "freellmapi/auto:vision"
+    reason: "Cadena no auditable con clave de inferencia (/api/chains 404, /api/profiles 401)."
+    evidence: "GET /v1/models solo expone etiqueta 'named fallback chain' sin miembros."
+    audited_at: "2026-12-13"
+
+  - id: "freellmapi/fusion"
+    reason: "Panel multi-modelo no auditable con clave de inferencia (/api/chains 404, /api/profiles 401)."
+    evidence: "GET /v1/models solo describe 'panel of models answer in parallel' sin enumerar miembros."
+    audited_at: "2026-12-13"
+
+  # --- OmniRoute: combos dinámicos o mixtos con modelos de pago ---
   - id: "omniroute/auto/best-free"
-    reason: "Combo dinámico no auditable en /api/combos; además OmniRoute tiene hidePaidModels=False y freeAccessPolicy=off. Su snapshot static-best-free incluye modelos de pago (orcarouter/anthropic/claude-fable-5, claude-opus-4.5, claude-sonnet-4.6)."
-    evidence: "GET /api/settings (hidePaidModels=False, freeAccessPolicy=off) y GET /api/combos (ausente; snapshot static-best-free con 220 modelos incluye orcarouter/anthropic/claude-*)."
+    reason: "Combo dinámico ausente en /api/combos con hidePaidModels=False y freeAccessPolicy=off. Su snapshot static-best-free contiene modelos de pago (orcarouter/anthropic/claude-*)."
+    evidence: "GET /api/settings (hidePaidModels=False, freeAccessPolicy=off) y GET /api/combos."
     audited_at: "2026-12-13"
 
   - id: "omniroute/auto/cheap"
-    reason: "Combo dinámico no auditable en /api/combos con hidePaidModels=False y freeAccessPolicy=off; no se puede demostrar que solo sirva gratuitos."
-    evidence: "GET /api/settings (hidePaidModels=False, freeAccessPolicy=off) y GET /api/combos (solo expone 6 combos estáticos: static-best-free, gratuito, calidad, blog, codigo, hermes)."
+    reason: "Combo dinámico ausente en /api/combos con hidePaidModels=False y freeAccessPolicy=off; no demostrable 100% gratuito."
+    evidence: "GET /api/settings (hidePaidModels=False, freeAccessPolicy=off) y GET /api/combos."
+    audited_at: "2026-12-13"
+
+  - id: "omniroute/auto/coding:free"
+    reason: "Combo dinámico ausente en /api/combos con hidePaidModels=False y freeAccessPolicy=off; no demostrable 100% gratuito. Retirado de los defectos del benchmark."
+    evidence: "GET /api/settings (hidePaidModels=False, freeAccessPolicy=off) y GET /api/combos (solo expone 6 combos estáticos)."
     audited_at: "2026-12-13"
 
   - id: "omniroute/static-best-free"
@@ -35,4 +73,33 @@ audited_combos_ok:
       - "kilocode/openrouter/free"
       - "openrouter/openrouter/free"
     audited_at: "2026-12-13"
-    note: "3/3 miembros declarados explícitamente en GET /api/combos como rutas gratuitas."
+    note: "3/3 miembros explícitos en GET /api/combos."
+
+  - id: "omniroute/gratuito"
+    members:
+      - "groq/openai/gpt-oss-120b"
+      - "openrouter/openrouter/free"
+      - "kilocode/openrouter/free"
+      - "mistral/mistral-small-latest"
+      - "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+    audited_at: "2026-12-13"
+    note: "5/5 miembros explícitos en GET /api/combos (todos free tier verificado en Sprint 52)."
+
+  - id: "omniroute/calidad"
+    members:
+      - "groq/openai/gpt-oss-120b"
+      - "openrouter/openrouter/free"
+      - "kilocode/openrouter/free"
+      - "mistral/mistral-small-latest"
+      - "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+    audited_at: "2026-12-13"
+    note: "5/5 miembros idénticos a omniroute/gratuito en GET /api/combos."
+
+  - id: "omniroute/blog"
+    members:
+      - "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+      - "groq/openai/gpt-oss-120b"
+      - "mistral/mistral-small-latest"
+      - "openrouter/openrouter/free"
+    audited_at: "2026-12-13"
+    note: "4/4 miembros explícitos en GET /api/combos."
