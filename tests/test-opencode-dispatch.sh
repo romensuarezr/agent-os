@@ -252,3 +252,65 @@ if "solo auditar" not in content:
 
 print("  Test 11b OK: prompt contiene 'Git Gardener' y 'solo auditar'")
 PY
+
+echo "Running Test 12: error de worktree sin KeyError"
+
+# Test 12: worktree-dispatch falla con error JSON (ej. rama ya existe) -> exit 24, WORKTREE_ERROR
+# Stub que simula worktree-dispatch fallando con error "rama ya existe"
+cat <<'STUB' > "$STUB_DIR/worktree-error-stub.sh"
+#!/bin/bash
+echo '{"status":"ERROR","error":"rama ya existe","exit_code":1}'
+exit 1
+STUB
+chmod +x "$STUB_DIR/worktree-error-stub.sh"
+
+# Juez que siempre devuelve PASS (no debería llegar a ejecutarse)
+cat <<'STUB' > "$STUB_DIR/verify-pass3.sh"
+#!/bin/bash
+echo '{"status":"PASS"}'
+exit 0
+STUB
+chmod +x "$STUB_DIR/verify-pass3.sh"
+
+WT_ERR_OUT="$STUB_DIR/wt-err-out.json"
+WT_ERR_LOGDIR="$STUB_DIR/logs-wt-err"
+mkdir -p "$WT_ERR_LOGDIR"
+
+set +e
+WORKTREE_DISPATCH_BIN="$STUB_DIR/worktree-error-stub.sh" \
+VERIFY_GOAL_BIN="$STUB_DIR/verify-pass3.sh" \
+OPENCODE_BIN="$STUB_DIR/opencode-stub.sh" \
+bash "$REPO_ROOT/scripts/agent/opencode-dispatch.sh" \
+  --task-id test12 \
+  --model freellmapi/command-a \
+  --instruction "test worktree error" \
+  --inventory "$STUB_DIR/inventory-auto.yaml" \
+  --denylist "$STUB_DIR/denylist-auto.yaml" \
+  --log-dir "$WT_ERR_LOGDIR" \
+  --json > "$WT_ERR_OUT" 2>"$STUB_DIR/wt-err-err.log"
+WT_ERR_EXIT=$?
+set -e
+
+if [[ $WT_ERR_EXIT -ne 24 ]]; then
+  echo "Test 12 FAILED: exit $WT_ERR_EXIT (expected 24)" >&2
+  cat "$WT_ERR_OUT" >&2; cat "$STUB_DIR/wt-err-err.log" >&2
+  exit 1
+fi
+
+python3 - "$WT_ERR_OUT" <<'PY'
+import json, sys
+with open(sys.argv[1]) as f:
+    data = json.load(f)
+
+assert data.get("status") == "WORKTREE_ERROR", f"status={data.get('status')}"
+assert data.get("exit_code") == 24, f"exit_code={data.get('exit_code')}"
+assert "rama ya existe" in data.get("error", ""), f"error={data.get('error')}"
+# Verificar que NO hay KeyError en la salida
+output_str = json.dumps(data)
+if "KeyError" in output_str:
+    print("FAIL: KeyError encontrado en la salida")
+    sys.exit(1)
+print("Test 12 OK: WORKTREE_ERROR con error 'rama ya existe' y sin KeyError")
+PY
+
+echo "All tests passed!"

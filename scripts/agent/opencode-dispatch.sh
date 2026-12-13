@@ -418,9 +418,102 @@ fi
 # Crear directorio de logs
 mkdir -p "$LOG_DIR"
 
-# Si no se proporciona worktree, crear uno
+# Si no se proporciona worktree, crear uno con reintentos y manejo robusto de errores
 if [[ -z "$WORKTREE" ]]; then
-    WORKTREE=$(bash "$REPO_ROOT/scripts/agent/worktree-dispatch.sh" --task-id "$TASK_ID" --profile coder --json | python3 -c "import sys, json; print(json.load(sys.stdin)['worktree_path'])")
+    WORKTREE_DISPATCH_BIN="${WORKTREE_DISPATCH_BIN:-$REPO_ROOT/scripts/agent/worktree-dispatch.sh}"
+    WT_MAX_ATTEMPTS=3
+    WT_ATTEMPT=1
+    while [[ $WT_ATTEMPT -le $WT_MAX_ATTEMPTS ]]; do
+        set +e
+        wt_out=$(bash "$WORKTREE_DISPATCH_BIN" --task-id "$TASK_ID" --profile coder --json 2>&1)
+        wt_rc=$?
+        set -e
+
+        # Parsear salida JSON de forma segura
+        wt_path=""
+        wt_error=""
+        if [[ $wt_rc -eq 0 ]]; then
+            wt_path=$(python3 - <<'PYEOF'
+import sys, json
+try:
+    data = json.loads(sys.stdin.read())
+    path = data.get('worktree_path')
+    if path:
+        print(path)
+except Exception:
+    pass
+PYEOF
+<<< "$wt_out")
+        fi
+
+        if [[ -n "$wt_path" ]]; then
+            WORKTREE="$wt_path"
+            break
+        fi
+
+        # Extraer error del JSON si existe
+        if [[ -z "$wt_error" ]]; then
+            wt_error=$(python3 - <<'PYEOF'
+import sys, json
+try:
+    data = json.loads(sys.stdin.read())
+    err = data.get('error')
+    if err:
+        # Imprimir el error sin comillas extra para uso posterior
+        print(err)
+except Exception:
+    pass
+PYEOF
+<<< "$wt_out")
+        fi
+
+        # Si no hay error en JSON, usar primeros 200 chars
+        if [[ -z "$wt_error" ]]; then
+            wt_error="${wt_out:0:200}"
+        fi
+
+        # Verificar si es error de lock y quedan intentos
+        if [[ $WT_ATTEMPT -lt $WT_MAX_ATTEMPTS ]] && echo "$wt_out" | grep -qi '\.lock'; then
+            echo "Advertencia: worktree-dispatch bloqueado por lock, reintentando en 2s (intento $WT_ATTEMPT/$WT_MAX_ATTEMPTS)" >&2
+            sleep 2
+            WT_ATTEMPT=$((WT_ATTEMPT + 1))
+            continue
+        fi
+
+        # Fallo definitivo
+        if [[ "$JSON_OUTPUT" == "true" ]]; then
+            # Escapar el error para JSON válido
+            python3 - <<PYEOF
+import json
+import sys
+task_id = "$TASK_ID"
+model = "$MODEL"
+error = """$wt_error"""
+result = {"task_id": task_id, "model": model, "status": "WORKTREE_ERROR", "error": error, "exit_code": 24}
+print(json.dumps(result))
+PYEOF
+        else
+            echo "Error creando worktree: $wt_error" >&2
+        fi
+        exit 24
+    done
+
+    # Si se agotaron intentos sin éxito
+    if [[ -z "$WORKTREE" ]]; then
+        if [[ "$JSON_OUTPUT" == "true" ]]; then
+            python3 - <<PYEOF
+import json
+task_id = "$TASK_ID"
+model = "$MODEL"
+error = "Agotados $WT_MAX_ATTEMPTS intentos creando worktree"
+result = {"task_id": task_id, "model": model, "status": "WORKTREE_ERROR", "error": error, "exit_code": 24}
+print(json.dumps(result))
+PYEOF
+        else
+            echo "Error: Agotados $WT_MAX_ATTEMPTS intentos creando worktree" >&2
+        fi
+        exit 24
+    fi
 fi
 
 # Leer el prompt (si PROMPT_FILE está definido y no vacío, leerlo; si no, iniciar vacío)
