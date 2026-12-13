@@ -109,6 +109,20 @@ Para evitar que el usuario supervise manualmente cada worktree, el orquestador m
 
 ## 5. Catálogo Declarativo de Playbooks y Regla de Umbral (<= 3 archivos)
 
+### 5.1 Regla dura de no-edición del coordinador (plan-big-execute-small)
+En flujos `plan-big-execute-small` delegados a OpenCode (`scripts/agent/opencode-dispatch.sh`), el coordinador (Antigravity) **no edita código de tarea**: solo planifica, redacta instrucciones/contratos, revisa diffs y ejecuta compuertas (`/judge`, `/gate`, `/merge`).
+
+Se mantienen intactos:
+- Umbral `<= 3` archivos (`direct`)
+- Circuit breaker de 3 `FAIL` → `/gate`
+- Decision Gate antes de `/promote`
+
+Plantilla obligatoria de **Informe de Enrutamiento por tarea**:
+
+| task_id | modelo/combo | intentos | latencia_s | veredicto_juez | modelo_servido | cuota_preservada | log_literal |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+Prohibido usar placeholders en el informe de enrutamiento; todos los valores y salidas deben ser literales.
+
 Antes de despachar tareas o crear worktrees, el Coordinador evalúa la estrategia óptima según `.agents/config/orchestration-playbooks.yaml`:
 
 1. **Regla de Umbral (<= 3 archivos)**:
