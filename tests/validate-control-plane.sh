@@ -499,18 +499,12 @@ else
 fi
 
 # 2. check-tooling-updates.sh: deduplicación contra _archived/ (T-247)
-BEFORE_CTU_INBOX="$(git status --porcelain docs/idea-inbox 2>/dev/null || true)"
-CTU_ARCH_TEST="$(bash scripts/agent/check-tooling-updates.sh --generate-inbox 2>&1 || true)"
-# Higiene: purgar ficheros untracked generados por la prueba para mantener limpio el working tree
-while IFS= read -r line; do
-  if [[ "$line" =~ ^\?\?[[:space:]]+(.*)$ ]]; then
-    untracked_f="${BASH_REMATCH[1]}"
-    if ! echo "$BEFORE_CTU_INBOX" | grep -Fq "$untracked_f"; then
-      rm -f "$untracked_f" 2>/dev/null || true
-    fi
-  fi
-done < <(git status --porcelain docs/idea-inbox 2>/dev/null || true)
-git checkout -- docs/idea-inbox 2>/dev/null || true
+# Fixture temporal propio: sin red, sin releases vivos y sin tocar el working tree.
+CTU_FIXTURE="$(mktemp -d)"
+mkdir -p "$CTU_FIXTURE/docs/idea-inbox/_archived"
+: > "$CTU_FIXTURE/docs/idea-inbox/_archived/2026-01-01-fixture-tool-v9.9.9.md"
+CTU_ARCH_TEST="$(TOOLING_ROOT_DIR="$CTU_FIXTURE" bash scripts/agent/check-tooling-updates.sh --dedup-check fixture-tool 9.9.9 2>&1 || true)"
+rm -rf "$CTU_FIXTURE"
 if echo "$CTU_ARCH_TEST" | grep -q "ya archivada en _archived/, omitiendo creación duplicada"; then
   echo -e "  ✅ check-tooling-updates.sh omite regeneración de propuestas archivadas en _archived/ (T-247)."
 else

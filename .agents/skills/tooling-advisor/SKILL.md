@@ -1,6 +1,6 @@
 ---
 name: tooling-advisor
-description: Prospección pasiva y periódica de herramientas y CLIs de la flota (OpenCode, Hermes, Orca, Infisical, Glances) mediante check-tooling-updates.sh ($0 tokens) y comprensión estructural complementaria de repositorios públicos vía DeepWiki MCP post-scout para formular propuestas técnicas estructuradas en docs/idea-inbox/ bajo el principio estricto de cero auto-ejecución, y contrato de actualización vía adaptadores declarados en .agents/config/tooling-registry.yaml (sin adaptador, prohibido improvisar: se propone crearlo).
+description: Prospección pasiva y periódica de servicios desplegados en VPS/Coolify y de CLIs locales de la flota (OpenCode, Hermes, Orca, Infisical, Glances) mediante check-tooling-updates.sh ($0 tokens) y comprensión estructural complementaria de repositorios públicos vía DeepWiki MCP post-scout para formular propuestas técnicas estructuradas en docs/idea-inbox/ bajo el principio estricto de cero auto-ejecución, y contrato de actualización vía adaptadores declarados en .agents/config/tooling-registry.yaml (sin adaptador, prohibido improvisar: se propone crearlo).
 ---
 
 # 🔭 Tooling Advisor (Prospección Pasiva de Flota y Propuestas)
@@ -47,23 +47,40 @@ Esta habilidad proporciona a los agentes de **Agent OS** un procedimiento estand
 ```
 
 ### Paso 1: Ejecución Determinista de la Sonda ($0 Tokens)
-Ejecuta la sonda local oficial para consultar los registros upstream con timeout breve (≤5s) y captura fail-soft:
+
+**Por defecto, la sonda mira lo que no se autoactualiza: los servicios desplegados.**
 
 ```bash
-# Diagnóstico de toda la flota en formato estructurado
-bash scripts/agent/check-tooling-updates.sh --json
+# Inventario completo de servicios desplegados (SSH + upstream, solo lectura)
+bash scripts/agent/check-tooling-updates.sh
 
-# O filtrando por una herramienta específica
-bash scripts/agent/check-tooling-updates.sh --tool opencode --json
+# Informe estructurado o filtrado por servicio
+bash scripts/agent/check-tooling-updates.sh --json
+bash scripts/agent/check-tooling-updates.sh --tool umami --json
 ```
 
-Si la sonda reporta `updates_available_count: 0`, informa al operador que todas las herramientas monitoreadas se encuentran en su última versión estable y detén el flujo.
+- Lee `.agents/config/tooling-registry.yaml` y `.agents/config/fleet.yaml`, y consulta cada nodo por SSH (`BatchMode=yes`, timeout corto).
+- Compara tags fijados por versión y tags flotantes por digest local vs remoto (Docker Hub / GHCR / GitHub releases / PyPI).
+- Estados posibles: `update_available`, `up_to_date`, `self_managed` (Coolify), `built_locally`, `stopped`, `unverified`, `not_found`, `host_unreachable`.
+- Si un host, token o registro no responde, degrada a `unverified`/`host_unreachable`; nunca inventa un "al día".
 
-### Paso 1.5: Inspección Multi-Nodo Agnóstica (Local vs. VPS)
-La sonda `check-tooling-updates.sh` es consciente de la topología declarativa:
-- Inspecciona de forma nativa los binarios del entorno local de desarrollo.
-- Si `.agents/config/fleet.yaml` define nodos remotos de inferencia o infraestructura con servicios como `hermes_gateway`, realiza una sonda SSH no bloqueante (`ConnectTimeout=2`, fail-soft) para reportar `installed_version_remote` sin acoplar IPs ni secretos al código del repositorio.
-- Ante herramientas compartidas (ej. Hermes Agent), evalúa tanto la instancia local como la remota para evitar derivas operativas entre entornos.
+Para los CLIs del host local y la generación de borradores:
+
+```bash
+bash scripts/agent/check-tooling-updates.sh --local --json
+bash scripts/agent/check-tooling-updates.sh --local --generate-inbox
+```
+
+Si no hay actualizaciones confirmadas (`updates_available_count: 0` o `summary.updates_available: 0`), informa "flota al día" y detén el flujo.
+
+### Paso 1.5: Lectura del Inventario Desplegado (Local vs. VPS)
+La sonda cruza el registro declarativo con la realidad de la flota:
+- **Hosts**: `fleet.yaml` declara rol y alias SSH; `deployed-inventory.py` inventaría contenedores en ejecución y detenidos.
+- **Match**: imagen normalizada, alias de contenedor (`container_aliases`) y labels de Coolify (`coolify.resourceName`, `coolify.projectName`) para servicios construidos en local.
+- **Versión actual**: tag fijado > label OCI `org.opencontainers.image.version` > digest. Los labels OCI implausibles (p. ej. la versión de Ubuntu de la imagen base) se descartan.
+- **Auto-gestión**: `self_updates: true` (Coolify) se reporta como `self_managed` y no cuenta como actualización manual.
+- **Imágenes construidas en local**: se marcan `built_locally`; su actualización pertenece al repo de la aplicación, no a un tag upstream.
+- **Secretos**: la sonda no imprime variables de entorno ni credenciales; solo nombres de contenedor, imagen, tag y digest.
 
 ### Paso 2: Análisis Cualitativo y Filtro Anti-Volcados
 Si una o más herramientas presentan `update_available: true`:
@@ -171,7 +188,7 @@ El núcleo —`check-tooling-updates.sh` y esta skill— es agnóstico: no conoc
 
 - **TERMINANTEMENTE PROHIBIDO** inventar el procedimiento de actualización: nada de `npm update`, `pip install --upgrade`, `curl ... | bash`, cambiar tags de imagen a mano en un panel o compose, ni equivalentes.
 - La única salida es generar una propuesta en `docs/idea-inbox/` para crear el adaptador de esa herramienta, en estado `💡 REGISTRADA, NO APROBADA`, y esperar la decisión en sprint planning.
-- `check-tooling-updates.sh --generate-inbox` propone la creación del adaptador cuando detecta una actualización disponible para una herramienta sin adaptador declarado.
+- `check-tooling-updates.sh --local --generate-inbox` propone la creación del adaptador cuando detecta una actualización disponible para un CLI local sin adaptador declarado. Los servicios desplegados no generan borradores automáticos: su propuesta se redacta a partir del inventario y del adaptador declarado.
 
 ### Adaptadores locales por satélite
 

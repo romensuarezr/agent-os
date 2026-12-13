@@ -166,12 +166,15 @@ Historial de cambios y releases del núcleo de Agent OS.
 
 ### ✨ Features
 
+- feat(ops): `deployed-inventory.py` inventaría en solo lectura los servicios desplegados en la flota por SSH, los cruza con `tooling-registry.yaml` y compara tag fijado o digest contra GitHub/Docker Hub/GHCR/PyPI; distingue actualización confirmada, al día, auto-gestionado (Coolify), construido en local y no verificado. `check-tooling-updates.sh` lo usa por defecto y conserva `--local` para los CLIs.
 - feat(templates): puente FreeLLMAPI reset-code → Brevo SMTP (`templates/freellmapi/reset-notify/`)
 - feat(templates): actualizador seguro de stacks Docker Compose con backup, health check, rollback y timer semanal (`templates/compose-update/`)
 - feat(ops): `opencode-models-cleanup.py --inventory-out` genera un inventario persistido solo de modelos gratuitos en `.agents/config/model-inventory.yaml` del repo actual (gitignored; cada satélite lo regenera, YAML/JSON por ruta) con contexto, salida, tools, precio, valores declarados y último probe; los fallos temporales (rate-limit/cooldown/timeout/5xx) se marcan `temporary` y nunca se usan para ocultar modelos.
 
 ### 🐛 Fixes / Operación
 
+- fix(T-247): el test de deduplicación de propuestas usa un `_archived/` sintético y el flag offline `--dedup-check`, sin depender de releases vivos ni de red. `proposal_is_archived` es reutilizable por la generación de inbox.
+- fix(tooling-registry): corrige las imágenes GHCR de FreeLLMAPI, Homepage y Umami, y declara alias de proyecto/contenedor de Coolify (Outbid, Finca Adama) para que el inventario desplegado localice los servicios reales.
 - fix(opencode-models): `--apply` ya no deshabilita proveedores ni oculta modelos por fallos temporales del probe (429/cooldown/timeout/5xx); solo un fallo duro (auth/acceso/consentimiento/respuesta incompleta) cuenta como evidencia e2e.
 - feat(T-270): Infisical CLI `0.45.14 → 0.45.21` y servidor `v0.154.6 → v0.167.26` (tag fijado) con backup fresco verificado (`pg_restore --list rc=0`), esquema `public` de 216 tablas, `/api/status` 200 y verificación de identidad post-upgrade (`infisical run`, `COOLIFY_API_KEY=presente` en `prod/Agencia_IA`).
 - fix(coolify-service): precondición de nombres de volumen antes/después en `stack-update-coolify.sh`. El primer `--apply` vía API duplicó el prefijo de los volúmenes del servicio (`…_…-pg-data`, nuevo y vacío) y creó filas duplicadas en `local_persistent_volumes`; la DB quedó vacía (401 Universal Auth). Recuperación sin restaurar dump: rollback a `v0.154.6` + volumen original, eliminación de filas duplicadas, re-apply cambiando solo el tag en disco y en el registro de Coolify.

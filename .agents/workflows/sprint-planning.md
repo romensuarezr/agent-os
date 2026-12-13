@@ -77,15 +77,21 @@ bash scripts/agent/close-sprint.sh --auto
      - **Impacto operativo**: Cómo beneficia al flujo de trabajo del satélite y qué ventajas o cambios operativos introduce.
   4. La decisión de aplicar la actualización se integra como compuerta explícita en la ventana de decisión macro del **Paso 7**: si el usuario aprueba la actualización junto al sprint, el agente ejecuta `bash scripts/agent/sync.sh .` antes de arrancar la primera tarea del sprint.
 
-### 1c. Sonda determinista de automejora del tooling ($0 tokens)
+### 1c. Sonda determinista de tooling ($0 tokens)
 
-Ejecutar la sonda determinista de actualización de herramientas de la flota:
+Por defecto, inventaría los servicios desplegados en VPS/Coolify y los compara con su upstream (solo lectura):
 ```bash
-bash scripts/agent/check-tooling-updates.sh --generate-inbox
+bash scripts/agent/check-tooling-updates.sh
+bash scripts/agent/check-tooling-updates.sh --json
 ```
-- Inspecciona los registros oficiales (npm, GitHub, PyPI) de herramientas de la flota (OpenCode, Hermes, Orca, Infisical, Glances) a coste $0 de tokens de inferencia.
-- Si detecta versiones upstream nuevas, genera automáticamente un borrador estructurado en `docs/idea-inbox/YYYY-MM-DD-<tool>-v<version>.md` con el estado `💡 REGISTRADA, NO APROBADA`.
-- **Cero auto-ejecución**: no muta ni actualiza paquetes en caliente. La propuesta se clasifica en el Paso 3 y se somete a veredicto soberano del operador en el Paso 7.
+- Cruza `.agents/config/tooling-registry.yaml` con `fleet.yaml` y los contenedores reales; los tags fijados comparan versión y los flotantes comparan digest.
+- Distingue actualización confirmada, al día, auto-gestionado por el servicio (p. ej. Coolify), construido en local y no verificado. Nunca ejecuta `pull`, `up` ni `--apply`.
+- Para los CLIs locales y la generación de propuestas:
+```bash
+bash scripts/agent/check-tooling-updates.sh --local --generate-inbox
+```
+- `--generate-inbox` implica `--local`: los servicios desplegados se actualizan por sus adaptadores declarados, no por borradores automáticos.
+- **Cero auto-ejecución**: no muta ni actualiza paquetes ni servicios. La propuesta se clasifica en el Paso 3 y se somete a veredicto soberano del operador en el Paso 7.
 
 ### 2. Lectura de estado
 

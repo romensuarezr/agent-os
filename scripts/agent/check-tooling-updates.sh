@@ -9,7 +9,11 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT_DIR="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel 2>/dev/null || pwd)"
+if [ -n "${TOOLING_ROOT_DIR:-}" ]; then
+  ROOT_DIR="$(cd "$TOOLING_ROOT_DIR" && pwd)"
+else
+  ROOT_DIR="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel 2>/dev/null || pwd)"
+fi
 
 if [ -f "$SCRIPT_DIR/lib/cli-help.sh" ]; then
   source "$SCRIPT_DIR/lib/cli-help.sh"
@@ -19,7 +23,11 @@ SHOW_HELP=false
 TARGET_TOOL=""
 CHECK_MODE=false
 JSON_OUTPUT=false
+STRICT_MODE=false
 GENERATE_INBOX=false
+LOCAL_MODE=false
+DEDUP_TOOL=""
+DEDUP_VERSION=""
 
 for arg in "$@"; do
   if [ "$arg" = "-h" ] || [ "$arg" = "--help" ]; then
@@ -31,24 +39,35 @@ done
 if [ "$SHOW_HELP" = true ]; then
   if type show_help >/dev/null 2>&1; then
     show_help "check-tooling-updates.sh" \
-      "bash scripts/agent/check-tooling-updates.sh [--tool <nombre>] [--check] [--json] [--generate-inbox]" \
-      "Inspecciona de forma determinista las versiones disponibles de las herramientas de la flota en registros oficiales (npm, GitHub, PyPI)." \
-      "--tool <nombre>      Filtra la inspección a una herramienta concreta (ej: opencode, hermes, orca, infisical, glances)." \
-      "--check              Modo auditoría: devuelve exit code 1 si hay actualizaciones disponibles, 2 ante error/rate limit, 0 si todo está al día." \
+      "bash scripts/agent/check-tooling-updates.sh [--deployed|--local] [--tool <nombre>] [--check] [--json] [--generate-inbox] [--dedup-check <tool> <version>]" \
+      "Inspecciona de forma determinista las versiones de la flota. Por defecto inventaría los servicios desplegados (SSH + registros upstream); con --local revisa los CLIs del host. CI y satélites sin SSH deben usar --local." \
+      "--deployed           Sonda de servicios desplegados en VPS/Coolify (por defecto): tags, digests y auto-gestión." \
+      "--local              Sonda clásica de CLIs locales (opencode, hermes, orca, infisical, glances). Obligatorio en CI/satélites sin SSH." \
+      "--tool <nombre>      Filtra la inspección a una herramienta concreta." \
+      "--check              Modo auditoría: exit 1 si hay actualizaciones, 2 ante error/rate limit o entradas sin verificar con --strict, 0 si todo está al día." \
       "--json               Emite el informe estructurado en formato JSON." \
-      "--generate-inbox     Genera borradores estructurados en docs/idea-inbox/ para herramientas con actualización pendiente (\$0 tokens)." \
+      "--generate-inbox     Genera borradores en docs/idea-inbox/ para CLIs locales con actualización (implica --local, \$0 tokens)." \
+      "--dedup-check <tool> <version>  Diagnóstico offline: comprueba si ya existe una propuesta archivada en _archived/." \
       "ejemplo: bash scripts/agent/check-tooling-updates.sh" \
-      "ejemplo: bash scripts/agent/check-tooling-updates.sh --tool opencode --json" \
-      "ejemplo: bash scripts/agent/check-tooling-updates.sh --check" \
-      "ejemplo: bash scripts/agent/check-tooling-updates.sh --generate-inbox"
+      "ejemplo: bash scripts/agent/check-tooling-updates.sh --local --tool opencode --json" \
+      "ejemplo: bash scripts/agent/check-tooling-updates.sh --check"
   else
-    echo "Uso: bash scripts/agent/check-tooling-updates.sh [--tool <nombre>] [--check] [--json] [--generate-inbox] [-h|--help]"
+    echo "Uso: bash scripts/agent/check-tooling-updates.sh [--deployed|--local] [--tool <nombre>] [--check] [--json] [--generate-inbox] [--dedup-check <tool> <version>] [-h|--help]"
+    echo "NOTA: CI y satélites sin SSH deben usar --local"
     exit 0
   fi
 fi
 
 while [ $# -gt 0 ]; do
   case "$1" in
+    --deployed)
+      LOCAL_MODE=false
+      shift
+      ;;
+    --local)
+      LOCAL_MODE=true
+      shift
+      ;;
     --tool)
       TARGET_TOOL="${2:-}"
       shift 2
@@ -57,13 +76,27 @@ while [ $# -gt 0 ]; do
       CHECK_MODE=true
       shift
       ;;
+    --strict)
+      STRICT_MODE=true
+      shift
+      ;;
     --json)
       JSON_OUTPUT=true
       shift
       ;;
     --generate-inbox)
       GENERATE_INBOX=true
+      LOCAL_MODE=true
       shift
+      ;;
+    --dedup-check)
+      DEDUP_TOOL="${2:-}"
+      DEDUP_VERSION="${3:-}"
+      if [ -z "$DEDUP_TOOL" ] || [ -z "$DEDUP_VERSION" ]; then
+        echo "❌ --dedup-check requiere <tool> y <version>." >&2
+        exit 64
+      fi
+      shift 3
       ;;
     -h|--help)
       exit 0
@@ -75,6 +108,48 @@ while [ $# -gt 0 ]; do
       ;;
   esac
 done
+
+# ------------------------------------------------------------------------------
+# Deduplicación de propuestas (T-247): comprobación offline y reutilizable
+# ------------------------------------------------------------------------------
+proposal_is_archived() {
+  local tool_id="$1"
+  local version="${2#v}"
+  local archived_dir="$ROOT_DIR/docs/idea-inbox/_archived"
+  [ -d "$archived_dir" ] || return 1
+  local doc
+  for doc in "$archived_dir"/*"-${tool_id}-v${version}.md"; do
+    [ -f "$doc" ] && return 0
+  done
+  return 1
+}
+
+if [ -n "$DEDUP_TOOL" ]; then
+  clean_version="${DEDUP_VERSION#v}"
+  if proposal_is_archived "$DEDUP_TOOL" "$DEDUP_VERSION"; then
+    echo "ℹ️  Propuesta para ${DEDUP_TOOL} v${clean_version} ya archivada en _archived/, omitiendo creación duplicada."
+    exit 0
+  fi
+  echo "ℹ️  Sin propuesta archivada para ${DEDUP_TOOL} v${clean_version}." >&2
+  exit 1
+fi
+
+# ------------------------------------------------------------------------------
+# Modo por defecto: sonda de servicios desplegados (read-only)
+# ------------------------------------------------------------------------------
+if [ "$LOCAL_MODE" = false ]; then
+  DEPLOYED_ARGS=()
+  [ -n "$TARGET_TOOL" ] && DEPLOYED_ARGS+=(--tool "$TARGET_TOOL")
+  [ "$CHECK_MODE" = true ] && DEPLOYED_ARGS+=(--check)
+  [ "$STRICT_MODE" = true ] && DEPLOYED_ARGS+=(--strict)
+  [ "$JSON_OUTPUT" = true ] && DEPLOYED_ARGS+=(--json)
+
+  if [ ! -f "$SCRIPT_DIR/../ops/deployed-inventory.py" ]; then
+    echo "❌ No se encontró scripts/ops/deployed-inventory.py; usa --local para la sonda clásica." >&2
+    exit 2
+  fi
+  exec python3 "$SCRIPT_DIR/../ops/deployed-inventory.py" "${DEPLOYED_ARGS[@]}"
+fi
 
 # ------------------------------------------------------------------------------
 # Detección de versiones instaladas o declaradas en la flota
@@ -464,12 +539,10 @@ except Exception:
         esac
       done
 
-      # 2. Comprobar si ya existe una propuesta para esta versión exacta (en _archived/ o en inbox)
-      ARCHIVED_PROPOSALS=()
-      if [ -d "$ROOT_DIR/docs/idea-inbox/_archived" ]; then
-        for arch_doc in "$ROOT_DIR/docs/idea-inbox/_archived"/*"-${t_id}-v${CLEAN_LATEST}.md"; do
-          [ -f "$arch_doc" ] && ARCHIVED_PROPOSALS+=("$arch_doc")
-        done
+      # 2. Comprobar si ya existe una propuesta para esta versión exacta (en _archived/)
+      ARCHIVED_PRESENT=false
+      if proposal_is_archived "$t_id" "$CLEAN_LATEST"; then
+        ARCHIVED_PRESENT=true
       fi
 
       EXISTING_PROPOSALS=()
@@ -485,7 +558,7 @@ except Exception:
       fi
 
       # 3. Solo crear el archivo si no existía previamente ninguna propuesta en inbox ni archivada
-      if [ "${#ARCHIVED_PROPOSALS[@]}" -gt 0 ]; then
+      if [ "$ARCHIVED_PRESENT" = true ]; then
         echo "ℹ️  Propuesta para ${t_id} v${CLEAN_LATEST} ya archivada en _archived/, omitiendo creación duplicada." >&2
       elif [ "${#EXISTING_PROPOSALS[@]}" -eq 0 ]; then
         cat <<EOF > "$INBOX_FILE"
