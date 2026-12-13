@@ -9,7 +9,10 @@ DENYLIST_FILE=${DENYLIST_FILE:-$REPO_ROOT/.agents/config/model-denylist.yaml}
 MAX_AGE_DAYS=${MAX_AGE_DAYS:-7}
 TIMEOUT=${TIMEOUT:-300}
 MAX_ATTEMPTS=${MAX_ATTEMPTS:-3}
+MAX_FALLBACKS=${MAX_FALLBACKS:-3}
 LOG_DIR=${LOG_DIR:-/tmp/opencode-dispatch}
+AUTO_FALLBACK=${AUTO_FALLBACK:-false}
+SKILL_NAME=""
 
 # Función Python para validar modelo (reemplaza la función validate_model anterior)
 validate_model() {
@@ -141,6 +144,156 @@ sys.exit(0)
 PYEOF
 }
 
+# Función Python para listar candidatos de fallback (modelos tool_ok frescos no en denylist)
+list_fallback_candidates() {
+    python3 - "$INVENTORY_FILE" "$DENYLIST_FILE" "$MAX_AGE_DAYS" "$MODEL" << 'PYEOF'
+import sys
+import json
+import yaml
+from datetime import datetime, timezone
+
+args = sys.argv[1:]
+if len(args) != 4:
+    print(json.dumps({"status": "ERROR", "exit_code": 1}), file=sys.stderr)
+    sys.exit(1)
+
+inventory_file, denylist_file, max_age_days, requested_model = args
+
+try:
+    max_age_days = float(max_age_days)
+except ValueError:
+    print(json.dumps({"status": "ERROR", "exit_code": 1}), file=sys.stderr)
+    sys.exit(1)
+
+def parse_iso(dt_str):
+    dt_str = dt_str.rstrip('Z')
+    if '+' in dt_str or ('-' in dt_str[10:]):
+        return datetime.fromisoformat(dt_str)
+    else:
+        return datetime.fromisoformat(dt_str).replace(tzinfo=timezone.utc)
+
+# Cargar inventario
+try:
+    with open(inventory_file, 'r') as f:
+        inventory = yaml.safe_load(f)
+except Exception:
+    print(json.dumps({"candidates": []}))
+    sys.exit(0)
+
+# Verificar generated_at y edad del inventario
+if 'generated_at' not in inventory or inventory['generated_at'] is None:
+    print(json.dumps({"candidates": []}))
+    sys.exit(0)
+
+generated_at_str = inventory['generated_at']
+try:
+    generated_at = parse_iso(generated_at_str)
+except Exception:
+    print(json.dumps({"candidates": []}))
+    sys.exit(0)
+
+now_utc = datetime.now(timezone.utc)
+age_days = (now_utc - generated_at).total_seconds() / 86400.0
+
+if age_days >= max_age_days:
+    print(json.dumps({"candidates": []}))
+    sys.exit(0)
+
+# Cargar denylist
+try:
+    with open(denylist_file, 'r') as f:
+        denylist = yaml.safe_load(f)
+except Exception:
+    denylist = {}
+
+excluded = denylist.get('excluded', []) if denylist else []
+
+def is_excluded(model_str):
+    if isinstance(excluded, list):
+        for entry in excluded:
+            if isinstance(entry, dict) and entry.get('id') == model_str:
+                return True
+            elif isinstance(entry, str) and entry == model_str:
+                return True
+    return False
+
+# Recopilar candidatos
+candidates = []
+seen = set()
+
+# Poner primero el modelo solicitado si es válido y no excluido
+if '/' in requested_model and not is_excluded(requested_model):
+    provider, model_id = requested_model.split('/', 1)
+    if provider in inventory.get('providers', {}):
+        provider_models = inventory['providers'][provider].get('models', [])
+        for entry in provider_models:
+            if isinstance(entry, dict) and entry.get('id') == model_id:
+                probe = entry.get('probe')
+                if probe and probe.get('status') == 'tool_ok':
+                    probe_date_str = probe.get('date')
+                    if probe_date_str:
+                        try:
+                            probe_dt = parse_iso(probe_date_str)
+                            probe_age_days = (now_utc - probe_dt).total_seconds() / 86400.0
+                            if probe_age_days < max_age_days:
+                                candidates.append(requested_model)
+                                seen.add(requested_model)
+                        except Exception:
+                            pass
+                break
+
+# Añadir resto de modelos tool_ok frescos no excluidos
+for provider_name, provider_data in inventory.get('providers', {}).items():
+    provider_models = provider_data.get('models', [])
+    for entry in provider_models:
+        if isinstance(entry, dict):
+            model_id = entry.get('id')
+            if not model_id:
+                continue
+            model_str = f"{provider_name}/{model_id}"
+            if model_str in seen or is_excluded(model_str):
+                continue
+            probe = entry.get('probe')
+            if not probe or probe.get('status') != 'tool_ok':
+                continue
+            probe_date_str = probe.get('date')
+            if not probe_date_str:
+                continue
+            try:
+                probe_dt = parse_iso(probe_date_str)
+                probe_age_days = (now_utc - probe_dt).total_seconds() / 86400.0
+                if probe_age_days < max_age_days:
+                    candidates.append(model_str)
+                    seen.add(model_str)
+            except Exception:
+                pass
+
+# Imprimir uno por línea (para array bash)
+for c in candidates:
+    print(c)
+PYEOF
+}
+
+# Detector de errores upstream (timeout, 429, rate limit, etc.)
+is_upstream_error() {
+    local exit_code="$1"
+    local log_file="$2"
+    
+    # Timeout (124) es siempre error upstream
+    if [[ "$exit_code" == "124" ]]; then
+        return 0
+    fi
+    
+    # Buscar patrones en el log (case-insensitive)
+    if [[ -f "$log_file" ]]; then
+        if grep -qiE 'paused by provider free limits|empty_completion|upstream stalled|429|rate limit|free usage limit reached|Too Many Requests' "$log_file" 2>/dev/null; then
+            return 0
+        fi
+    fi
+    
+    return 1
+}
+
 # Parseo de argumentos
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -184,6 +337,10 @@ while [[ $# -gt 0 ]]; do
             MAX_ATTEMPTS="$2"
             shift 2
             ;;
+        --max-fallbacks)
+            MAX_FALLBACKS="$2"
+            shift 2
+            ;;
         --log-dir)
             LOG_DIR="$2"
             shift 2
@@ -204,8 +361,16 @@ while [[ $# -gt 0 ]]; do
             SKIP_JUDGE=true
             shift
             ;;
+        --auto-fallback)
+            AUTO_FALLBACK=true
+            shift
+            ;;
+        --skill)
+            SKILL_NAME="$2"
+            shift 2
+            ;;
         --help)
-            echo "Uso: $0 --task-id <ID> --model <provider/model> --prompt-file <ruta> [--instruction <texto>] [--worktree <ruta>] [--inventory <ruta>] [--denylist <ruta>] [--max-age-days <N>] [--timeout <seg>] [--max-attempts <N>] [--log-dir <ruta>] [--dry-run] [--json] [--allow-dirty] [--skip-judge]"
+            echo "Uso: $0 --task-id <ID> --model <provider/model> --prompt-file <ruta> [--instruction <texto>] [--worktree <ruta>] [--inventory <ruta>] [--denylist <ruta>] [--max-age-days <N>] [--timeout <seg>] [--max-attempts <N>] [--max-fallbacks <N>] [--log-dir <ruta>] [--dry-run] [--json] [--allow-dirty] [--skip-judge] [--auto-fallback] [--skill <nombre>]"
             exit 0
             ;;
         *)
@@ -219,6 +384,20 @@ done
 if [[ -z "$TASK_ID" || -z "$MODEL" || ( -z "$PROMPT_FILE" && -z "$INSTRUCTION" ) ]]; then
     echo "Error: --task-id, --model y (--prompt-file o --instruction) son requeridos" >&2
     exit 1
+fi
+
+# Resolución y validación de --skill
+if [[ -n "$SKILL_NAME" ]]; then
+    SKILL_FILE="$REPO_ROOT/.agents/skills/${SKILL_NAME}/SKILL.md"
+    if [[ ! -f "$SKILL_FILE" ]]; then
+        if [[ "$JSON_OUTPUT" == "true" ]]; then
+            echo "{\"status\":\"SKILL_NOT_FOUND\",\"skill\":\"$SKILL_NAME\",\"exit_code\":23}"
+        else
+            echo "Error: Skill '$SKILL_NAME' no encontrada en $SKILL_FILE" >&2
+        fi
+        exit 23
+    fi
+
 fi
 
 # Validación del modelo usando el script Python
@@ -270,17 +449,33 @@ if [[ -n "$INSTRUCTION" ]]; then
     fi
 fi
 
+if [[ -n "$SKILL_NAME" ]]; then
+    SKILL_CONTENT=$(cat "$SKILL_FILE")
+    PROMPT="${PROMPT}"$'\n\n'"--- SKILL: ${SKILL_NAME} ---"$'\n'"${SKILL_CONTENT}"$'\n'"--- FIN SKILL ---"$'\n'
+fi
+
 # Medir tiempo inicial en milisegundos (epoch)
 T0=$(python3 -c "import time; print(int(time.time() * 1000))")
 
-# Bucle de intentos
-for ((attempt=1; attempt<=MAX_ATTEMPTS; attempt++)); do
-    log_file="$LOG_DIR/attempt-$attempt.log"
-    judge_log_file="$LOG_DIR/judge-$attempt.log"
+# Bucle de intentos con auto-fallback
+CURRENT_MODEL="$MODEL"
+CANDIDATE_IDX=0
+logic_attempts=0
+fallback_events=0
+MODELS_TRIED=("$MODEL")
+
+# Obtener candidatos de fallback al inicio si auto-fallback está activo
+if [[ "$AUTO_FALLBACK" == "true" ]]; then
+    mapfile -t CANDIDATES < <(list_fallback_candidates "$INVENTORY_FILE" "$DENYLIST_FILE" "$MAX_AGE_DAYS" "$MODEL")
+fi
+
+while true; do
+    log_file="$LOG_DIR/attempt-$((CANDIDATE_IDX + 1)).log"
+    judge_log_file="$LOG_DIR/judge-$((CANDIDATE_IDX + 1)).log"
     
     # Ejecutar opencode (stdout -> stderr/log para modo --json)
     set +e
-    (cd "$WORKTREE" && timeout "$TIMEOUT" "${OPENCODE_BIN:-opencode}" run --archived --auto -m "$MODEL" "$PROMPT") > "$log_file" 2>&1
+    (cd "$WORKTREE" && timeout "$TIMEOUT" "${OPENCODE_BIN:-opencode}" run --archived --auto -m "$CURRENT_MODEL" "$PROMPT") > "$log_file" 2>&1
     exit_code=$?
     set -e
     
@@ -288,14 +483,55 @@ for ((attempt=1; attempt<=MAX_ATTEMPTS; attempt++)); do
     now_ms=$(python3 -c "import time; print(int(time.time() * 1000))")
     duration_s=$(python3 -c "print(($now_ms - $T0) / 1000.0)")
     
-    if [[ $SKIP_JUDGE ]]; then
-        # Sin juez, éxito inmediato
-        if [[ $JSON_OUTPUT ]]; then
-            echo "{\"task_id\": \"$TASK_ID\", \"model\": \"$MODEL\", \"status\": \"PASS\", \"attempts\": $attempt, \"duration_s\": $duration_s, \"log_dir\": \"$LOG_DIR\", \"judge_exit_code\": 0, \"exit_code\": $exit_code}"
-        else
-            echo "Task $TASK_ID passed with model $MODEL in attempt $attempt"
+    # Verificar si es error upstream para auto-fallback
+    is_upstream=false
+    if [[ "$AUTO_FALLBACK" == "true" ]] && is_upstream_error "$exit_code" "$log_file"; then
+        is_upstream=true
+    fi
+    
+    if [[ "$AUTO_FALLBACK" == "true" ]] && "$is_upstream"; then
+        # NO increments logic_attempts ni ejecutes el juez
+        # Rotar a siguiente candidato
+        # Check if we've reached MAX_FALLBACKS limit
+        if [[ $fallback_events -ge $MAX_FALLBACKS ]]; then
+            if [[ $JSON_OUTPUT ]]; then
+                models_tried_json="["
+                for m in "${MODELS_TRIED[@]}"; do
+                    models_tried_json+="\"$m\","
+                done
+                models_tried_json="${models_tried_json%,}"
+                models_tried_json+="]"
+                echo "{\"task_id\": \"$TASK_ID\", \"model\": \"$CURRENT_MODEL\", \"status\": \"GATE_REQUIRED\", \"exit_code\": 30, \"reason\": \"MAX_FALLBACKS_REACHED\", \"model_used\": \"$CURRENT_MODEL\", \"models_tried\": $models_tried_json, \"fallback_events\": $fallback_events}"
+            else
+                echo "Task $TASK_ID requires gate after $fallback_events fallbacks, model_used=$CURRENT_MODEL" >&2
+            fi
+            exit 30
         fi
-        exit 0
+
+        if [[ $CANDIDATE_IDX -lt $(( ${#CANDIDATES[@]} - 1 )) ]]; then
+            CANDIDATE_IDX=$((CANDIDATE_IDX + 1))
+            CURRENT_MODEL="${CANDIDATES[$CANDIDATE_IDX]}"
+            fallback_events=$((fallback_events + 1))
+            MODELS_TRIED+=("$CURRENT_MODEL")
+            # Imprimir aviso a stderr
+            echo "Advertencia: auto-fallback rotando a $CURRENT_MODEL (intento $((CANDIDATE_IDX + 1)))" >&2
+            continue  # reintentar con nuevo modelo
+        else
+            # Agotados todos los candidatos
+            if [[ $JSON_OUTPUT ]]; then
+                # Convertir array a JSON array de strings
+                models_tried_json="["
+                for m in "${MODELS_TRIED[@]}"; do
+                    models_tried_json+="\"$m\","
+                done
+                models_tried_json="${models_tried_json%,}"
+                models_tried_json+="]"
+                echo "{\"task_id\": \"$TASK_ID\", \"model\": \"$MODEL\", \"status\": \"GATE_REQUIRED\", \"exit_code\": 30, \"reason\": \"ALL_CANDIDATES_EXHAUSTED\", \"model_used\": \"$CURRENT_MODEL\", \"models_tried\": $models_tried_json, \"fallback_events\": $fallback_events}"
+            else
+                echo "Task $TASK_ID: all candidates exhausted after $fallback_events fallbacks, model_used=$CURRENT_MODEL" >&2
+            fi
+            exit 30
+        fi
     fi
     
     # Ejecutar el juez (capturando el código real con set +e)
@@ -309,26 +545,40 @@ for ((attempt=1; attempt<=MAX_ATTEMPTS; attempt++)); do
     
     if [[ $judge_exit_code -eq 0 ]]; then
         if [[ $JSON_OUTPUT ]]; then
-            echo "{\"task_id\": \"$TASK_ID\", \"model\": \"$MODEL\", \"status\": \"PASS\", \"attempts\": $attempt, \"duration_s\": $duration_s, \"log_dir\": \"$LOG_DIR\", \"judge_exit_code\": $judge_exit_code, \"exit_code\": $exit_code}"
+            # Build models_tried JSON array
+            models_tried_json="["
+            for m in "${MODELS_TRIED[@]}"; do
+                models_tried_json+="\"$m\","
+            done
+            models_tried_json="${models_tried_json%,}"
+            models_tried_json+="]"
+            echo "{\"task_id\": \"$TASK_ID\", \"model\": \"$CURRENT_MODEL\", \"status\": \"PASS\", \"attempts\": $((logic_attempts + 1)), \"duration_s\": $duration_s, \"log_dir\": \"$LOG_DIR\", \"judge_exit_code\": $judge_exit_code, \"exit_code\": $exit_code, \"model_used\": \"$CURRENT_MODEL\", \"models_tried\": $models_tried_json, \"fallback_events\": $fallback_events}"
         else
-            echo "Task $TASK_ID passed with model $MODEL in attempt $attempt"
+            echo "Task $TASK_ID passed with model $CURRENT_MODEL in attempt $((logic_attempts + 1))"
         fi
         exit 0
     fi
     
-    if [[ $attempt -lt $MAX_ATTEMPTS ]]; then
+    logic_attempts=$((logic_attempts + 1))
+    
+    if [[ $logic_attempts -lt $MAX_ATTEMPTS ]]; then
         # Añadir la SALIDA LITERAL COMPLETA del juez al prompt
         PROMPT="$PROMPT"$'\n'"$(cat "$judge_log_file")"
+        # Si es error upstream y auto-fallback, ya habría salido antes; aquí es fail normal
+        continue
     fi
+    
+    # Si logic_attempts >= MAX_ATTEMPTS, emitir GATE_REQUIRED
+    if [[ $JSON_OUTPUT ]]; then
+        models_tried_json="["
+        for m in "${MODELS_TRIED[@]}"; do
+            models_tried_json+="\"$m\","
+        done
+        models_tried_json="${models_tried_json%,}"
+        models_tried_json+="]"
+        echo "{\"task_id\": \"$TASK_ID\", \"model\": \"$CURRENT_MODEL\", \"status\": \"GATE_REQUIRED\", \"attempts\": $logic_attempts, \"duration_s\": $duration_s, \"log_dir\": \"$LOG_DIR\", \"judge_exit_code\": $judge_exit_code, \"exit_code\": $exit_code, \"model_used\": \"$CURRENT_MODEL\", \"models_tried\": $models_tried_json, \"fallback_events\": $fallback_events}"
+    else
+        echo "Task $TASK_ID requires gate after $logic_attempts attempts with model $CURRENT_MODEL"
+    fi
+    exit 30
 done
-
-# Si se agotaron los intentos, emitir GATE_REQUIRED
-now_ms=$(python3 -c "import time; print(int(time.time() * 1000))")
-duration_s=$(python3 -c "print(($now_ms - $T0) / 1000.0)")
-
-if [[ $JSON_OUTPUT ]]; then
-    echo "{\"task_id\": \"$TASK_ID\", \"model\": \"$MODEL\", \"status\": \"GATE_REQUIRED\", \"attempts\": $MAX_ATTEMPTS, \"duration_s\": $duration_s, \"log_dir\": \"$LOG_DIR\", \"judge_exit_code\": $judge_exit_code, \"exit_code\": $exit_code}"
-else
-    echo "Task $TASK_ID requires gate after $MAX_ATTEMPTS attempts with model $MODEL"
-fi
-exit 30

@@ -112,6 +112,8 @@ Para evitar que el usuario supervise manualmente cada worktree, el orquestador m
 ### 5.1 Regla dura de no-edición del coordinador (plan-big-execute-small)
 En flujos `plan-big-execute-small` delegados a OpenCode (`scripts/agent/opencode-dispatch.sh`), el coordinador (Antigravity) **no edita código de tarea**: solo planifica, redacta instrucciones/contratos, revisa diffs y ejecuta compuertas (`/judge`, `/gate`, `/merge`).
 
+Al delegar con `opencode-dispatch.sh`, pasar explícitamente `--skill <nombre>` si aplica una skill (nunca asumir autodescubrimiento).
+
 Se mantienen intactos:
 - Umbral `<= 3` archivos (`direct`)
 - Circuit breaker de 3 `FAIL` → `/gate`
@@ -122,6 +124,12 @@ Plantilla obligatoria de **Informe de Enrutamiento por tarea**:
 | task_id | modelo/combo | intentos | latencia_s | veredicto_juez | modelo_servido | cuota_preservada | log_literal |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 Prohibido usar placeholders en el informe de enrutamiento; todos los valores y salidas deben ser literales.
+
+**Rotación automática ante fallos upstream (`--auto-fallback`)**:
+
+- Un timeout (`124`), `429`, `paused` o `empty_completion` **no cuenta** para el circuit breaker de 3 `FAIL` lógicos.
+- Usar `scripts/agent/opencode-dispatch.sh --auto-fallback` para rotar automáticamente por los modelos `tool_ok` vigentes (fuera de denylist).
+- Solo se escala a `/gate` tras 3 `FAIL` lógicos del juez o cuando se agotan todos los candidatos permitidos.
 
 Antes de despachar tareas o crear worktrees, el Coordinador evalúa la estrategia óptima según `.agents/config/orchestration-playbooks.yaml`:
 
