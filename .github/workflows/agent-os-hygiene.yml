@@ -1,0 +1,87 @@
+name: "Agent OS Hygiene & Control Plane"
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  hygiene:
+    name: Hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify Bash syntax (scripts/agent/*.sh)
+        run: |
+          for f in scripts/agent/*.sh; do
+            bash -n "$f" || { echo "Syntax error in $f"; exit 1; }
+          done
+
+      - name: Portable/secret boundary scan (Python stdlib)
+        run: |
+          python3 - <<'PY'
+          import re, sys, subprocess
+          # Get tracked files
+          result = subprocess.run(["git", "ls-files"], capture_output=True, text=True, check=True)
+          files = result.stdout.strip().splitlines()
+          patterns = [
+            (r"sk-[A-Za-z0-9_-]{16,}", "OpenAI-style secret key"),
+            (r"ghp_[A-Za-z0-9]{20,}", "GitHub personal access token"),
+            (r"PRIVATE KEY", "Private key block"),
+          ]
+          violations = []
+          for f in files:
+            try:
+              with open(f, "r", encoding="utf-8", errors="ignore") as fp:
+                content = fp.read()
+              for pat, desc in patterns:
+                if re.search(pat, content):
+                  violations.append(f"{f}: found {desc}")
+            except Exception:
+              pass
+          # Check for committed .env files (except .env.example)
+          for f in files:
+            if f.endswith(".env") and f != ".env.example":
+              violations.append(f"{f}: committed .env file (only .env.example allowed)")
+          # Check model-inventory.yaml for hardcoded URLs or Bearer tokens
+          if ".agents/config/model-inventory.yaml" in files:
+            with open(".agents/config/model-inventory.yaml", "r", encoding="utf-8") as fp:
+              inv = fp.read()
+            if "http://" in inv or "https://" in inv:
+              violations.append(".agents/config/model-inventory.yaml: contains http:// or https:// URL")
+            if "Bearer " in inv:
+              violations.append(".agents/config/model-inventory.yaml: contains Bearer token")
+          if violations:
+            print("::error::Secret/portability violations found:")
+            for v in violations:
+              print(f"  - {v}")
+            sys.exit(1)
+          print("No secret or portability violations found.")
+          PY
+        shell: bash
+
+      - name: Install pyyaml
+        run: python3 -m pip install --quiet pyyaml
+
+      - name: Run offline tests (test-opencode-dispatch.sh)
+        run: bash tests/test-opencode-dispatch.sh
+
+  control-plane:
+    name: Control Plane
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install pyyaml
+        run: python3 -m pip install --quiet pyyaml
+
+      - name: Run control plane validation
+        continue-on-error: true  # Quitar continue-on-error al mergear T-279
+        run: bash tests/validate-control-plane.sh
