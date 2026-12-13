@@ -13,6 +13,7 @@ MAX_FALLBACKS=${MAX_FALLBACKS:-3}
 LOG_DIR=${LOG_DIR:-/tmp/opencode-dispatch}
 AUTO_FALLBACK=${AUTO_FALLBACK:-false}
 SKILL_NAME=""
+ALLOWLIST_ARG=""
 
 # Función Python para validar modelo (reemplaza la función validate_model anterior)
 validate_model() {
@@ -369,8 +370,12 @@ while [[ $# -gt 0 ]]; do
             SKILL_NAME="$2"
             shift 2
             ;;
+        --allowlist)
+            ALLOWLIST_ARG="$2"
+            shift 2
+            ;;
         --help)
-            echo "Uso: $0 --task-id <ID> --model <provider/model> --prompt-file <ruta> [--instruction <texto>] [--worktree <ruta>] [--inventory <ruta>] [--denylist <ruta>] [--max-age-days <N>] [--timeout <seg>] [--max-attempts <N>] [--max-fallbacks <N>] [--log-dir <ruta>] [--dry-run] [--json] [--allow-dirty] [--skip-judge] [--auto-fallback] [--skill <nombre>]"
+            echo "Uso: $0 --task-id <ID> --model <provider/model> --prompt-file <ruta> [--instruction <texto>] [--worktree <ruta>] [--inventory <ruta>] [--denylist <ruta>] [--max-age-days <N>] [--timeout <seg>] [--max-attempts <N>] [--max-fallbacks <N>] [--log-dir <ruta>] [--dry-run] [--json] [--allow-dirty] [--skip-judge] [--auto-fallback] [--skill <nombre>] [--allowlist <lista>]"
             exit 0
             ;;
         *)
@@ -522,9 +527,16 @@ if [[ -n "$PROMPT_FILE" && -f "$PROMPT_FILE" ]]; then
     PROMPT=$(cat "$PROMPT_FILE")
 fi
 
-# Si existe task file, añadir su contenido
-TASK_FILE="$REPO_ROOT/.agents/tasks/task-${TASK_ID}.md"
-if [[ -f "$TASK_FILE" ]]; then
+# Si existe task file, añadir su contenido (soporta variantes con/sin prefijo T-)
+TASK_FILES=("$REPO_ROOT/.agents/tasks/task-${TASK_ID}.md" "$REPO_ROOT/.agents/tasks/task-${TASK_ID#T-}.md")
+TASK_FILE=""
+for f in "${TASK_FILES[@]}"; do
+    if [[ -f "$f" ]]; then
+        TASK_FILE="$f"
+        break
+    fi
+done
+if [[ -n "$TASK_FILE" && -f "$TASK_FILE" ]]; then
     task_content=$(cat "$TASK_FILE")
     if [[ -n "$PROMPT" ]]; then
         PROMPT="$PROMPT"$'\n'"$task_content"
@@ -651,7 +663,11 @@ while true; do
     
     # Ejecutar el juez (capturando el código real con set +e)
     set +e
-    (cd "$WORKTREE" && bash "${VERIFY_GOAL_BIN:-$REPO_ROOT/scripts/agent/verify-goal.sh}" --task-id "$TASK_ID" --fast --allow-dirty --json) > "$judge_log_file" 2>&1
+    VERIFY_GOAL_ARGS=("--task-id" "$TASK_ID" "--fast" "--allow-dirty" "--json")
+    if [[ -n "$ALLOWLIST_ARG" ]]; then
+        VERIFY_GOAL_ARGS+=("--allowlist" "$ALLOWLIST_ARG")
+    fi
+    (cd "$WORKTREE" && bash "${VERIFY_GOAL_BIN:-$REPO_ROOT/scripts/agent/verify-goal.sh}" "${VERIFY_GOAL_ARGS[@]}") > "$judge_log_file" 2>&1
     judge_exit_code=$?
     set -e
     
