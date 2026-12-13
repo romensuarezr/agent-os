@@ -274,6 +274,8 @@ Mostrar: `"🔒 Sesión abierta. Ejecución autorizada para [T-XXX] en [worktree
 3. Ejecutar plan aprobado paso a paso.
 4. Si hay que salir de la Caja o cambiar enfoque: detener, presentar mini-plan (mismo formato Fase 3.5), esperar nueva aprobación.
 
+> **Régimen Desatendido — Despacho vinculante**: En la fase de implementación (especialmente en régimen Desatendida), Antigravity NO edita código de tarea directamente salvo excepción trivial ≤3 archivos bajo playbook `direct` si el operador no pidió delegar. En su lugar, despacha la ejecución con: `bash scripts/agent/opencode-dispatch.sh --task-id <ID> --model <provider/model> --auto-fallback --max-fallbacks 3 --skill <nombre> --instruction "..." --json`, revisa el diff resultante y deja pasar `verify-goal.sh`.
+
 > Si completas todos los criterios de done antes de que el usuario lo indique: ver **Fase 5b** en Casos especiales.
 
 ### FASE 6 — Cierre de sesión
