@@ -230,7 +230,7 @@ tools:
       command: docker inspect homepage --format '{{.Config.Image}}'
     registry:
       type: docker-hub
-      image: homepage
+      image: ghcr.io/gethomepage/homepage
     adapter: scripts/ops/coolify.sh
     notes: Dashboard. Sin estado. Versión `2.10.0` actual. `latest` permitido con health check.
     update_class: coolify-service
@@ -249,7 +249,7 @@ tools:
       command: docker inspect umami --format '{{.Config.Image}}'
     registry:
       type: docker-hub
-      image: umami-software/umami
+      image: ghcr.io/umami-software/umami
     adapter: scripts/ops/coolify.sh
     notes: 'Analytics. Estado (Postgres). Tag fijo actual: `umami-software/umami:3.0.3`. Salto 3.0.3 → 3.5.1. Tag fijado obligatorio.'
     update_class: coolify-service
@@ -383,6 +383,7 @@ tools:
     registry:
       type: docker-hub
       image: outbidapp/outbid
+    container_aliases: [leaderboard-platform, leaderboard-web-prod, leaderboard-web-staging]
     adapter: scripts/ops/coolify.sh
     notes: 'Leaderboard web app. Tag fijo: `v1.4.0`. `latest` permitido.'
     update_class: coolify-service
@@ -421,6 +422,7 @@ tools:
     registry:
       type: docker-hub
       image: romensuarez/finca-adama
+    container_aliases: [finca-adama, fincaadama]
     adapter: scripts/ops/coolify.sh
     notes: 'Production website. Tag fijo: `v1.0.0`. `latest` permitido.'
     update_class: coolify-service
@@ -574,7 +576,7 @@ tools:
       command: docker inspect freellmapi --format '{{.Config.Image}}'
     registry:
       type: docker-hub
-      image: ghcr.io/jonahgoldwastaken/freellmapi
+      image: ghcr.io/tashfeenahmed/freellmapi
     adapter: manual
     notes: Pasarela FreeLLMAPI (220 modelos, auto verificado en T-271). Estado (DB/config). Tag fijado obligatorio en T-269+.
     host_role: inference-and-data
