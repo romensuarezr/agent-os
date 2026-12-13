@@ -269,9 +269,10 @@ Mostrar: `"🔒 Sesión abierta. Ejecución autorizada para [T-XXX] en [worktree
 
 ### FASE 5 — Ejecución controlada
 
-1. Activar skill relevante.
-2. Ejecutar plan aprobado paso a paso.
-3. Si hay que salir de la Caja o cambiar enfoque: detener, presentar mini-plan (mismo formato Fase 3.5), esperar nueva aprobación.
+1. **Antes de editar código**: comprobar la regla `.agents/rules/opencode-delegation.md` y el aviso `MODEL_INVENTORY_*` de `check-session.sh`.
+2. Activar skill relevante.
+3. Ejecutar plan aprobado paso a paso.
+4. Si hay que salir de la Caja o cambiar enfoque: detener, presentar mini-plan (mismo formato Fase 3.5), esperar nueva aprobación.
 
 > Si completas todos los criterios de done antes de que el usuario lo indique: ver **Fase 5b** en Casos especiales.
 

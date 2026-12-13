@@ -126,4 +126,5 @@ Thumbs.db
 # dónde y por qué ruta). Un `git add -A` lo barrería como al catálogo, así que
 # se excluye con la ruta exacta. No va al manifest: no es un asset distribuible.
 .agents/context/dispatched.jsonl
+.agents/context/opencode-dispatches.jsonl
 .agents/config/satellites.yaml
