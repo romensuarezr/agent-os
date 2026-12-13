@@ -334,3 +334,19 @@ if [ -f "$ADR_ADVISOR" ]; then
   echo ""
   bash "$ADR_ADVISOR" --sprint "$SPRINT_BASE" --check 2>/dev/null || true
 fi
+
+# --- Auditoría de ramas para git-gardener (100% solo lectura) ---
+GIT_BRANCH_AUDIT="$SCRIPT_DIR/git-branch-audit.sh"
+if [ -f "$GIT_BRANCH_AUDIT" ] && [ -x "$GIT_BRANCH_AUDIT" ]; then
+  echo ""
+  echo "📋 Generando auditoría de ramas para git-gardener..."
+  bash "$GIT_BRANCH_AUDIT" --stale-days 15 --json 2>/dev/null || true
+fi
+
+# --- Escaneo de seguridad compacto (fail-soft, no rompe el cierre de docs) ---
+SECURITY_SCAN="$SCRIPT_DIR/security-scan.sh"
+if [ -f "$SECURITY_SCAN" ]; then
+  echo ""
+  echo "🔍 Ejecutando escaneo de seguridad (security-scan.sh --diff HEAD --json)..."
+  bash "$SECURITY_SCAN" --diff HEAD --json 2>/dev/null || true
+fi
