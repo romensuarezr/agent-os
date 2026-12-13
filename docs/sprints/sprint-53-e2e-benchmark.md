@@ -26,13 +26,10 @@ Logs literales: `/tmp/sprint53-bench-sEQdg4/logs-<proveedor>_<modelo>/attempt-1.
   - `freellmapi/command-a` en intento 3 (`69s`) alucinó `<background-result exited="0">All tests passed</background-result>` en texto (el juez real falló Test 1); en intento 4a (`240s`, `EXIT_CODE=124`) se quedó sin failover ante `cohere/command-a-03-2025 key1: timeout` (60s) + `4 keys are paused by provider free limits`.
   - `freellmapi/auto:codigo` sí mantuvo failover y llevó T-275 hasta **`All tests passed`** (`EXIT_CODE=0`, `94s` en el último ajuste).
 
-## Decisión de defecto por dificultad (basada en datos)
+## Decisión de defecto por dificultad (actualizada tras auditoría estricta post-PR #9)
 
-| Dificultad | Defecto elegido | Motivo empírico |
+| Dificultad | Defecto elegido | Motivo empírico y de auditoría |
 | --- | --- | --- |
-| **Baja** (edición acotada, helper/test único, latencia crítica) | **`freellmapi/gemini-flash-lite`** (directo) | El más rápido del benchmark (**3.491s**, 5/5 PASS, 0 fallos de tools). Fallback inmediato: `freellmapi/command-a` (6.835s). |
-| **Media / Resiliencia** (varios archivos o iteraciones donde un proveedor fijado puede agotar cuota) | **`omniroute/auto/coding:free`** (combo) o **`freellmapi/auto:codigo`** (combo) | `omniroute/auto/coding:free`: **7.611s**, 5/5 PASS, exit 0. `freellmapi/auto:codigo`: **21.814s**, 5/5 PASS y único combo que demostró resiliencia real en T-275 hasta pasar todos los tests. |
-| **Evitar como defecto** | `freellmapi/codestral`, `omniroute/codigo` | `codestral`: `ctx` 25600, timeout 120s, 3 claves pausadas (~2h) y FAIL lógico (`'agent-os-v10'`). `omniroute/codigo`: timeout 120s en benchmark y 2× timeout 300s en T-275. |
-
-## Nota de auditoría de composición (sin cambios respecto a T-274)
-- `omniroute/auto/coding:free` está en `model-inventory.yaml` con `tool_ok` (`2026-12-12T21:59:13`), pero al ser un combo dinámico de OmniRoute no visible en `/api/combos` se recomienda usarlo con precaución mientras `hidePaidModels=False` en OmniRoute; **`freellmapi/auto:codigo`** y **`freellmapi/gemini-flash-lite`** son las opciones más limpias para tareas desatendidas.
+| **Baja** (edición acotada, helper/test único, latencia crítica) | **`freellmapi/gemini-flash-lite`** (directo) | El más rápido del benchmark (**3.491s**, 5/5 PASS, 0 fallos de tools). Fallback directo: `freellmapi/command-a` (6.835s). |
+| **Media / Resiliencia** (combos 100% auditados en `GET /api/combos`) | **`omniroute/gratuito`** / **`omniroute/calidad`** / **`omniroute/codigo`** | Todos los combos dinámicos no auditables (`omniroute/auto/coding:free`, `omniroute/auto/best-free`, `omniroute/auto/cheap`, `freellmapi/auto*`, `freellmapi/fusion`) pasan a `.agents/config/model-denylist.yaml` hasta que expongan composición verificable 100% gratuita. |
+| **Evitar como defecto** | `freellmapi/codestral`, `omniroute/auto/coding:free`, `freellmapi/auto:codigo` | `codestral`: `ctx` 25600, timeout 120s, 3 claves pausadas (~2h) y FAIL lógico (`'agent-os-v10'`). `auto/coding:free` y `freellmapi/auto*`: excluidos en denylist por falta de auditoría verificable de composición. |
