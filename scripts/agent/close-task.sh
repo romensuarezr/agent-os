@@ -252,6 +252,26 @@ source "$SCRIPT_DIR/lib/verify-commit.sh" 2>/dev/null || {
 # 2. Stage de todo lo modificado (código + docs ya editados por el agente)
 git -C "$ROOT" add -A
 
+# 2b. Firewall anti-duplicación antes de cerrar (fail-soft)
+INVENTORY_CHECK="$SCRIPT_DIR/inventory-check.sh"
+if [ -f "$INVENTORY_CHECK" ] && [ -x "$INVENTORY_CHECK" ]; then
+  # Usar keywords derivadas de los archivos en stage para el check
+  STAGED_KEYWORDS=$(git -C "$ROOT" diff --cached --name-only 2>/dev/null | sed 's|.*/||; s/\.[^.]*$//' | tr '[:upper:]' '[:lower:]' | tr '-' ' ' | tr '\n' ' ' | sed 's/ $//')
+  if [ -n "$STAGED_KEYWORDS" ]; then
+    bash "$INVENTORY_CHECK" --staged --quiet "$STAGED_KEYWORDS" 2>/dev/null || true
+  fi
+fi
+
+# 2c. Recordatorio doc-maintainer si hay cambios en docs/, README.md o changelog.md
+DOC_FILES_CHANGED=$(git -C "$ROOT" diff --cached --name-only 2>/dev/null | grep -E '^(docs/|README\.md$|changelog\.md$|CHANGELOG\.md$)' || true)
+if [ -n "$DOC_FILES_CHANGED" ]; then
+  YELLOW='\033[0;33m'
+  NC='\033[0m'
+  echo -e "${YELLOW}📝 Recordatorio doc-maintainer: Se detectaron cambios en documentación.${NC}"
+  echo -e "${YELLOW}   Verifica: (1) Ubicación canónica correcta, (2) Fecha actualizada en la cabecera.${NC}"
+  echo ""
+fi
+
 # 3. Verificar que hay algo que commitear
 if git -C "$ROOT" diff --quiet --cached; then
   RED='\033[0;31m'

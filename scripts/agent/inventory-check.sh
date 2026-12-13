@@ -2,6 +2,8 @@
 # inventory-check.sh — Verifica código existente antes de crear task file o planificar sprint
 # Uso: bash scripts/agent/inventory-check.sh "palabras clave separadas por espacio"
 # Ejemplo: bash scripts/agent/inventory-check.sh "timeline propuesta respuesta modal"
+# Flags:  --staged        Usa archivos en stage (git diff --cached) para derivar keywords
+#         --quiet         Salida mínima (solo warnings/errors)
 #
 # Propósito: Evitar que se describan tareas como "no implementadas" cuando ya existen.
 # Ejecutar ANTES de redactar el scope en .agents/tasks/task-XXX.md
@@ -16,16 +18,43 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/lib/cli-help.sh"
+
+STAGED_MODE=false
+QUIET_MODE=false
+
+# Parse args
+POSITIONAL_ARGS=()
 for arg in "$@"; do
-  if [ "$arg" = "-h" ] || [ "$arg" = "--help" ]; then
-    show_help "inventory-check.sh" \
-      "bash scripts/agent/inventory-check.sh \"<keywords>\"" \
-      "Firewall anti-duplicación: verifica si existen componentes, funciones o código similar antes de redactar una tarea o plan." \
-      "\"<keywords>\"            Palabras clave separadas por espacio que definen la funcionalidad" \
-      "-h, --help               Muestra este mensaje de ayuda" \
-      "ejemplo: bash scripts/agent/inventory-check.sh \"timeline propuesta respuesta modal\""
-  fi
+  case "$arg" in
+    --staged)
+      STAGED_MODE=true
+      shift
+      ;;
+    --quiet)
+      QUIET_MODE=true
+      shift
+      ;;
+    -h|--help)
+      show_help "inventory-check.sh" \
+        "bash scripts/agent/inventory-check.sh [--staged] [--quiet] \"<keywords>\"" \
+        "Firewall anti-duplicación: verifica si existen componentes, funciones o código similar antes de redactar una tarea o plan." \
+        "--staged                 Usa archivos en stage (git diff --cached) para derivar keywords" \
+        "--quiet                  Salida mínima (solo warnings/errors)" \
+        "\"<keywords>\"           Palabras clave separadas por espacio que definen la funcionalidad" \
+        "-h, --help               Muestra este mensaje de ayuda" \
+        "ejemplo: bash scripts/agent/inventory-check.sh \"timeline propuesta respuesta modal\"" \
+        "ejemplo: bash scripts/agent/inventory-check.sh --staged --quiet"
+      exit 0
+      ;;
+    *)
+      POSITIONAL_ARGS+=("$arg")
+      shift
+      ;;
+  esac
 done
+
+# Restore positional args
+set -- "${POSITIONAL_ARGS[@]}"
 
 for cmd in git find grep wc awk head; do
   command -v "$cmd" >/dev/null 2>&1 || {
@@ -36,11 +65,19 @@ for cmd in git find grep wc awk head; do
 done
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-KEYWORDS="$*"
+
+# Derivar keywords si modo --staged
+if [ "$STAGED_MODE" = true ]; then
+  KEYWORDS=$(git -C "$ROOT" diff --cached --name-only 2>/dev/null | sed 's|.*/||; s/\.[^.]*$//' | tr '[:upper:]' '[:lower:]' | tr '-' ' ' | tr '\n' ' ' | sed 's/ $//')
+else
+  KEYWORDS="$*"
+fi
 
 if [ -z "$KEYWORDS" ]; then
-  echo "❌ Uso: bash scripts/agent/inventory-check.sh \"keywords de la tarea\""
-  echo "   Ejemplo: bash scripts/agent/inventory-check.sh \"timeline propuesta respuesta\""
+  if [ "$QUIET_MODE" = false ]; then
+    echo "❌ Uso: bash scripts/agent/inventory-check.sh [--staged] [--quiet] \"keywords de la tarea\""
+    echo "   Ejemplo: bash scripts/agent/inventory-check.sh \"timeline propuesta respuesta\""
+  fi
   exit 1
 fi
 
