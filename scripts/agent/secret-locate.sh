@@ -18,14 +18,6 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/lib/cli-help.sh"
 
-for cmd in curl infisical; do
-    command -v "$cmd" >/dev/null 2>&1 || {
-        echo "❌ Error: dependencia requerida '$cmd' no encontrada." >&2
-        echo "💡 Guía: instalala con 'npm i -g @infisical/cli' o en tu gestor de paquetes." >&2
-        exit 1
-    }
-done
-
 NAME=""
 SEARCH=""
 LIST_MODE=false
@@ -75,6 +67,14 @@ if [ -z "$NAME" ] && [ -z "$SEARCH" ] && [ "$LIST_MODE" != true ] && [ "$AUDIT_M
     echo "💡 Guia: bash scripts/agent/secret-locate.sh --list" >&2
     exit 64
 fi
+
+for cmd in curl infisical; do
+    command -v "$cmd" >/dev/null 2>&1 || {
+        echo "❌ Error: dependencia requerida '$cmd' no encontrada." >&2
+        echo "💡 Guía: instalala con 'npm i -g @infisical/cli' o en tu gestor de paquetes." >&2
+        exit 1
+    }
+done
 
 [ -n "${INFISICAL_API_URL:-}" ] || { echo "❌ Error: INFISICAL_API_URL no definida." >&2; exit 1; }
 [ -n "${INFISICAL_PROJECT_ID:-}" ] || { echo "❌ Error: INFISICAL_PROJECT_ID no definida." >&2; exit 1; }
