@@ -75,9 +75,17 @@ python3 scripts/ops/opencode-models-cleanup.py --check --inventory-out /ruta/inv
   precio, valores declarados de contexto/salida/tools y último probe. **Solo
   gratuitos**: un modelo de pago no es usable sin pago y no entra. Sin
   secretos (nunca `apiKey` ni `baseURL`; `credentials` solo guarda el *nombre*
-  de la fuente). Vive en `.gitignore`: cada satélite lo regenera en su máquina
-  y no se versiona. La salida de `--check` sigue siendo la referencia para el
-  informe humano; el YAML es la foto legible por agentes.
+  de la fuente). Versionado en el core desde Sprint 53 (T-274) para trazabilidad
+  de la delegación `Antigravity → OpenCode`. La salida de `--check` sigue siendo
+  la referencia para el informe humano; el YAML es la foto legible por agentes.
+- **Gate obligatorio de frescura y exclusiones para delegación (`<7 días`)**:
+  Antes de delegar con `scripts/agent/opencode-dispatch.sh`, el inventario debe
+  tener `generated_at` con antigüedad `<7 días` (si caduca, regenerar con
+  `python3 scripts/ops/opencode-models-cleanup.py --check --inventory-out`),
+  solo se permiten modelos con `probe.status == tool_ok` vigente, y se respeta
+  `.agents/config/model-denylist.yaml` (excluye `freellmapi/auto:solo-gratuitos`,
+  `omniroute/auto/best-free`, `omniroute/auto/cheap` y `omniroute/static-best-free`
+  por falta de garantía de solo-gratuitos).
 - **Un probe `rate_limit`/`cooldown`/`timeout`/5xx es temporal, no un
   bloqueo**: el modelo sigue disponible, solo no respondió en la ventana de
   la prueba. El inventario lo marca en `probe.temporary` y ese estado jamás
