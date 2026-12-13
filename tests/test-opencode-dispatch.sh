@@ -60,3 +60,195 @@ echo "Running Test 8: --instruction"
 
 echo "Running Test 9: Ejecución aislada env -i"
 # env -i PATH="$PATH" HOME="$HOME" OPENCODE_BIN="$OPENCODE_BIN" bash "$OPENCODE_BIN" ...
+
+echo "Running Test 10: --auto-fallback"
+
+# Inventario temporal con 2 modelos tool_ok frescos
+cat <<EOF > "$STUB_DIR/inventory-auto.yaml"
+generated_at: "$FRESH_DATE"
+providers:
+  freellmapi:
+    models:
+      - id: command-a
+        probe:
+          status: tool_ok
+          date: "$FRESH_DATE"
+  omniroute:
+    models:
+      - id: calidad
+        probe:
+          status: tool_ok
+          date: "$FRESH_DATE"
+EOF
+
+cat <<EOF > "$STUB_DIR/denylist-auto.yaml"
+excluded: []
+EOF
+
+# Stub de opencode: command-a → paused + exit 124, calidad → exit 0
+cat <<'STUB' > "$STUB_DIR/opencode-stub.sh"
+#!/bin/bash
+# args: run --archived --auto -m <model> <prompt>
+model=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -m) model="$2"; shift 2;;
+    *) shift;;
+  esac
+done
+if [[ "$model" == "freellmapi/command-a" ]]; then
+  echo "4 keys are paused by provider free limits" >&2
+  exit 124
+fi
+exit 0
+STUB
+chmod +x "$STUB_DIR/opencode-stub.sh"
+
+# Juez que siempre devuelve PASS
+cat <<'STUB' > "$STUB_DIR/verify-pass.sh"
+#!/bin/bash
+echo '{"status":"PASS"}'
+exit 0
+STUB
+chmod +x "$STUB_DIR/verify-pass.sh"
+
+# Ejecutar despacho con auto-fallback
+AUTO_OUT="$STUB_DIR/auto-out.json"
+AUTO_LOGDIR="$STUB_DIR/logs-auto"
+mkdir -p "$AUTO_LOGDIR"
+set +e
+OPENCODE_BIN="$STUB_DIR/opencode-stub.sh" \
+VERIFY_GOAL_BIN="$STUB_DIR/verify-pass.sh" \
+bash "$REPO_ROOT/scripts/agent/opencode-dispatch.sh" \
+  --task-id test10 \
+  --model freellmapi/command-a \
+  --instruction "test" \
+  --worktree "$STUB_DIR" \
+  --inventory "$STUB_DIR/inventory-auto.yaml" \
+  --denylist "$STUB_DIR/denylist-auto.yaml" \
+  --log-dir "$AUTO_LOGDIR" \
+  --auto-fallback \
+  --max-attempts 1 \
+  --json > "$AUTO_OUT" 2>"$STUB_DIR/auto-err.log"
+AUTO_EXIT=$?
+set -e
+
+if [[ $AUTO_EXIT -ne 0 ]]; then
+  echo "Test 10 FAILED: exit $AUTO_EXIT (expected 0)" >&2
+  cat "$AUTO_OUT" >&2; cat "$STUB_DIR/auto-err.log" >&2
+  exit 1
+fi
+
+# Verificaciones con python3
+python3 - "$AUTO_OUT" <<'PY'
+import json, sys
+with open(sys.argv[1]) as f:
+    data = json.load(f)
+assert data.get("status") == "PASS", f"status={data.get('status')}"
+assert data.get("model_used") == "omniroute/calidad", f"model_used={data.get('model_used')}"
+assert data.get("fallback_events", 0) >= 1, f"fallback_events={data.get('fallback_events')}"
+assert data.get("attempts") == 1, f"attempts={data.get('attempts')}"
+print("Test 10 OK")
+PY
+
+echo "Running Test 11: --skill"
+
+# Test 11a: skill inexistente -> exit 23, status SKILL_NOT_FOUND
+echo "  Test 11a: skill inexistente"
+SKILL_OUT="$STUB_DIR/skill-out.json"
+set +e
+bash "$REPO_ROOT/scripts/agent/opencode-dispatch.sh" \
+  --task-id test11a \
+  --model freellmapi/command-a \
+  --instruction "test" \
+  --skill skill-inexistente-xyz \
+  --inventory "$STUB_DIR/inventory-auto.yaml" \
+  --denylist "$STUB_DIR/denylist-auto.yaml" \
+  --json > "$SKILL_OUT" 2>"$STUB_DIR/skill-err.log"
+SKILL_EXIT=$?
+set -e
+
+if [[ $SKILL_EXIT -ne 23 ]]; then
+  echo "Test 11a FAILED: exit $SKILL_EXIT (expected 23)" >&2
+  cat "$SKILL_OUT" >&2; cat "$STUB_DIR/skill-err.log" >&2
+  exit 1
+fi
+
+python3 - "$SKILL_OUT" <<'PY'
+import json, sys
+with open(sys.argv[1]) as f:
+    data = json.load(f)
+assert data.get("status") == "SKILL_NOT_FOUND", f"status={data.get('status')}"
+assert data.get("skill") == "skill-inexistente-xyz", f"skill={data.get('skill')}"
+assert data.get("exit_code") == 23, f"exit_code={data.get('exit_code')}"
+print("  Test 11a OK")
+PY
+
+# Test 11b: skill existente (git-gardener) -> stub de opencode vuelca "$*" a archivo y verifica contenido
+echo "  Test 11b: skill existente (git-gardener)"
+
+# Crear stub de opencode que guarda el prompt completo en un archivo
+cat > "$STUB_DIR/opencode-skill-stub.sh" <<EOF
+#!/bin/bash
+# args: run --archived --auto -m <model> <prompt>
+# Guardamos todos los argumentos en un archivo para inspección
+echo "\$@" > "$STUB_DIR/skill-prompt-dump.txt"
+exit 0
+EOF
+chmod +x "$STUB_DIR/opencode-skill-stub.sh"
+
+# Juez que siempre devuelve PASS
+cat > "$STUB_DIR/verify-pass2.sh" <<'EOF'
+#!/bin/bash
+echo '{"status":"PASS"}'
+exit 0
+EOF
+chmod +x "$STUB_DIR/verify-pass2.sh"
+
+SKILL_OUT2="$STUB_DIR/skill-out2.json"
+set +e
+OPENCODE_BIN="$STUB_DIR/opencode-skill-stub.sh" \
+VERIFY_GOAL_BIN="$STUB_DIR/verify-pass2.sh" \
+bash "$REPO_ROOT/scripts/agent/opencode-dispatch.sh" \
+  --task-id test11b \
+  --model freellmapi/command-a \
+  --instruction "solo auditar" \
+  --skill git-gardener \
+  --worktree "$STUB_DIR" \
+  --inventory "$STUB_DIR/inventory-auto.yaml" \
+  --denylist "$STUB_DIR/denylist-auto.yaml" \
+  --json > "$SKILL_OUT2" 2>"$STUB_DIR/skill-err2.log"
+SKILL_EXIT2=$?
+set -e
+
+if [[ $SKILL_EXIT2 -ne 0 ]]; then
+  echo "Test 11b FAILED: exit $SKILL_EXIT2 (expected 0)" >&2
+  cat "$SKILL_OUT2" >&2; cat "$STUB_DIR/skill-err2.log" >&2
+  exit 1
+fi
+
+# Verificar que el prompt contiene tanto "Git Gardener" (del SKILL.md real) como "solo auditar"
+if [[ ! -f "$STUB_DIR/skill-prompt-dump.txt" ]]; then
+  echo "Test 11b FAILED: skill-prompt-dump.txt no creado" >&2
+  exit 1
+fi
+
+python3 - "$STUB_DIR/skill-prompt-dump.txt" <<'PY'
+import sys
+with open(sys.argv[1], 'r') as f:
+    content = f.read()
+
+# Verificar que contiene "Git Gardener" (contenido real del SKILL.md de git-gardener)
+if "Git Gardener" not in content:
+    print("FAIL: 'Git Gardener' no encontrado en el prompt inyectado")
+    print("Contenido:", content[:2000])
+    sys.exit(1)
+
+# Verificar que contiene "solo auditar" (la instruction)
+if "solo auditar" not in content:
+    print("FAIL: 'solo auditar' no encontrado en el prompt inyectado")
+    print("Contenido:", content[:2000])
+    sys.exit(1)
+
+print("  Test 11b OK: prompt contiene 'Git Gardener' y 'solo auditar'")
+PY
