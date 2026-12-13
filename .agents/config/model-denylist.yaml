@@ -1,0 +1,38 @@
+version: "1.0.0"
+updated_at: "2026-12-13"
+description: "Denylist explícita de modelos/combos excluidos de la delegación OpenCode aunque figuren como tool_ok en model-inventory.yaml."
+
+policy:
+  inventory_max_age_days: 7
+  require_probe_status: "tool_ok"
+  fail_closed: true
+
+excluded:
+  - id: "freellmapi/auto:solo-gratuitos"
+    reason: "Copia sin exclusiones: no filtra modelos de pago. Excluido por mandato del operador (Sprint 53, T-274)."
+    evidence: "Declarado tool_ok el 2026-12-12T22:09:52, pero su cadena no garantiza solo gratuitos."
+    audited_at: "2026-12-13"
+
+  - id: "omniroute/auto/best-free"
+    reason: "Combo dinámico no auditable en /api/combos; además OmniRoute tiene hidePaidModels=False y freeAccessPolicy=off. Su snapshot static-best-free incluye modelos de pago (orcarouter/anthropic/claude-fable-5, claude-opus-4.5, claude-sonnet-4.6)."
+    evidence: "GET /api/settings (hidePaidModels=False, freeAccessPolicy=off) y GET /api/combos (ausente; snapshot static-best-free con 220 modelos incluye orcarouter/anthropic/claude-*)."
+    audited_at: "2026-12-13"
+
+  - id: "omniroute/auto/cheap"
+    reason: "Combo dinámico no auditable en /api/combos con hidePaidModels=False y freeAccessPolicy=off; no se puede demostrar que solo sirva gratuitos."
+    evidence: "GET /api/settings (hidePaidModels=False, freeAccessPolicy=off) y GET /api/combos (solo expone 6 combos estáticos: static-best-free, gratuito, calidad, blog, codigo, hermes)."
+    audited_at: "2026-12-13"
+
+  - id: "omniroute/static-best-free"
+    reason: "Contiene 220 modelos incluyendo modelos de pago de orcarouter/anthropic/claude-*."
+    evidence: "GET /api/combos -> static-best-free (220 modelos)."
+    audited_at: "2026-12-13"
+
+audited_combos_ok:
+  - id: "omniroute/codigo"
+    members:
+      - "groq/openai/gpt-oss-120b"
+      - "kilocode/openrouter/free"
+      - "openrouter/openrouter/free"
+    audited_at: "2026-12-13"
+    note: "3/3 miembros declarados explícitamente en GET /api/combos como rutas gratuitas."

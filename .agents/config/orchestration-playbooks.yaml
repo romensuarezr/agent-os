@@ -48,6 +48,8 @@ playbooks:
       planner: "coordinator"
       worker: "coder"
       reviewer: "qa-judge"
+    coordinator_may_edit_task_code: false
+    executor_script: "scripts/agent/opencode-dispatch.sh"
 
   parallel-worktrees:
     name: "Despacho Paralelo en Git Worktrees"
@@ -93,4 +95,4 @@ effort_strategy:
       rationale: "Decisiones de diseño complejas e invariantes de seguridad requieren máxima capacidad cognitiva."
   accountability:
     required: true
-    report_fields: ["task_id", "harness", "model", "effort", "rationale", "quota_balance"]
+    report_fields: ["task_id", "harness", "model", "effort", "rationale", "quota_balance", "attempts", "latency_s", "judge_verdict", "served_model", "literal_log_ref"]
