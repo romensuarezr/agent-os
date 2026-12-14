@@ -481,6 +481,24 @@ def probe_e2e(provider: str, model_id: str, timeout: int = 150) -> Dict[str, Any
     # Sin cabeceras HTTP: el probe via CLI de OpenCode no las expone (rate_limit=None).
     if SENTINEL_TOKEN in clean:
         return {"status": "tool_ok", "error": None, "date": stamp, "rate_limit": None}
+    clean_lower = clean.lower()
+    # Rate limit indicators
+    rate_limit_indicators = [
+        "rate limit exceeded", "free-models-per-day", "free usage limit reached",
+        "too many requests", "429", "paused by provider free limits"
+    ]
+    if any(ind in clean_lower for ind in rate_limit_indicators):
+        err_line = next((l.strip() for l in clean.splitlines() if "rror" in l), "")
+        return {"status": "rate_limit", "error": err_line[:200] or clean[:200],
+                "date": stamp, "rate_limit": None}
+    # Cooldown indicators
+    cooldown_indicators = [
+        "cooldown", "upstream stalled", "empty_completion", "502", "503", "504"
+    ]
+    if any(ind in clean_lower for ind in cooldown_indicators):
+        err_line = next((l.strip() for l in clean.splitlines() if "rror" in l), "")
+        return {"status": "cooldown", "error": err_line[:200] or clean[:200],
+                "date": stamp, "rate_limit": None}
     err_line = next((l.strip() for l in clean.splitlines() if "rror" in l), "")
     return {"status": "fallo", "error": err_line[:200] or f"sin centinela (rc={r.returncode})",
             "date": stamp, "rate_limit": None}
@@ -1017,6 +1035,14 @@ def run_digest(cfg: Dict[str, Any], max_age_days: float) -> int:
             for mid, entry in (pcfg.get("models") or {}).items():
                 if isinstance(entry, dict) and "contexto estimado" in str(entry.get("name") or ""):
                     estimated.append(f"{prov}/{mid}")
+    # Modelos gratuitos visibles con probe rate_limit/cooldown/timeout de >=1 día
+    retry_ready: List[str] = []
+    for (prov, mid), rec in sorted(latest.items()):
+        status = rec.get("status")
+        if status in ("rate_limit", "cooldown", "timeout"):
+            age = probe_age_days(rec)
+            if age is not None and age >= 1.0:
+                retry_ready.append(f"{prov}/{mid}")
     if pending:
         print(f"MODEL_PROBES_PENDING_APPLY: {len(pending)} gratuitos verificados sin declarar: "
               + ", ".join(sorted(pending)))
@@ -1025,7 +1051,10 @@ def run_digest(cfg: Dict[str, Any], max_age_days: float) -> int:
               + ", ".join(sorted(estimated)))
     if stale:
         print(f"MODEL_PROBES_STALE: {stale} veredictos tool_ok de hace >{max_age_days:g} dias — reprobar")
-    if not pending and not estimated and not stale:
+    if retry_ready:
+        print(f"MODEL_PROBES_RETRY_READY: {len(retry_ready)} en rate_limit/cooldown/timeout (>=1d): "
+              + ", ".join(sorted(retry_ready)) + " — reprobar con --check --probe-missing --inventory-out")
+    if not pending and not estimated and not stale and not retry_ready:
         print("MODEL_PROBES_OK: sin pendientes")
     return 0
 

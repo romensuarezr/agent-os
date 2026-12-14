@@ -11,11 +11,13 @@ import contextlib
 import importlib.util
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import time
 import unittest
 from pathlib import Path
+from typing import Any, Dict, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = REPO_ROOT / "scripts" / "ops" / "opencode-models-cleanup.py"
@@ -526,6 +528,220 @@ class TestProbeMissing(unittest.TestCase):
         self.assertEqual([e["id"] for e in entries], ["modelo_429:free"])
         self.assertEqual(entries[0]["probe"]["status"], "fallo")
         self.assertEqual(entries[0]["probe"]["temporary"], "rate_limit")
+
+
+class TestProbeE2EStatusMapping(unittest.TestCase):
+    """Tests offline para probe_e2e verificando mapeo de status rate_limit/cooldown."""
+
+    _PATCHED = ("subprocess", "SENTINEL_PATH")
+
+    def setUp(self):
+        self._orig_subprocess = mod.subprocess
+        self._orig_sentinel = mod.SENTINEL_PATH
+        self._td = tempfile.TemporaryDirectory()
+        mod.SENTINEL_PATH = Path(self._td.name) / "sentinel.txt"
+        mod.SENTINEL_PATH.write_text(mod.SENTINEL_TOKEN + "\n")
+
+    def tearDown(self):
+        mod.subprocess = self._orig_subprocess
+        mod.SENTINEL_PATH = self._orig_sentinel
+        self._td.cleanup()
+
+    def _mock_run(self, stdout="", stderr="", returncode=0, raise_timeout=False):
+        class MockResult:
+            def __init__(self, stdout, stderr, returncode):
+                self.stdout = stdout
+                self.stderr = stderr
+                self.returncode = returncode
+
+        def mock_run(cmd, capture_output=True, text=True, timeout=150):
+            if raise_timeout:
+                raise subprocess.TimeoutExpired(cmd, timeout)
+            return MockResult(stdout, stderr, returncode)
+
+        mod.subprocess = type("", (), {"run": staticmethod(mock_run), "TimeoutExpired": subprocess.TimeoutExpired})()
+
+    def test_probe_e2e_rate_limit_free_models_per_day(self):
+        """probe_e2e devuelve rate_limit ante 'Rate limit exceeded: free-models-per-day-high-balance'."""
+        self._mock_run(
+            stdout="",
+            stderr="Error: Rate limit exceeded: free-models-per-day-high-balance\n"
+        )
+        res = mod.probe_e2e("openrouter", "google/gemma-4-31b-it:free")
+        self.assertEqual(res["status"], "rate_limit")
+        self.assertIn("free-models-per-day", res["error"].lower())
+        self.assertIsNone(res["rate_limit"])
+
+    def test_probe_e2e_rate_limit_other_indicators(self):
+        """probe_e2e devuelve rate_limit ante otros indicadores de rate limit."""
+        for indicator in [
+            "free usage limit reached",
+            "too many requests",
+            "429",
+            "paused by provider free limits",
+        ]:
+            with self.subTest(indicator=indicator):
+                self._mock_run(stderr=f"Error: {indicator}\n")
+                res = mod.probe_e2e("openrouter", "model:free")
+                self.assertEqual(res["status"], "rate_limit", f"falló para: {indicator}")
+
+    def test_probe_e2e_cooldown_empty_completion(self):
+        """probe_e2e devuelve cooldown ante 'empty_completion'."""
+        self._mock_run(
+            stdout="",
+            stderr="Error: empty_completion from provider\n"
+        )
+        res = mod.probe_e2e("omniroute", "gratuito")
+        self.assertEqual(res["status"], "cooldown")
+        self.assertIn("empty_completion", res["error"].lower())
+        self.assertIsNone(res["rate_limit"])
+
+    def test_probe_e2e_cooldown_other_indicators(self):
+        """probe_e2e devuelve cooldown ante otros indicadores de cooldown/5xx."""
+        for indicator in [
+            "cooldown",
+            "upstream stalled",
+            "502",
+            "503",
+            "504",
+        ]:
+            with self.subTest(indicator=indicator):
+                self._mock_run(stderr=f"Error: {indicator}\n")
+                res = mod.probe_e2e("omniroute", "modelo")
+                self.assertEqual(res["status"], "cooldown", f"falló para: {indicator}")
+
+    def test_probe_e2e_fallo_other_errors(self):
+        """probe_e2e devuelve fallo para errores que no son rate_limit ni cooldown."""
+        self._mock_run(stderr="Error: 401 unauthorized\n")
+        res = mod.probe_e2e("openrouter", "model:free")
+        self.assertEqual(res["status"], "fallo")
+
+
+class TestRunDigestRetryReady(unittest.TestCase):
+    """Tests offline para run_digest verificando emisión de MODEL_PROBES_RETRY_READY."""
+
+    def setUp(self):
+        self._orig_stdout = sys.stdout
+        sys.stdout = io.StringIO()
+
+    def tearDown(self):
+        sys.stdout = self._orig_stdout
+
+    def _mock_latest_logs(self, entries: Dict[Tuple[str, str], Dict[str, Any]]):
+        mod.latest_probe_records = lambda: entries
+
+    def _mock_cfg_empty(self):
+        return {"provider": {}, "providers": {}, "disabled_providers": []}
+
+    def test_run_digest_emits_retry_ready_rate_limit_1day(self):
+        """run_digest emite MODEL_PROBES_RETRY_READY para rate_limit de >=1 día."""
+        logs = {
+            ("freellmapi", "auto"): {
+                "status": "rate_limit",
+                "error": "rate limit exceeded",
+                "date": days_ago(2),  # 2 días
+            },
+        }
+        self._mock_latest_logs(logs)
+        cfg = self._mock_cfg_empty()
+
+        rc = mod.run_digest(cfg, max_age_days=7.0)
+
+        output = sys.stdout.getvalue()
+        self.assertEqual(rc, 0)
+        self.assertIn("MODEL_PROBES_RETRY_READY:", output)
+        self.assertIn("freellmapi/auto", output)
+        self.assertIn("rate_limit/cooldown/timeout", output)
+
+    def test_run_digest_emits_retry_ready_cooldown_1day(self):
+        """run_digest emite MODEL_PROBES_RETRY_READY para cooldown de >=1 día."""
+        logs = {
+            ("omniroute", "gratuito"): {
+                "status": "cooldown",
+                "error": "cooldown active",
+                "date": days_ago(1.5),
+            },
+        }
+        self._mock_latest_logs(logs)
+        cfg = self._mock_cfg_empty()
+
+        rc = mod.run_digest(cfg, max_age_days=7.0)
+
+        output = sys.stdout.getvalue()
+        self.assertIn("MODEL_PROBES_RETRY_READY:", output)
+        self.assertIn("omniroute/gratuito", output)
+
+    def test_run_digest_emits_retry_ready_timeout_1day(self):
+        """run_digest emite MODEL_PROBES_RETRY_READY para timeout de >=1 día."""
+        logs = {
+            ("openrouter", "model:free"): {
+                "status": "timeout",
+                "error": "timeout 150s",
+                "date": days_ago(3),
+            },
+        }
+        self._mock_latest_logs(logs)
+        cfg = self._mock_cfg_empty()
+
+        rc = mod.run_digest(cfg, max_age_days=7.0)
+
+        output = sys.stdout.getvalue()
+        self.assertIn("MODEL_PROBES_RETRY_READY:", output)
+        self.assertIn("openrouter/model:free", output)
+
+    def test_run_digest_no_retry_ready_below_1day(self):
+        """run_digest NO emite RETRY_READY si age < 1 día."""
+        logs = {
+            ("freellmapi", "auto"): {
+                "status": "rate_limit",
+                "error": "rate limit exceeded",
+                "date": days_ago(0.5),  # 12 horas
+            },
+        }
+        self._mock_latest_logs(logs)
+        cfg = self._mock_cfg_empty()
+
+        rc = mod.run_digest(cfg, max_age_days=7.0)
+
+        output = sys.stdout.getvalue()
+        self.assertNotIn("MODEL_PROBES_RETRY_READY:", output)
+
+    def test_run_digest_no_retry_ready_for_tool_ok(self):
+        """run_digest NO emite RETRY_READY para tool_ok (solo stale si > max_age)."""
+        logs = {
+            ("freellmapi", "auto"): {
+                "status": "tool_ok",
+                "error": None,
+                "date": days_ago(10),
+            },
+        }
+        self._mock_latest_logs(logs)
+        cfg = self._mock_cfg_empty()
+
+        rc = mod.run_digest(cfg, max_age_days=7.0)
+
+        output = sys.stdout.getvalue()
+        self.assertNotIn("MODEL_PROBES_RETRY_READY:", output)
+        # Debe aparecer MODEL_PROBES_STALE para tool_ok caducado
+        self.assertIn("MODEL_PROBES_STALE:", output)
+
+    def test_run_digest_multiple_retry_ready(self):
+        """run_digest lista múltiples modelos en RETRY_READY."""
+        logs = {
+            ("freellmapi", "auto"): {"status": "rate_limit", "error": "", "date": days_ago(2)},
+            ("omniroute", "gratuito"): {"status": "cooldown", "error": "", "date": days_ago(5)},
+            ("openrouter", "m:free"): {"status": "timeout", "error": "", "date": days_ago(1)},
+        }
+        self._mock_latest_logs(logs)
+        cfg = self._mock_cfg_empty()
+
+        rc = mod.run_digest(cfg, max_age_days=7.0)
+
+        output = sys.stdout.getvalue()
+        self.assertIn("MODEL_PROBES_RETRY_READY: 3", output)
+        self.assertIn("freellmapi/auto", output)
+        self.assertIn("omniroute/gratuito", output)
+        self.assertIn("openrouter/m:free", output)
 
 
 if __name__ == "__main__":
