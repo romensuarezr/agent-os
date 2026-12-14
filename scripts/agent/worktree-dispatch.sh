@@ -221,7 +221,62 @@ log() {
 # Canónico T-107: hermano al checkout, fuera del árbol. Expansión pura de bash
 # (sin dirname/basename) para no añadir dependencias al pre-flight.
 [ -z "$WORKTREE_PATH" ] && WORKTREE_PATH="${ROOT_DIR%/*}/${ROOT_DIR##*/}-${TASK_ID}"
-[ -z "$BASE" ] && BASE="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo 'HEAD')"
+# ------------------------------------------------------------------------------
+# Base resolution: use origin/main when available, fallback to local main or HEAD
+# ------------------------------------------------------------------------------
+# Si --base se pasó explícitamente, se usa tal como está.
+if [ -z "$BASE" ]; then
+  # Verificar si existe remoto origin
+  if git remote get-url origin >/dev/null 2>&1; then
+    # Fetch origin main para asegurar que origin/main está actualizado
+    git fetch origin main --quiet 2>/dev/null || true
+    # Si existe origin/main, usarlo como base
+    if git rev-parse --verify origin/main >/dev/null 2>&1; then
+      BASE="origin/main"
+    else
+      # Fallback a main local si existe, o HEAD actual
+      if git rev-parse --verify main >/dev/null 2>&1; then
+        BASE="main"
+      else
+        BASE="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo 'HEAD')"
+      fi
+    fi
+  else
+    # Sin remoto origin (repos locales / fixtures de tests): fallback a main o HEAD
+    if git rev-parse --verify main >/dev/null 2>&1; then
+      BASE="main"
+    else
+      BASE="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo 'HEAD')"
+    fi
+  fi
+fi
+
+# ADVERTENCIA: Si estamos en una rama feat/* y origin/main existe (y no se pasó --base ni --force-adhoc),
+# avisar pero seguir creando el worktree desde origin/main (no desde la feat/* vieja!)
+CURRENT_BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo 'unknown')"
+HAS_ORIGIN_MAIN=false
+if git rev-parse --verify origin/main >/dev/null 2>&1; then
+  HAS_ORIGIN_MAIN=true
+  # Contar commits que HEAD está detrás de origin/main
+  BEHIND_COUNT="$(git rev-list --count HEAD..origin/main 2>/dev/null || echo 0)"
+else
+  BEHIND_COUNT=0
+fi
+
+if [ "$HAS_ORIGIN_MAIN" = true ] && [ -n "$BASE" ] && [ "$BASE" != "origin/main" ] && [ "$FORCE_ADHOC" != "true" ]; then
+  # Verificar si estamos en una rama feat/* o HEAD está detrás de origin/main
+  IS_FEAT_BRANCH=false
+  case "$CURRENT_BRANCH" in
+    feat/*) IS_FEAT_BRANCH=true ;;
+  esac
+  if [ "$IS_FEAT_BRANCH" = true ] || [ "$BEHIND_COUNT" -gt 0 ]; then
+    if [ "$JSON_MODE" = true ]; then
+      echo "⚠️  ADVERTENCIA: Rama actual '$CURRENT_BRANCH' ($BEHIND_COUNT commits detrás de origin/main). El repo principal debe mantenerse en main actualizado; los worktrees nuevos nacen de origin/main." >&2
+    else
+      echo "⚠️  Rama actual '$CURRENT_BRANCH' ($BEHIND_COUNT commits detrás de origin/main). El repo principal debe mantenerse en main actualizado; los worktrees nuevos nacen de origin/main." >&2
+    fi
+  fi
+fi
 
 log "🚀 [worktree-dispatch] Preparando worktree para '$TASK_ID'..."
 log "   Perfil:        $PROFILE"
