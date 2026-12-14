@@ -140,7 +140,48 @@ else:
 findings = []
 
 # ==============================================================================
-# 2. PATRONES HEURÍSTICOS DE SEGURIDAD ($0 TOKENS)
+# 2. CARGA DE REGLAS DE IGNORADO (.security-scan-ignore + comentarios inline)
+# ==============================================================================
+
+# Cargar reglas del archivo .security-scan-ignore en el directorio objetivo
+if os.path.isdir(target_path):
+    ignore_file = os.path.join(target_path, ".security-scan-ignore")
+else:
+    ignore_file = os.path.join(os.path.dirname(target_path) or ".", ".security-scan-ignore")
+
+ignore_rules = []
+if os.path.isfile(ignore_file):
+    with open(ignore_file, "r", encoding="utf-8", errors="ignore") as igf:
+        for raw_ig in igf:
+            ig = raw_ig.strip()
+            if ig and not ig.startswith("#"):
+                ignore_rules.append(ig)
+
+def is_ignored(f_path_val, line_text, rule_id, prev_line_text=""):
+    """
+    Determina si un hallazgo debe ignorarse basándose en:
+    1. Comentario inline `security-scan-ignore` en la línea actual o la
+       inmediatamente anterior (con `#`, `//` o sin delimitador, con o sin
+       sufijo tras el marcador).
+    2. Archivo `.security-scan-ignore` del directorio objetivo: cada línea
+       es un patrón que se compara contra la ruta normalizada, el texto de
+       la línea o el rule_id. Las líneas en blanco y las que empiezan por
+       `#` son comentarios del propio fichero de exclusiones (salvo que el
+       patrón contenga el marcador, que se respeta como exclusión inline).
+    """
+    # Marcador inline: `# security-scan-ignore`, `// security-scan-ignore`,
+    # o el token suelto en código. Se acepta cualquier sufijo tras el token
+    # (p. ej. la justificación) para no depender del final de línea.
+    if "security-scan-ignore" in line_text or "security-scan-ignore" in prev_line_text:
+        return True
+    norm_path = f_path_val.lstrip("./")
+    for pattern in ignore_rules:
+        if pattern in norm_path or pattern in line_text or pattern == rule_id:
+            return True
+    return False
+
+# ==============================================================================
+# 3. PATRONES HEURÍSTICOS DE SEGURIDAD ($0 TOKENS)
 # ==============================================================================
 
 # A. XSS & Inyección de DOM
@@ -163,7 +204,7 @@ PUBLIC_ENV_PATTERNS = [
 
 # C. Políticas CSP inseguras
 CSP_PERMISSIVE = [
-    (r"Content-Security-Policy.*'(unsafe-eval|unsafe-inline)'", "CSP_UNSAFE_DIRECTIVE", "MED", "Directiva CSP con 'unsafe-eval' o 'unsafe-inline'"),
+    (r"Content-Security-Policy.*'(unsafe-eval|unsafe-inline)'", "CSP_UNSAFE_DIRECTIVE", "MED", "Directiva CSP con 'unsafe-eval' o 'unsafe-inline'")
 ]
 
 # D. JWT y Autorización
@@ -189,12 +230,17 @@ for f_path in files_to_scan:
 
     for idx, line in enumerate(lines, start=1):
         clean_line = line.strip()
+        # Saltar comentarios y directivas
         if clean_line.startswith("//") or clean_line.startswith("#") or clean_line.startswith("/*"):
+            # Sin embargo, permitir que el comentario inline sea evaluado por is_ignored
+            # (los comentarios que empiezan con // o # no se procesan como hallazgos,
+            # pero sus líneas adyacentes pueden contener codigo relevante)
             continue
 
         # A. DOM Sinks
+        prev_line = lines[idx - 2] if idx >= 2 else ""
         for pat, rule_id, sev, desc in DOM_SINKS:
-            if re.search(pat, line):
+            if re.search(pat, line) and not is_ignored(f_path, line, rule_id, prev_line):
                 findings.append({
                     "rule": rule_id,
                     "severity": sev,
@@ -206,7 +252,7 @@ for f_path in files_to_scan:
 
         # B. Secret exposure
         for pat, rule_id, sev, desc in PUBLIC_ENV_PATTERNS:
-            if re.search(pat, line):
+            if re.search(pat, line) and not is_ignored(f_path, line, rule_id, prev_line):
                 findings.append({
                     "rule": rule_id,
                     "severity": sev,
@@ -218,7 +264,7 @@ for f_path in files_to_scan:
 
         # C. CSP Permisivo
         for pat, rule_id, sev, desc in CSP_PERMISSIVE:
-            if re.search(pat, line):
+            if re.search(pat, line) and not is_ignored(f_path, line, rule_id, prev_line):
                 findings.append({
                     "rule": rule_id,
                     "severity": sev,
@@ -230,7 +276,7 @@ for f_path in files_to_scan:
 
         # D. Auth / JWT
         for pat, rule_id, sev, desc in AUTH_PATTERNS:
-            if re.search(pat, line, re.IGNORECASE):
+            if re.search(pat, line, re.IGNORECASE) and not is_ignored(f_path, line, rule_id, prev_line):
                 findings.append({
                     "rule": rule_id,
                     "severity": sev,
@@ -253,7 +299,7 @@ for f_path in files_to_scan:
             })
 
 # ==============================================================================
-# 3. WRAPPERS DE HERRAMIENTAS CLI EXTERNAS ($PATH)
+# 4. WRAPPERS DE HERRAMIENTAS CLI EXTERNAS ($PATH)
 # ==============================================================================
 tools_status = {}
 if not skip_tools:
@@ -338,7 +384,7 @@ if not skip_tools:
         tools_status["osv-scanner"] = "not_installed"
 
 # ==============================================================================
-# 4. SALIDA Y CÁLCULO DE CÓDIGOS DE FINALIZACIÓN
+# 5. SALIDA Y CÁLCULO DE CÓDIGOS DE FINALIZACIÓN
 # ==============================================================================
 sev_counts = {"CRITICAL": 0, "HIGH": 0, "MED": 0, "LOW": 0}
 for f in findings:

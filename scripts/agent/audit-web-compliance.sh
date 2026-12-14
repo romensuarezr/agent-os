@@ -2,14 +2,17 @@
 # ==============================================================================
 # audit-web-compliance.sh — Auditoría determinista de cumplimiento web y seguridad
 # ==============================================================================
-# Uso: bash scripts/agent/audit-web-compliance.sh [--path <dir>] [--json] [--strict]
+# Uso: bash scripts/agent/audit-web-compliance.sh [--path <dir>] [--json] [--strict] [--geo]
 #
 # Inspecciona estáticamente un satélite web (Next.js, React, HTML) a coste $0
 # verificando:
 #   1. Cookies & CMP: Detección de trackers de terceros vs CMP (vanilla-cookieconsent).
 #   2. Páginas Legales: Conformidad LSSI-CE y RGPD (/aviso-legal, /politica-privacidad, /politica-cookies).
-#   3. Cabeceras HTTP: CSP, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy.
+#   3. Cabeceras HTTP: CSP, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy
+#      (incluye middleware.* como fuente habitual de la CSP con nonce).
 #   4. Higiene SEO: robots.txt y sitemap.xml.
+#   5. GEO / Visibilidad en IA (solo con --geo, opt-in): llms.txt, crawlers de
+#      IA permitidos en robots y presencia de JSON-LD (application/ld+json).
 #
 # Salida determinista y sin red.
 # ==============================================================================
@@ -34,19 +37,22 @@ fi
 TARGET_DIR="."
 JSON_MODE=false
 STRICT_MODE=false
+GEO_MODE=false
 
 while [ $# -gt 0 ]; do
   case "$1" in
     -h|--help)
       show_help "audit-web-compliance.sh" \
-        "bash scripts/agent/audit-web-compliance.sh [--path <dir>] [--json] [--strict]" \
+        "bash scripts/agent/audit-web-compliance.sh [--path <dir>] [--json] [--strict] [--geo]" \
         "Audita estaticamente a coste \$0 el cumplimiento normativo web (cookies, AEPD, paginas legales LSSI/RGPD y cabeceras HTTP de seguridad)." \
         "--path <dir>     Ruta al directorio de la aplicacion web satelite (defecto: .)" \
         "--json           Emite el reporte estructurado en formato JSON" \
         "--strict         Devuelve codigo de salida 1 ante cualquier advertencia o ausencia legal" \
+        "--geo            Opt-in: verifica GEO/IA (llms.txt, crawlers de IA en robots y JSON-LD). Sin este flag el comportamiento es identico al historico." \
         "-h, --help       Muestra este mensaje de ayuda" \
         "ejemplo: bash scripts/agent/audit-web-compliance.sh --path ~/Proyectos/mi-web" \
-        "ejemplo: bash scripts/agent/audit-web-compliance.sh --json --strict"
+        "ejemplo: bash scripts/agent/audit-web-compliance.sh --json --strict" \
+        "ejemplo: bash scripts/agent/audit-web-compliance.sh --geo --strict"
       ;;
     --path)
       if [ $# -lt 2 ]; then
@@ -62,6 +68,10 @@ while [ $# -gt 0 ]; do
       ;;
     --strict)
       STRICT_MODE=true
+      shift
+      ;;
+    --geo)
+      GEO_MODE=true
       shift
       ;;
     *)
@@ -106,6 +116,10 @@ HAS_REFERRER=false
 
 HAS_ROBOTS=false
 HAS_SITEMAP=false
+
+HAS_LLMS=false
+HAS_AI_CRAWLERS=false
+HAS_JSONLD=false
 
 VIOLATIONS=()
 WARNINGS=()
@@ -211,7 +225,7 @@ fi
 # ==============================================================================
 # 3. Inspección de Cabeceras HTTP de Seguridad
 # ==============================================================================
-CONFIG_FILES=$(find "$TARGET_DIR" -maxdepth 2 -type f \( -name "next.config.*" -o -name "vite.config.*" -o -name "astro.config.*" -o -name "nginx.conf" -o -name "vercel.json" \) \
+CONFIG_FILES=$(find "$TARGET_DIR" -maxdepth 3 -type f \( -name "next.config.*" -o -name "middleware.*" -o -name "vite.config.*" -o -name "astro.config.*" -o -name "nginx.conf" -o -name "vercel.json" \) \
   ! -path "*/node_modules/*" ! -path "*/.git/*" 2>/dev/null || true)
 
 if [ -n "$CONFIG_FILES" ]; then
@@ -258,6 +272,64 @@ fi
 if [ "$HAS_SITEMAP" = false ]; then
   WARNINGS+=("No se detectó sitemap.xml o generador app/sitemap.ts.")
   RECOMMENDATIONS+=("Añadir sitemap.xml para optimizar la descubribilidad por motores de búsqueda.")
+fi
+
+# ==============================================================================
+# 5. Inspección GEO / Visibilidad en IA (solo con --geo, opt-in)
+# ==============================================================================
+# Activación explícita para no romper satélites no-web ni llamadas existentes:
+# sin --geo no se añaden advertencias ni cambia el veredicto. Con --geo se
+# verifica, de forma agnóstica (sin dominios ni rutas de ningún proyecto):
+#   a. presencia de llms.txt;
+#   b. crawlers de IA permitidos en robots.txt / robots.ts / robots.js;
+#   c. presencia de JSON-LD (application/ld+json).
+# Cada ausencia es una advertencia (con --strict, un fallo de la auditoría).
+if [ "$GEO_MODE" = true ]; then
+  # 5.a llms.txt
+  if find "$TARGET_DIR" -maxdepth 3 -type f -name "llms.txt" \
+    ! -path "*/node_modules/*" ! -path "*/.git/*" 2>/dev/null | grep -q .; then
+    HAS_LLMS=true
+  fi
+
+  if [ "$HAS_LLMS" = false ]; then
+    WARNINGS+=("No se detectó llms.txt: falta el resumen para motores de respuesta (GEO).")
+    RECOMMENDATIONS+=("Añadir llms.txt en la raíz pública con oferta, precios orientativos y páginas clave.")
+  fi
+
+  # 5.b crawlers de IA en robots: basta que un crawler de IA conocido
+  # aparezca permitido (User-agent/userAgent o regla allow). Un bloqueo
+  # total ("Disallow: /" sin ningún Allow) lo anula.
+  ROBOTS_FILES=$(find "$TARGET_DIR" -maxdepth 3 -type f \( -name "robots.txt" -o -name "robots.ts" -o -name "robots.js" \) \
+    ! -path "*/node_modules/*" ! -path "*/.git/*" 2>/dev/null || true)
+  if [ -n "$ROBOTS_FILES" ]; then
+    for ai_bot in GPTBot ChatGPT-User ClaudeBot PerplexityBot Google-Extended CCBot anthropic-ai Applebot-Extended; do
+      if grep -rq "$ai_bot" $ROBOTS_FILES 2>/dev/null; then
+        HAS_AI_CRAWLERS=true
+        break
+      fi
+    done
+    if [ "$HAS_AI_CRAWLERS" = true ] \
+      && grep -rqE "Disallow:[[:space:]]*/[[:space:]]*$" $ROBOTS_FILES 2>/dev/null \
+      && ! grep -rqE "(Allow:|allow:)" $ROBOTS_FILES 2>/dev/null; then
+      HAS_AI_CRAWLERS=false
+    fi
+  fi
+
+  if [ "$HAS_AI_CRAWLERS" = false ]; then
+    WARNINGS+=("robots no permite explícitamente crawlers de IA (GPTBot, PerplexityBot, ClaudeBot, etc.).")
+    RECOMMENDATIONS+=("Permitir en robots.txt / app/robots.ts a GPTBot, ChatGPT-User, ClaudeBot, PerplexityBot, Google-Extended y CCBot (allow: '/').")
+  fi
+
+  # 5.c JSON-LD: presencia de application/ld+json en el código.
+  if grep -rnIq "application/ld+json" \
+    --exclude-dir={node_modules,.next,.git,dist,build,.agents} "$TARGET_DIR" 2>/dev/null; then
+    HAS_JSONLD=true
+  fi
+
+  if [ "$HAS_JSONLD" = false ]; then
+    WARNINGS+=("No se detectó JSON-LD (application/ld+json): falta el dato estructurado citable por motores de respuesta.")
+    RECOMMENDATIONS+=("Emitir bloques application/ld+json (FAQPage / oferta con precio) en el layout o en las landings.")
+  fi
 fi
 
 # ==============================================================================
@@ -314,6 +386,12 @@ data = {
         "seo": {
             "robots": sys.argv[15] == "true",
             "sitemap": sys.argv[16] == "true"
+        },
+        "geo": {
+            "enabled": sys.argv[20] == "true",
+            "llms_txt": sys.argv[21] == "true",
+            "ai_crawlers_allowed": sys.argv[22] == "true",
+            "json_ld": sys.argv[23] == "true"
         }
     },
     "violations": json.loads(sys.argv[17]),
@@ -340,7 +418,11 @@ print(json.dumps(data, indent=2, ensure_ascii=False))
     "$HAS_SITEMAP" \
     "$(printf '%s\n' "${VIOLATIONS[@]}" | jq -R . | jq -s . 2>/dev/null || echo "[]")" \
     "$(printf '%s\n' "${WARNINGS[@]}" | jq -R . | jq -s . 2>/dev/null || echo "[]")" \
-    "$(printf '%s\n' "${RECOMMENDATIONS[@]}" | jq -R . | jq -s . 2>/dev/null || echo "[]")"
+    "$(printf '%s\n' "${RECOMMENDATIONS[@]}" | jq -R . | jq -s . 2>/dev/null || echo "[]")" \
+    "$GEO_MODE" \
+    "$HAS_LLMS" \
+    "$HAS_AI_CRAWLERS" \
+    "$HAS_JSONLD"
 else
   # Emisión en Terminal Humana
   echo "=============================================================================="
@@ -384,6 +466,14 @@ else
   echo "4. Higiene SEO & Descubrimiento:"
   [ "$HAS_ROBOTS" = true ] && echo "   ✅ robots.txt / app/robots" || echo "   ⚠️  robots.txt (Ausente)"
   [ "$HAS_SITEMAP" = true ] && echo "   ✅ sitemap.xml / app/sitemap" || echo "   ⚠️  sitemap.xml (Ausente)"
+
+  if [ "$GEO_MODE" = true ]; then
+    echo ""
+    echo "5. Visibilidad en IA / GEO (--geo):"
+    [ "$HAS_LLMS" = true ] && echo "   ✅ llms.txt presente" || echo "   ⚠️  llms.txt (Ausente)"
+    [ "$HAS_AI_CRAWLERS" = true ] && echo "   ✅ robots permite crawlers de IA" || echo "   ⚠️  robots: crawlers de IA no permitidos explícitamente"
+    [ "$HAS_JSONLD" = true ] && echo "   ✅ JSON-LD (application/ld+json) presente" || echo "   ⚠️  JSON-LD (Ausente)"
+  fi
 
   if [ ${#VIOLATIONS[@]} -gt 0 ]; then
     echo ""
