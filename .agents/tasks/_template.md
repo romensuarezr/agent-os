@@ -17,6 +17,12 @@
   - [Decisión clave 2 / Guardarraíles específicos]
 - **Veredicto de diseño macro**: [APROBADO_EN_PLANNING]
 
+## Contexto de investigación obligatorio
+- **Research de referencia**: `docs/sprints/sprint-[NN]-research.md §T-[ID]`
+- **Activos internos patrón**: `[ruta archivo:líneas]`
+- **Dependencias**: [T-XXX o —]
+- **Instrucción de diseño**: No reinventes: aplica las decisiones selladas en el research. Si detectas discrepancia, bloquea y escala a humano (ESCALADO_A_HUMANO).
+
 ## Caja de archivos
 Archivos autorizados para modificación:
 - `src/ruta/archivo1.ts`

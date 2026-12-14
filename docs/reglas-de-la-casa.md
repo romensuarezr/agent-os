@@ -21,3 +21,8 @@ Registro de reglas nacidas de errores reales. Cada entrada: fecha, error, regla 
 - Error: valores de claves impresos en informes de agentes en varias ocasiones.
 - Regla: en informes solo nombres de variables y presencia/ausencia; nunca valores, ni placeholders con formato de token.
 - Aplicada en: skill infisical-secrets y orchestrator §13.1.
+
+## 2026-12-14 — Despachar sin plan en la base
+- Error: en un satélite se crearon worktrees de workers antes de que el commit de planificación (research + task files) estuviera en la rama base; los workers partieron sin el contexto sellado.
+- Regla: no se despacha un worker sin verificar en código que task file y research están en el commit base y que las dependencias declaradas están cerradas.
+- Aplicada en: gate plan-en-base + dependencias en `scripts/agent/worktree-dispatch.sh` (salvable solo con `--force-adhoc` explícito), plantilla de task y session-start.
