@@ -28,6 +28,8 @@ En estos casos:
 2. **Planificación (No-Code Plan)**: Crea un `implementation_plan.md` (o resumen) antes de tocar código.
 3. **Feature Branches**: Nunca trabajes directamente en `main` o `staging`.
    - `git checkout -b feat/<task-id>-<perfil>` (canónico T-107; el worktree vive en `<padre>/<repo>-<task-id>/`)
+
+   **Regla de base origin/main**: El repo principal/coordinador se mantiene siempre en `main` limpio y actualizado con `origin/main` (nunca atascado en una `feat/*` vieja). Toda worktree/rama nueva nace de `origin/main` actualizado (`git fetch origin main`), nunca de otra `feat/*` salvo dependencia explícita documentada en el task file.
 4. **Verificación Pre-Push**: Todo cambio debe superar el pipeline canónico de validación local definido en [`deployment-safety.md` §4](deployment-safety.md) (compilación/tipos, tests de unidad y smoke test local) antes de dar por cerrada la tarea o solicitar promoción.
 
 ## 🚀 Aprobación de Núcleo (Core Changes)

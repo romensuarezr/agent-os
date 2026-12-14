@@ -73,6 +73,31 @@ fi
 
 ORIGIN_URL=$(git config --get remote.origin.url 2>/dev/null || git remote get-url origin 2>/dev/null || echo "")
 
+# §5: Comprobar desfase contra origin/main (T-nueva)
+# Si existe origin/main, verificar si la rama actual está desfasada
+ORIGIN_MAIN_CHECK=""
+if git rev-parse --verify origin/main >/dev/null 2>&1; then
+  CURRENT_BRANCH_SESSION="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo '')"
+  # Verificar si la rama actual no es main/multi-agent/master/staging
+  IS_SAFE_BRANCH=false
+  case "$CURRENT_BRANCH_SESSION" in
+    main|multi-agent|master|staging) IS_SAFE_BRANCH=true ;;
+  esac
+
+  # Contar commits que HEAD está detrás de origin/main
+  BEHIND_COUNT="$(git rev-list --count HEAD..origin/main 2>/dev/null || echo 0)"
+
+  if [ "$IS_SAFE_BRANCH" = false ] || [ "$BEHIND_COUNT" -gt 0 ]; then
+    ORIGIN_MAIN_CHECK="⚠️  Rama actual '$CURRENT_BRANCH_SESSION' ($BEHIND_COUNT commits detrás de origin/main). El repo principal debe permanecer en main actualizado; los worktrees nuevos nacen de origin/main."
+  fi
+fi
+
+if [ -n "$ORIGIN_MAIN_CHECK" ]; then
+  YELLOW='\033[0;33m'
+  NC='\033[0m'
+  echo -e "${YELLOW}${ORIGIN_MAIN_CHECK}${NC}"
+fi
+
 if [ "$CURRENT_REPO_NAME" = "agent-os" ] || \
    { [ -n "$REAL_CORE" ] && [ "$REAL_CURRENT" = "$REAL_CORE" ]; } || \
    [[ "$GIT_COMMON_DIR" == *"agent-os/.git"* ]] || \
