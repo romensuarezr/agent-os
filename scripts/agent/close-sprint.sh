@@ -21,6 +21,7 @@ for arg in "$@"; do
       "Archiva un sprint completado en docs/sprints/_archived/ y sus tareas asociadas, verificando guardias de finalización." \
       "<nombre-sprint>          Nombre o archivo del sprint a archivar (ej: sprint-11 o docs/sprints/sprint-11-core.md)" \
       "--auto                   Busca y archiva automáticamente los sprints marcados como completados" \
+      "--release                Tras archivar, publica la GitHub Release de la versión del changelog (requiere gh autenticado; fail-soft)" \
       "-h, --help               Muestra este mensaje de ayuda" \
       "ejemplo: bash scripts/agent/close-sprint.sh sprint-11" \
       "ejemplo: bash scripts/agent/close-sprint.sh --auto"
@@ -34,6 +35,11 @@ for cmd in git grep mkdir basename wc; do
     echo "Guía: Instala $cmd en tu sistema antes de continuar." >&2
     exit 1
   fi
+done
+
+CREATE_RELEASE=false
+for arg in "$@"; do
+  if [ "$arg" = "--release" ]; then CREATE_RELEASE=true; fi
 done
 
 ROOT="$(git rev-parse --show-toplevel)"
@@ -349,4 +355,36 @@ if [ -f "$SECURITY_SCAN" ]; then
   echo ""
   echo "🔍 Ejecutando escaneo de seguridad (security-scan.sh --diff HEAD --json)..."
   bash "$SECURITY_SCAN" --diff HEAD --json 2>/dev/null || true
+fi
+
+# --- GitHub Release del sprint (--release, tras Decision Gate del operador) ---
+if [ "$CREATE_RELEASE" = true ]; then
+  echo ""
+  REL_VER=""
+  if [ -f "$ROOT/VERSION" ]; then
+    REL_VER="$(tr -d '[:space:]' < "$ROOT/VERSION" 2>/dev/null || true)"
+  fi
+  if [ -z "$REL_VER" ] && [ -f "$CHANGELOG" ]; then
+    REL_VER="$(grep -E '^## \[[0-9]+\.[0-9]+\.[0-9]+\]' "$CHANGELOG" 2>/dev/null | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' || true)"
+  fi
+  if [ -z "$REL_VER" ]; then
+    echo "⚠️  Sin versión semver en VERSION ni changelog.md; release omitida."
+  elif ! command -v gh >/dev/null 2>&1 || ! gh auth status >/dev/null 2>&1; then
+    echo "⚠️  gh no disponible o sin autenticar; release v$REL_VER omitida (fail-soft). Créala tras el push con: gh release create v$REL_VER --notes-from-tag"
+  elif gh release view "v$REL_VER" >/dev/null 2>&1; then
+    echo "ℹ️  La release v$REL_VER ya existe en GitHub."
+  else
+    NOTES_TMP="$(mktemp)"
+    awk -v ver="$REL_VER" '
+      $0 ~ "^## \\[" ver "\\]" { capture=1; next }
+      capture && /^## \[/ { capture=0 }
+      capture { print }
+    ' "$CHANGELOG" > "$NOTES_TMP" 2>/dev/null || true
+    if [ -s "$NOTES_TMP" ]; then
+      gh release create "v$REL_VER" --title "v$REL_VER" --notes-file "$NOTES_TMP" || echo "⚠️  No se pudo crear la release v$REL_VER (¿push pendiente?)."
+    else
+      gh release create "v$REL_VER" --title "v$REL_VER" --generate-notes || echo "⚠️  No se pudo crear la release v$REL_VER (¿push pendiente?)."
+    fi
+    rm -f "$NOTES_TMP"
+  fi
 fi
