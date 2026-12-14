@@ -355,6 +355,10 @@ while [[ $# -gt 0 ]]; do
             JSON_OUTPUT=true
             shift
             ;;
+        --force-adhoc)
+            FORCE_ADHOC=1
+            shift
+            ;;
         --allow-dirty)
             ALLOW_DIRTY=true
             shift
@@ -435,7 +439,9 @@ if [[ -z "$WORKTREE" ]]; then
     WT_ATTEMPT=1
     while [[ $WT_ATTEMPT -le $WT_MAX_ATTEMPTS ]]; do
         set +e
-        wt_out=$(bash "$WORKTREE_DISPATCH_BIN" --task-id "$TASK_ID" --profile coder --force-adhoc --json 2>&1)
+        WT_FORCE_FLAG=""
+        if [[ "${FORCE_ADHOC:-}" == "1" ]]; then WT_FORCE_FLAG="--force-adhoc"; fi
+        wt_out=$(bash "$WORKTREE_DISPATCH_BIN" --task-id "$TASK_ID" --profile coder $WT_FORCE_FLAG --json 2>&1)
         wt_rc=$?
         set -e
 
