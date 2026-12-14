@@ -272,3 +272,48 @@ El cierre automático invoca `close-task.sh <ID>` para:
 - Dejar el árbol limpio
 
 Esto garantiza que el ciclo de vida completo (desarrollo → merge → promoción → cierre) se complete de forma atómica sin intervención manual del usuario para la mayoría de las tareas estándar.
+
+## 12. Flujo Bidireccional Satélite ↔ Core (Señales)
+
+### 12.1 En Satélites (Proyectos Hijos)
+
+Cuando el orquestador coordina trabajo en un proyecto satélite (no `agent-os`):
+
+1. **Distinguir assets propios vs. reutilizables**:
+   - Assets propios del proyecto que NO son reutilizables → registrar en `.agents/config/local-assets.txt`.
+   - `close-task.sh` ignorará esos paths al detectar promocionables.
+
+2. **Detectar mejoras en assets compartidos**:
+   - `close-task.sh` en satélite revisa archivos tocados (`scripts/agent/*`, `.agents/rules/*`, `.agents/workflows/*`, `.agents/skills/*`).
+   - Si detecta cambios promocionables, imprime aviso:
+     ```
+     🔔 Detectada mejora/bug en asset compartido o skill promocionable: <lista>. Ejecuta: bash scripts/agent/contribute.sh . <archivo> --<tipo> --signal
+     ```
+   - El orquestador debe guiar al worker/operador a ejecutar `contribute.sh --signal` para promover.
+
+3. **Promoción con señal (fail-closed, $0 tokens)**:
+   ```bash
+   bash scripts/agent/contribute.sh . <archivo> --<tipo> --signal
+   ```
+   - Genera señal en `$AGENT_OS_PATH/docs/external-inbox/YYYY-MM-DD-contrib-<satelite>-<slug>.md`.
+   - Escanea dominios/IPs/rutas `/home/`/secretos; bloquea si encuentra literales privados no redactables.
+   - El core se mantiene 100% agnóstico.
+
+4. **Preservar personalizaciones al sincronizar**:
+   ```bash
+   bash scripts/agent/sync.sh <proyecto> --skip-customized
+   ```
+   - Omite archivos personalizados localmente con aviso ⏭️ sin sobrescribirlos.
+   - Fusiona skills locales + core en `skills-manifest.yaml` vía `generate-skills-manifest.sh --apply`.
+
+### 12.2 En `agent-os` (Core)
+
+Al iniciar sesión/planificar sprint en el core (Coordinator):
+
+1. Revisar `docs/external-inbox/` con `check-inbox.sh`:
+   ```bash
+   bash scripts/agent/check-inbox.sh
+   ```
+2. Detectar señales `contrib-*` de satélites pendientes de integración.
+3. Integrar señales verificando agnosticismo (sin IPs/dominios/rutas privadas, secretos).
+4. Incluir señales `contrib-*` como fuente de tareas en sprint-planning.

@@ -171,6 +171,78 @@ if [ -f "$TASK_FILE_AUTO" ]; then
   sed -i 's/^- \*\*Estado\*\*: PENDIENTE/- **Estado**: COMPLETADA/' "$TASK_FILE_AUTO" 2>/dev/null || true
 fi
 
+# ===== §2 Flujo bidireccional: detección en satélites =====
+# Solo en satélites (no en el core agent-os): si existe
+# .agents/context/last-sync.md o el repo no es agent-os, revisar los archivos
+# tocados en el diff/stage. Ignora los listados en
+# .agents/config/local-assets.txt (activos propios no promocionables).
+# Si hay cambios en assets del core, avisa al operador sin bloquear el cierre.
+IS_CORE_REPO=false
+_CT_REPO_NAME=$(basename "$ROOT" 2>/dev/null || echo "")
+[ "$_CT_REPO_NAME" = "agent-os" ] && IS_CORE_REPO=true
+_CT_IS_SATELLITE=false
+if [ "$IS_CORE_REPO" = "false" ]; then
+  _CT_IS_SATELLITE=true
+fi
+if [ -f "$ROOT/.agents/context/last-sync.md" ] && [ "$IS_CORE_REPO" = "false" ]; then
+  _CT_IS_SATELLITE=true
+fi
+if [ "$_CT_IS_SATELLITE" = "true" ]; then
+  _CT_STAGED=$(git -C "$ROOT" diff --cached --name-only 2>/dev/null | grep -v '^$' || true)
+  _CT_MODIFIED=$(git -C "$ROOT" diff --name-only 2>/dev/null | grep -v '^$' || true)
+  _CT_TOUCHED=""
+  [ -n "$_CT_STAGED" ] && _CT_TOUCHED="$_CT_STAGED"
+  if [ -n "$_CT_MODIFIED" ]; then
+    while IFS= read -r _f; do
+      [ -z "$_f" ] && continue
+      case "
+$_CT_STAGED
+" in
+        *"
+$_f
+"*) ;;
+        *) _CT_TOUCHED="${_CT_TOUCHED}
+$_f" ;;
+      esac
+    done <<< "$_CT_MODIFIED"
+  fi
+  _CT_LOCAL=""
+  if [ -f "$ROOT/.agents/config/local-assets.txt" ]; then
+    _CT_LOCAL=$(tr -d '\r' < "$ROOT/.agents/config/local-assets.txt" 2>/dev/null || true)
+  fi
+  _CT_CANDIDATES=""
+  while IFS= read -r _f; do
+    [ -z "$_f" ] && continue
+    # Ignorar activos propios del satélite listados en local-assets.txt
+    _ct_skip=false
+    if [ -n "$_CT_LOCAL" ]; then
+      while IFS= read -r _asset; do
+        [ -z "$_asset" ] && continue
+        case "$_asset" in
+          \#*) continue ;;
+        esac
+        if [ "$_f" = "$_asset" ]; then
+          _ct_skip=true
+          break
+        fi
+      done <<< "$_CT_LOCAL"
+    fi
+    [ "$_ct_skip" = "true" ] && continue
+    case "$_f" in
+      scripts/agent/*|.agents/rules/*|.agents/workflows/*|.agents/skills/*)
+        _CT_CANDIDATES="${_CT_CANDIDATES}
+$_f"
+        ;;
+    esac
+  done <<< "$_CT_TOUCHED"
+  if [ -n "$(printf '%s' "$_CT_CANDIDATES" | tr -d '\n' | tr -d ' \t')" ]; then
+    _CT_LIST=$(printf '%s\n' "$_CT_CANDIDATES" | grep -v '^$' | sort -u | tr '\n' ' ' | sed 's/[[:space:]]*$//')
+    echo ""
+    echo "🔔 Detectada mejora/bug en asset compartido o skill promocionable: $_CT_LIST. Ejecuta: bash scripts/agent/contribute.sh . <archivo> --<tipo> --signal"
+    echo ""
+  fi
+fi
+
 # 1c. Compuerta de Evaluación Pre-Merge de Diff (T-253)
 if [ "${SKIP_DIFF_REVIEW:-0}" != "1" ]; then
   DELIBERATE_SCRIPT="$SCRIPT_DIR/deliberate-plan.sh"
