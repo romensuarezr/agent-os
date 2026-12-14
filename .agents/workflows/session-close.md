@@ -123,8 +123,10 @@ y limpiar son pasos separados y explícitos:
 |---|---|---|---|
 | Cerrar sesión (`close-task.sh`) | Commit + archiva el task. No integra, no borra | Siempre, al terminar | Tu rama sigue existiendo; el worktree sigue en disco |
 | `worktree-merge.sh --task-id <ID> --target <BASE>` | Verifica (`verify-goal.sh`), integra en la base y **desmonta** el worktree (remove + prune + borra la rama efímera) | El worker terminó y el judge dio PASS | La rama efímera desaparece; el trabajo vive en la base |
-| `promote-to-main.sh --source <RAMA>` | Integra una rama en `main` (`--ff-only` por defecto) con push opcional. **No desmonta worktrees** | La rama ya está en la base y debe publicarse en `main` | Requiere gate humano para `--push`; el worktree se purga después con `worktree-gc.sh --apply` |
+| `promote-to-main.sh --source <RAMA>` | Promoción determinista usando el perfil de satélite del repositorio. Resolve `target_branch`, `merge` y `strategy` según `.agents/config/satellites.yaml` Integra una rama en `main` (`--ff-only` por defecto) con push opcional. **No desmonta worktrees** | La rama ya está en la base y debe publicarse en `main` | Requiere gate humano para `--push`; el worktree se purga después con `worktree-gc.sh --apply`. El perfil de satélite (`direct`, `pr-main`, `staging-gate`, `release`) determina si el merge es directo o via PR, y qué estrategia (`ff-only`, `squash`, `merge-commit`) usar. |
 | `worktree-gc.sh --apply` | Purga huérfanos (rama ya mergeada, metadata colgada). Nunca toca el checkout principal, bloqueados ni sucios | Limpieza periódica o al ver `git worktree list` con restos | Solo efímeros (exención L2 acotada); lo sucio se queda |
+
+**Flags explícitos vs perfil de satélite:** En `promote-to-main.sh` y `worktree-merge.sh`, los flags `--direct`, `--ff-only`, `--squash` y `--strategy` explícitos siempre ganan sobre el perfil declarado en satellites.yaml. Sin flags, se usa el perfil del satélite.
 
 Regla mnemotécnica: **cerrar archiva, merge integra, promote publica, gc limpia.** Si al cerrar tu `git worktree list` muestra restos de tareas ya integradas, purgarlos con `worktree-gc.sh --apply` forma parte del cierre.
 
