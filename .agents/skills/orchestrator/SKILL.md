@@ -395,3 +395,11 @@ Al acercarse al límite de contexto, el agente escribe un relevo con `templates/
 
 ### 13.3 Reglas nacidas de errores
 En el cierre de tarea o sprint, si un fallo costó tiempo y no debe repetirse, el coordinador lo registra en `docs/reglas-de-la-casa.md` con fecha, error, regla y dónde quedó aplicada (skill, script o compuerta). El registro es el índice y la memoria del porqué; la regla actúa donde quedó aplicada. Si puede convertirse en compuerta determinista, se convierte; si no, queda como instrucción en la skill correspondiente.
+
+---
+
+## 14. Releases en el flujo
+
+Cerrar un sprint del core incluye publicar su GitHub Release: bump de versión en `changelog.md` (única fuente de verdad) y, tras el Decision Gate del operador y el merge a main, `bash scripts/agent/close-sprint.sh <sprint> --release` crea el tag `vX.Y.Z` con notas desde la sección del changelog. Sin `--release` no se publica nada; sin `gh` autenticado degrada fail-soft con el comando manual.
+
+Los satélites se instalan y sincronizan desde tag de release, no desde `main` flotante: así cada satélite declara qué versión del core corre (`sync.sh` ya registra la versión origen) y volver atrás es cambiar de tag. El perfil de integración `release` de `promote-to-main.sh --release` es la misma pieza para promociones puntuales fuera del cierre de sprint.
