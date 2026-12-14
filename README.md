@@ -1,93 +1,76 @@
 # Agent OS
 
-> Repositorio central de configuración para agentes de IA en el ecosistema de romensuarezr.
+Sistema de trabajo portable para agentes de IA: se instala en cualquier repositorio y le da una estructura operativa estándar —workflows, skills, reglas y scripts deterministas— para que el agente planifique, ejecute, se revise y registre su trabajo sin quemar cuota en lo que un script puede resolver a coste $0.
 
-## Propósito
-Este repositorio contiene las reglas, skills y workflows universales que comparten todos mis proyectos. El objetivo es mantener una experiencia de desarrollo consistente, segura y eficiente, permitiendo que cada proyecto individual solo gestione su contexto específico.
+Pensado para quien coordina varios agentes y proyectos a la vez: tú decides, el coordinador planifica e instruye, los workers ejecutan en worktrees aislados y las compuertas deterministas verifican antes de integrar.
 
-## Estructura
-- `.agents/rules/global/`: Reglas de comportamiento y estándares de ingeniería universales.
-- `.agents/skills/`: Habilidades transversales (auditoría, planificación, onboarding).
-- `.agents/workflows/`: Plantillas para el ciclo de vida de las sesiones y sprints.
-- `.agents/profiles/`: Perfiles declarativos de agentes (`.yaml` y `.md`, ver [guía de precedencia](.agents/profiles/README.md)).
-- `scripts/agent/`: Scripts del núcleo para instalación, sincronización y auditoría.
+## Cómo funciona
 
-## Cómo Usar
+```mermaid
+flowchart LR
+    O[Operador decide] --> C[Coordinador<br/>planifica e instruye]
+    C --> W[Workers en worktrees<br/>modelos gratuitos verificados]
+    W --> J[Juez determinista<br/>verify-goal + CI]
+    J -->|PASS| I[Integración según perfil<br/>direct · pr-main · staging-gate]
+    J -->|FAIL| C
+    I --> O
+```
 
-### 1. Instalación Rápida Universal (One-Liner Pinedo a Release)
+- **Playbooks de orquestación** según tamaño y riesgo: ejecución directa, scout-then-build, plan-big-execute-small, worktrees paralelos y review-gate.
+- **Delegación con inventario vivo**: solo modelos gratuitos con probe e2e reciente entran en la allowlist; combo o modelo directo se decide con benchmark, no a ojo.
+- **Perfiles de integración por satélite**: cada repo declara si integra directo, por PR a main o con staging y puerta humana.
+- **Informes con evidencia**: veredicto primero y marcas [H] hecho, [I] inferencia, [S] sin comprobar. Lo no comprobado no se presenta como hecho.
+- **Agnóstico**: el core no contiene IPs, dominios ni rutas privadas; la flota y los satélites reales viven en configuración local fuera de git.
 
-Agent OS se distribuye como un sistema operativo de agentes completo (gobernanza, workflows, reglas, perfiles y scripts, ver [ADR-006](docs/adrs/adr-006-universal-distribution.md)). Para equipar cualquier repositorio en segundos sin clonar manualmente el core, ejecuta el instalador desatendido **pineado a un tag de release explícito** (nunca a ramas flotantes como `main`):
+## Instalación
+
+Instalador pineado a un tag de release explícito, nunca a una rama flotante:
 
 ```bash
-# Instalación recomendada en el directorio actual:
+# En el directorio del proyecto destino:
 curl -fsSL https://raw.githubusercontent.com/romensuarezr/agent-os/v1.11.0/scripts/agent/install.sh | bash -s -- --tag v1.11.0 .
 
-# Modo simulación (dry-run) sin tocar disco:
+# Simulación sin tocar disco:
 curl -fsSL https://raw.githubusercontent.com/romensuarezr/agent-os/v1.11.0/scripts/agent/install.sh | bash -s -- --tag v1.11.0 --check .
-
-# Instalación mínima (base universal):
-curl -fsSL https://raw.githubusercontent.com/romensuarezr/agent-os/v1.11.0/scripts/agent/install.sh | bash -s -- --tag v1.11.0 --minimal .
 ```
 
-> **Idempotencia defensiva**: El one-liner es seguro y reejecutable. Si se vuelve a correr sobre un repositorio que ya tiene Agent OS, preserva intactos tus archivos locales de onboarding (`.agents/AGENT_ONBOARDING.md`), configuraciones privadas de flota (`fleet.yaml`), reglas modificadas y evita duplicar entradas en `.gitignore`.
+Es idempotente: reejecutarlo preserva tu onboarding, tu configuración local de flota y tus reglas modificadas.
 
-### 2. Inicialización desde Clon Local
+Desde un clon local del core:
 
-Si dispones de un clon local del core de `agent-os`:
 ```bash
-# Simulación dry-run y comprobación de pre-flights (git, gh, infisical) con desglose de skills:
-bash scripts/agent/install.sh --check /ruta/al/proyecto
-
-# Instalación adaptativa recomendada (detecta el stack y propone skills idóneas):
-bash scripts/agent/install.sh /ruta/al/proyecto
-
-# Instalación mínima (únicamente conjunto base universal de habilidades):
-bash scripts/agent/install.sh --minimal /ruta/al/proyecto
-
-# Instalación completa (incluye habilidades de stacks específicos e infraestructura):
-bash scripts/agent/install.sh --full /ruta/al/proyecto
-
-# Bootstrapping sobre el propio core de agent-os:
-bash scripts/agent/install.sh . --self
+bash scripts/agent/install.sh --check /ruta/al/proyecto   # simulación y pre-flights
+bash scripts/agent/install.sh /ruta/al/proyecto           # instalación adaptativa
+bash scripts/agent/install.sh --minimal /ruta/al/proyecto # solo base universal
+bash scripts/agent/install.sh --full /ruta/al/proyecto    # con módulos de infraestructura
 ```
 
-#### Modos de Instalación y Manifiesto de Skills (`.agents/config/skills-manifest.yaml`):
-Agent OS clasifica sus habilidades mediante `.agents/config/skills-manifest.yaml` siguiendo el principio *Global pequeño, local fino*:
-- **Universal** (`--minimal` o base): Habilidades agnósticas de stack e infra (auditoría arquitectónica, testing flows, doe-framework, ADRs, etc.).
-- **Stack** (Adaptativo): Habilidades activadas según el framework detectado por `detect-stack.sh` (ej. `coolify-nextjs-deploy` para proyectos Next.js).
-- **Infra** (`--full`): Módulos específicos de infraestructura (Coolify, Infisical, SSH).
+En un repositorio con vida previa, primero auditoría de solo lectura y luego aplicación:
 
-Pre-flights incluidos:
-- `git`, `cp`, `mkdir`: dependencias obligatorias (bloqueantes).
-- `gh`: verificación de autenticación (`gh auth status`), bloqueante si se usa `--create-repo`.
-- `infisical`: diagnóstico de estado de sesión para gestión centralizada de secretos.
-
-### 3. Onboarding en Proyecto Existente (Con Vida Previa)
-Si el repositorio ya tiene desarrollo, commits e historial, ejecuta la auditoría inteligente en modo de detección:
 ```bash
-# Fase 1: Detección (Solo lectura, genera docs/agent-os-audit.md)
-bash /ruta/a/agent-os/scripts/agent/audit-repo.sh
-
-# Fase 2: Aplicación (Aplica renames, migra trackers y crea sprint-00)
-bash /ruta/a/agent-os/scripts/agent/audit-repo.sh --apply
+bash /ruta/a/agent-os/scripts/agent/audit-repo.sh          # genera docs/agent-os-audit.md
+bash /ruta/a/agent-os/scripts/agent/audit-repo.sh --apply  # aplica renames y migra trackers
 ```
 
-### 4. Sincronización de Actualizaciones
-Para propagar mejoras del núcleo de `agent-os` a un proyecto ya configurado:
+## Sincronizar y contribuir
+
 ```bash
-# Simular cambios y detectar personalizaciones locales sin tocar disco:
-bash scripts/agent/sync.sh --dry-run /ruta/al/proyecto
-
-# Sincronización estándar (protege personalizaciones locales y NO reintroduce skills descartadas):
-bash scripts/agent/sync.sh /ruta/al/proyecto
-
-# Forzar sobrescritura de personalizaciones locales:
-bash scripts/agent/sync.sh --force /ruta/al/proyecto
-
-# Limpieza interactiva de assets deprecados:
-bash scripts/agent/sync.sh --cleanup /ruta/al/proyecto
+bash scripts/agent/sync.sh --dry-run /ruta/al/proyecto  # simular
+bash scripts/agent/sync.sh /ruta/al/proyecto            # sincronizar protegiendo personalizaciones
+bash scripts/agent/contribute.sh                        # desde un hijo: proponer mejoras al core
 ```
 
----
+## Estructura
 
-Para consultar la versión actual, el historial de cambios y las notas de versiones del core, consulta [changelog.md](changelog.md).
+- `.agents/skills/` — habilidades transversales: orquestación, inferencia gratuita, auditoría, planificación.
+- `.agents/workflows/` — ciclo de vida de sesiones y sprints.
+- `.agents/config/` — playbooks, inventario de modelos, esquemas de flota y satélites.
+- `scripts/agent/` — instalación, sincronización, despacho a workers y compuertas.
+- `templates/` — plantillas de tareas, sprints, informes y relevos.
+
+## Para agentes y para humanos
+
+- Si eres un agente trabajando en este repo, tu contrato es [AGENTS.md](AGENTS.md).
+- Si quieres contribuir, empieza por [CONTRIBUTING.md](CONTRIBUTING.md).
+- Las reglas nacidas de errores reales están en [docs/reglas-de-la-casa.md](docs/reglas-de-la-casa.md).
+- Versión e historial: [changelog.md](changelog.md). Dirección del proyecto: [roadmap.md](roadmap.md).
