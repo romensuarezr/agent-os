@@ -211,6 +211,65 @@ Por favor, confirma con **APROBADO** para proceder a consolidar en main y sincro
 
 ---
 
+## 8.3 Perfiles de Integración por Satélite (Integración Perfil)
+
+La promoción y merge utilizan perfiles de integración definidos en `.agents/config/satellites.yaml` bajo el bloque `integration:`. Cuatro perfiles están definidos y un quinto default (`pr-main`) se aplica cuando no hay bloque `integration` declarado.
+
+### 8.3.1 Cuándo entra la integración en el flujo
+
+El perfil de integración se aplica después de `verify-goal` y `review-gate`:
+
+1. **`/judge` / `verify-goal.sh`** — Valida la calidad del worktree (tests, lint, type-check).
+2. **`/gate` / `review-gate`** — Compuerta de decisión humana (opcional, según política).
+3. **Perfil de integración** — Se resuelven `target_branch`, `merge` y `strategy` según el perfil declarado o el default `pr-main`.
+4. **Ejecución del merge/promoción** — `worktree-merge.sh` o `promote-to-main.sh` usan los parámetros resolvidos.
+
+### 8.3.2 Los 4 perfiles y perfil default
+
+| Perfil | `target_branch` | `merge` | `strategy` | `gates` | Descripción |
+|---|---|---|---|---|---|
+| **direct** (default when `integration:` without `profile`) | `main` | `direct` | `ff-only` | `[verify-goal]` | Merge rápido sin PR, sin gates intermedios. Solo local, `ff-only` acotado y gate `verify-goal` en verde. |
+| **pr-main** (default when no `integration` block) | `main` | `pr` | `squash` | `[ci, verify-goal, decision-gate]` | Pull request con CI, revisión y decisión. Flujo estándar. |
+| **staging-gate** | `main` | `pr` | `squash` | `[ci, verify-goal, decision-gate]` | Dos pasos (`rama → staging → main`) con gate de decisión entre ellos. |
+| **release** | `main` | `pr` | `merge-commit` | `[ci, verify-goal, decision-gate]` | Merge de unidad tipo sprint con release automatizado al final del sprint. |
+
+**Perfil por defecto `pr-main`**: Cuando el satélite declara un bloque `integration:` sin especificar `profile`, o cuando no hay bloque `integration` en `satellites.yaml`, se resuelve automáticamente `pr-main`.
+
+### 8.3.3 Criterio explícito: merge directo vs PR
+
+| Situación | Comportamiento |
+|---|---|
+| **Perfil `direct`** | `merge: direct` → integración directa sin PR (`ff-only` estricto, solo local, gates en verde). |
+| **Perfil `pr-main` / `staging-gate` / `release`** | `merge: pr` → se crea Pull Request. Si hay CI remota, revisión o auditoría, la ruta es PR. Sin flags explícitos. |
+| **`--direct` flag explícito** | Gana al perfil: `merge: direct` aunque el perfil digite `pr`. Solo local, sin push remoto. |
+| **`--merge-commit` flag explícito** | Gana al perfil: usa `--no-ff` en vez de `--ff-only` o `--squash`. |
+| **`--strategy <modo>` flag explícito** | Gana al perfil: `ff-only`/`squash`/`merge-commit` impone el modo indicado. |
+| **`worktree-merge.sh`** | Resuelve el perfil y usa `PROFILE_MERGE`/`PROFILE_STRATEGY` como base; flags `--direct`/`--pr`/`--strategy` siempre ganan. |
+| **`promote-to-main.sh`** | Resuelve el perfil y usa `PROFILE_MERGE`/`PROFILE_STRATEGY` como base; flags `--direct`/`--ff-only`/`--squash`/`--strategy` siempre ganan. |
+| **`ff-only` solo local, acotado y gates en verde** | Solo aplicable al perfil `direct` y cuando no hay CI remiga ni flags `--pr`/`--push`. |
+
+### 8.3.4 Flujo `staging-gate` en 2 pasos
+
+El perfil `staging-gate` obliga a dos promociones consecutivas:
+
+1. **Primera promoción**: `rama → staging`
+   - Se ejecuta `promote-to-main.sh --source <rama> --target staging` (o `worktree-merge.sh` con staging como target).
+   - En `--dry-run` simula el merge y valida que verify-goal pasa.
+   - Si el worktree está limpio y el source branch está sobre staging, el merge avanza fast-forward a staging.
+
+2. **Decision Gate**: Después de la primera promoción, se requiere aprobación humana.
+   - `promote-to-main.sh` con `--decision-gate-approved` (o `DECISION_GATE_APPROVED=1`).
+   - `worktree-merge.sh` con `--decision-gate-approved` (o `DECISION_GATE_FLAG=true`).
+
+3. **Segunda promoción**: `staging → main`
+   - Se ejecuta `promote-to-main.sh --source staging --target main`.
+   - **Sin `--decision-gate-approved`**: falla con error `"ERROR: staging-gate exige --decision-gate-approved..."` (fail-closed).
+   - **Con `--decision-gate-approved`**: pasa el merge y continua hacia main.
+
+4. **Resultado final**: la rama del worker acaba en `main` mediante `staging` como intermedio, con gates `ci`, `verify-goal` y `decision-gate` superados en ambos tramos.
+
+---
+
 ## 9. Protocolo de Latidos Proactivos & Telemetría (/heartbeat)
 
 Cuando se ejecutan tareas intensivas o lotes paralelos (`/dispatch` múltiple), el Coordinador debe activar el latido proactivo para evitar el silencio de radio:

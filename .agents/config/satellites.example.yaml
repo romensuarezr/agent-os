@@ -14,22 +14,14 @@
 #     estado local (como `fleet.yaml`), así que aquí solo vive el esquema con
 #     ejemplos comentados. Descomenta y adapta para activar.
 #
-# ESQUEMA:
-#   version: "1.0"          versión del esquema
-#   satellites:             mapa alias → declaración
-#     <alias>:
-#       path: <ruta>          OBLIGATORIO. Repo git destino (`~`-relativa).
-#       worktree_base: <ruta> OPCIONAL. Dónde aterriza el worktree.
-#                             Default (T-107): HERMANO al satélite, fuera del árbol
-#                             (`<padre>/<repo>-<task-id>/`). El default anterior
-#                             (`.worktrees/` dentro del satélite) contaminaba el árbol
-#                             y fue la clase de accidente que originó T-103.
-#                             Con valor explícito: ruta `~`-relativa o absoluta tal
-#                             cual, o relativa al satélite.
-#       route: <modo>         OPCIONAL. `auto` (default), `orca` o `git`.
-#                             `auto` = Orca si hay runtime, Git-nativo si no.
-#                             `orca`/`git` fuerzan la ruta; `orca` sin runtime
-#                             es un error, `git` nunca toca el runtime.
+# ESQUEMA DE INTEGRACIÓN POR SATELITE (bajo `integration:`):
+#   integration:          OPCIONAL. Política de integración (default: pr-main).
+#     profile: direct | pr-main | staging-gate | release
+#     target_branch: main
+#     staging_branch: staging   # solo para profile: staging-gate
+#     merge: pr | direct
+#     strategy: squash | ff-only | merge-commit
+#     gates: [ci, verify-goal, decision-gate]
 # ==============================================================================
 
 version: "1.0"
@@ -40,3 +32,44 @@ satellites:
   #   path: ~/Proyectos/mi-satelite
   #   route: auto
   #   # worktree_base: ~/worktrees-mi-satelite   # solo si no quieres el default hermano
+  #   # Integración por defecto (pr-main):
+  #   integration:
+  #     profile: pr-main
+  #     target_branch: main
+  #     merge: pr
+  #     strategy: squash
+  #     gates: [ci, verify-goal, decision-gate]
+  #
+  # Perfil direct: merge rápido sin PR, sin gates intermedios
+  #   integration:
+  #     profile: direct
+  #     target_branch: main
+  #     merge: direct
+  #     strategy: ff-only
+  #     gates: [verify-goal]
+  #
+  # Perfil pr-main: pull request con CI, revisión y decisión
+  #   integration:
+  #     profile: pr-main
+  #     target_branch: main
+  #     merge: pr
+  #     strategy: squash
+  #     gates: [ci, verify-goal, decision-gate]
+  #
+  # Perfil staging-gate: dos pasos (rama → staging → main) con gate de decisión
+  #   integration:
+  #     profile: staging-gate
+  #     target_branch: main
+  #     staging_branch: staging
+  #     merge: pr
+  #     strategy: squash
+  #     gates: [ci, verify-goal, decision-gate]
+  #
+  # Perfil release: merge de unidad tipo sprint con release automatizado
+  #   integration:
+  #     profile: release
+  #     target_branch: main
+  #     merge: pr
+  #     strategy: merge-commit
+  #     gates: [ci, verify-goal, decision-gate]
+  #   # Al final del sprint: CREATE_RELEASE=true

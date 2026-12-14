@@ -12,6 +12,10 @@
 
 set -uo pipefail
 
+# Directorio base: relativo a la ubicación del script (no del repo raíz),
+# para que funcione también cuando se invoca desde repos externos/fixtures
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 # Pre-flight: verificación determinista de dependencias
 for cmd in git python3 bash rm; do
   if ! command -v "$cmd" &>/dev/null; then
@@ -26,14 +30,23 @@ cd "$ROOT_DIR" || exit 1
 
 TASK_ID=""
 TARGET_BRANCH=""
+TARGET_EXPLICIT=false
 WORKTREE_PATH=""
 REGISTRY="${WORKTREE_REGISTRY:-$ROOT_DIR/.agents/context/dispatched.jsonl}"
 STRATEGY="fast-forward"
+STRATEGY_EXPLICIT=false
 SKIP_VERIFY=false
 KEEP_WORKTREE=false
 JSON_MODE=false
 NO_CLOSE=false
 CLOSE_TASK=false
+SATELLITES_FILE=""
+PROFILE=""
+SOURCE_BRANCH=""
+DECISION_GATE_FLAG=false
+DRY_RUN=false
+DIRECT_MODE=false
+PR_MODE=false
 
 show_help() {
   cat << 'EOF'
@@ -47,6 +60,13 @@ Opciones:
   --registry <PATH>       Ruta al registro de despachos (default: .agents/context/dispatched.jsonl).
   --strategy <STRATEGY>   Estrategia de merge: fast-forward (default con fallback seguro),
                             squash, no-ff.
+  --satellites-file <ruta>  satellites.yaml (default: .agents/config/satellites.yaml).
+  --profile <p>           Perfil: direct | pr-main | staging-gate | release.
+  --source <RAMA>         Rama origen (para effective_target en staging-gate).
+  --decision-gate-approved  Aprueba la Decision Gate de staging-gate.
+  --dry-run               Simula sin mutar git.
+  --direct                Integración directa sin PR (gana al perfil).
+  --pr                    Integración vía PR (gana al perfil).
   --skip-verify           Omite la ejecución de verify-goal.sh previa al merge.
   --keep-worktree         Conserva el worktree en disco tras el merge.
   --json                  Emite únicamente JSON plano a stdout.
@@ -62,6 +82,7 @@ while [[ $# -gt 0 ]]; do
       ;;
     --target)
       TARGET_BRANCH="$2"
+      TARGET_EXPLICIT=true
       shift 2
       ;;
     --path)
@@ -74,7 +95,36 @@ while [[ $# -gt 0 ]]; do
       ;;
     --strategy)
       STRATEGY="$2"
+      STRATEGY_EXPLICIT=true
       shift 2
+      ;;
+    --satellites-file)
+      SATELLITES_FILE="$2"
+      shift 2
+      ;;
+    --profile)
+      PROFILE="$2"
+      shift 2
+      ;;
+    --source)
+      SOURCE_BRANCH="$2"
+      shift 2
+      ;;
+    --decision-gate-approved)
+      DECISION_GATE_FLAG=true
+      shift
+      ;;
+    --dry-run)
+      DRY_RUN=true
+      shift
+      ;;
+    --direct)
+      DIRECT_MODE=true
+      shift
+      ;;
+    --pr)
+      PR_MODE=true
+      shift
       ;;
     --skip-verify)
       SKIP_VERIFY=true
@@ -158,6 +208,88 @@ print(path)
   # Mismo default canónico que worktree-dispatch.sh (T-107): hermano al checkout.
   [ -z "$WORKTREE_PATH" ] && WORKTREE_PATH="${ROOT_DIR%/*}/${ROOT_DIR##*/}-${TASK_ID}"
 fi
+# --- Perfil de integración por satélite -----------------------------------
+# Fuente de rama para staging-gate: --source > rama del worktree (si existe) > rama actual.
+SOURCE_BRANCH_EFFECTIVE="$SOURCE_BRANCH"
+if [ -z "$SOURCE_BRANCH_EFFECTIVE" ] && [ -d "$WORKTREE_PATH" ]; then
+  SOURCE_BRANCH_EFFECTIVE="$(git -C "$WORKTREE_PATH" rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")"
+  [ "$SOURCE_BRANCH_EFFECTIVE" = "HEAD" ] && SOURCE_BRANCH_EFFECTIVE=""
+fi
+if [ -z "$SOURCE_BRANCH_EFFECTIVE" ]; then
+  SOURCE_BRANCH_EFFECTIVE="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")"
+  [ "$SOURCE_BRANCH_EFFECTIVE" = "HEAD" ] && SOURCE_BRANCH_EFFECTIVE=""
+fi
+
+INTEGRATION_PROFILE_HELPER="$SCRIPT_DIR/lib/integration-profile.py"
+PROFILE_NAME=""
+PROFILE_EFFECTIVE_TARGET=""
+PROFILE_MERGE=""
+PROFILE_STRATEGY=""
+HAS_DECLARED_PROFILE="false"
+DECISION_GATE_CHECKED="false"
+REQUIRES_DECISION_GATE="false"
+resolve_json_field() {
+  python3 -c "import json,sys
+try:
+    data=json.load(sys.stdin)
+    value=data.get('$1', '')
+    print('true' if value is True else 'false' if value is False else value)
+except Exception:
+    print('')" 2>/dev/null || echo ""
+}
+PROFILE_JSON=""
+if [ -f "$INTEGRATION_PROFILE_HELPER" ]; then
+  PROFILE_ARGS=(--repo "$ROOT_DIR" --json)
+  [ -n "$SATELLITES_FILE" ] && PROFILE_ARGS+=(--satellites-file "$SATELLITES_FILE")
+  [ -n "$PROFILE" ] && PROFILE_ARGS+=(--profile "$PROFILE")
+  [ -n "$SOURCE_BRANCH_EFFECTIVE" ] && PROFILE_ARGS+=(--source-branch "$SOURCE_BRANCH_EFFECTIVE")
+  PROFILE_JSON="$(python3 "$INTEGRATION_PROFILE_HELPER" "${PROFILE_ARGS[@]}" 2>/dev/null || echo "")"
+fi
+if [ -n "$PROFILE_JSON" ]; then
+  PROFILE_NAME="$(printf '%s' "$PROFILE_JSON" | resolve_json_field profile || echo "")"
+  PROFILE_EFFECTIVE_TARGET="$(printf '%s' "$PROFILE_JSON" | resolve_json_field effective_target || echo "")"
+  PROFILE_MERGE="$(printf '%s' "$PROFILE_JSON" | resolve_json_field merge || echo "")"
+  PROFILE_STRATEGY="$(printf '%s' "$PROFILE_JSON" | resolve_json_field strategy || echo "")"
+  HAS_DECLARED_PROFILE="$(printf '%s' "$PROFILE_JSON" | resolve_json_field has_declared_profile || echo "false")"
+  REQUIRES_DECISION_GATE="$(printf '%s' "$PROFILE_JSON" | resolve_json_field requires_decision_gate || echo "false")"
+  if [ "$HAS_DECLARED_PROFILE" = "true" ]; then
+    if [ "$TARGET_EXPLICIT" != true ] && [ -n "$PROFILE_EFFECTIVE_TARGET" ]; then TARGET_BRANCH="$PROFILE_EFFECTIVE_TARGET"; fi
+    if [ "$STRATEGY_EXPLICIT" != true ]; then
+      case "$PROFILE_STRATEGY" in
+        ff-only|fast-forward) STRATEGY="fast-forward" ;;
+        squash) STRATEGY="squash" ;;
+        merge-commit) STRATEGY="no-ff" ;;
+      esac
+    fi
+  fi
+fi
+
+# Compuerta staging-gate: segunda promoción staging -> target exige aprobación.
+if [ "$HAS_DECLARED_PROFILE" = "true" ] && [ "$PROFILE_NAME" = "staging-gate" ] && [ "$REQUIRES_DECISION_GATE" = "true" ]; then
+  DECISION_GATE_CHECKED=true
+  if [ "$DECISION_GATE_FLAG" != true ] && [ "${DECISION_GATE_APPROVED:-}" != "1" ]; then
+    echo "ERROR: staging-gate exige --decision-gate-approved (o DECISION_GATE_APPROVED=1) para promover ${SOURCE_BRANCH_EFFECTIVE:-staging} -> ${TARGET_BRANCH}. Abortar fail-closed." >&2
+    echo "  profile=${PROFILE_NAME} effective_target=${PROFILE_EFFECTIVE_TARGET} decision_gate_checked=true" >&2
+    exit 1
+  fi
+fi
+
+# Normalizar estrategia: aliases del perfil.
+case "$STRATEGY" in
+  ff-only) STRATEGY="fast-forward" ;;
+  merge-commit) STRATEGY="no-ff" ;;
+esac
+
+# merge_via: --direct/--pr ganan; si no, el del perfil; histórico = direct.
+MERGE_VIA="direct"
+if [ "$HAS_DECLARED_PROFILE" = "true" ]; then MERGE_VIA="${PROFILE_MERGE:-direct}"; fi
+if [ "$DIRECT_MODE" = true ]; then MERGE_VIA="direct"; fi
+if [ "$PR_MODE" = true ]; then MERGE_VIA="pr"; fi
+case "$MERGE_VIA" in
+  pr|PR) MERGE_VIA="pr" ;;
+  *) MERGE_VIA="direct" ;;
+esac
+
 [ -z "$TARGET_BRANCH" ] && TARGET_BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo 'main')"
 
 log "🔄 [worktree-merge] Iniciando proceso de integración para '$TASK_ID'..."

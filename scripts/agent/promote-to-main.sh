@@ -16,6 +16,10 @@
 
 set -euo pipefail
 
+# Directorio base: relativo a la ubicación del script (no del repo raíz),
+# para que funcione también cuando se invoca desde repos externos/fixtures
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 # Pre-flight: verificación determinista de dependencias
 for cmd in git cat; do
   if ! command -v "$cmd" &>/dev/null; then
@@ -35,6 +39,8 @@ NC='\033[0m'
 
 SOURCE=""
 TARGET="main"
+TARGET_EXPLICIT=false
+PR_EXPLICIT=false
 PUSH=false
 PUSH_SOURCE=false
 MERGE_COMMIT=false
@@ -46,6 +52,17 @@ DRY_RUN=false
 TASK_ID=""
 CLOSE_TASK=false
 NO_CLOSE=false
+
+# Nueva: flags de perfil y satélite
+SATELLITES_FILE=""
+PROFILE=""
+DIRECT_MODE=false
+FF_ONLY_MODE=false
+SQUASH_MODE=false
+STRATEGY_MODE=""
+DECISION_GATE_APPROVED="${DECISION_GATE_APPROVED:-}"
+if [ "$DECISION_GATE_APPROVED" = "1" ]; then DECISION_GATE_APPROVED=true; fi
+if [ "$DECISION_GATE_APPROVED" != "true" ]; then DECISION_GATE_APPROVED=false; fi
 
 # Modo de merge. --ff-only es el valor por defecto histórico: SOLO se relaja cuando
 # el usuario pide --merge-commit explícitamente, para no romper los llamadores actuales.
@@ -59,6 +76,7 @@ while [[ $# -gt 0 ]]; do
       ;;
     --target)
       TARGET="$2"
+      TARGET_EXPLICIT=true
       shift 2
       ;;
     --push)
@@ -75,6 +93,7 @@ while [[ $# -gt 0 ]]; do
       ;;
     --pr)
       CREATE_PR=true
+      PR_EXPLICIT=true
       shift
       ;;
     --release)
@@ -105,6 +124,34 @@ while [[ $# -gt 0 ]]; do
       JSON_MODE=true
       shift
       ;;
+    --satellites-file)
+      SATELLITES_FILE="$2"
+      shift 2
+      ;;
+    --profile)
+      PROFILE="$2"
+      shift 2
+      ;;
+    --direct)
+      DIRECT_MODE=true
+      shift
+      ;;
+    --ff-only)
+      FF_ONLY_MODE=true
+      shift
+      ;;
+    --squash)
+      SQUASH_MODE=true
+      shift
+      ;;
+    --strategy)
+      STRATEGY_MODE="$2"
+      shift 2
+      ;;
+    --decision-gate-approved)
+      DECISION_GATE_APPROVED=true
+      shift
+      ;;
     -h|--help)
       cat <<'USAGE'
 Uso: bash scripts/agent/promote-to-main.sh [flags]
@@ -126,6 +173,17 @@ Uso: bash scripts/agent/promote-to-main.sh [flags]
   --pr                Abre un pull request de --source hacia --target con la CLI gh.
                       Implica publicar la rama origen en origin si no lo está ya.
                       Requiere gh instalado y autenticado (se comprueba antes de actuar).
+
+  --direct            Integración directa sin PR (gana a merge: pr del perfil).
+  --ff-only           Estrategia fast-forward only (gana al perfil).
+  --squash            Estrategia squash (gana al perfil).
+  --strategy <modo>   Estrategia de merge: ff-only | squash | merge-commit (gana al perfil).
+  --profile <p>       Perfil de integración: direct | pr-main | staging-gate | release.
+  --satellites-file <ruta>
+                      Ruta a satellites.yaml (por defecto, .agents/config/satellites.yaml).
+  --decision-gate-approved
+                      Aprueba explícitamente la Decision Gate de staging-gate
+                      (o env DECISION_GATE_APPROVED=1).
 
                       ORDEN: el PR se crea DESPUÉS del merge local, porque para entonces
                       la rama ya está integrada en el worktree de destino.
@@ -158,12 +216,115 @@ USAGE
   esac
 done
 
-# --merge-commit solo relaja el modo cuando se pide explícitamente.
-# El default --ff-only se conserva intacto para no cambiar el comportamiento
-# de los llamadores que no usan el flag nuevo.
+# --- Perfil de integración por satélite -----------------------------------
+# Resuelve con integration-profile.py cuando hay perfil declarado (satellites.yaml
+# con el satélite presente) o --profile explícito. Los FLAGS EXPLÍCITOS de CLI
+# SIEMPRE ganan sobre el perfil. Sin perfil declarado se conserva el comportamiento
+# histórico (--ff-only, fast-forward, sin exigir PR).
+INTEGRATION_PROFILE_HELPER=""
+if [ -x "$SCRIPT_DIR/lib/integration-profile.py" ]; then
+  INTEGRATION_PROFILE_HELPER="$SCRIPT_DIR/lib/integration-profile.py"
+elif [ -f "$SCRIPT_DIR/lib/integration-profile.py" ]; then
+  INTEGRATION_PROFILE_HELPER="$SCRIPT_DIR/lib/integration-profile.py"
+fi
+
+PROFILE_NAME=""
+EFFECTIVE_TARGET=""
+PROFILE_MERGE=""
+PROFILE_STRATEGY=""
+HAS_DECLARED_PROFILE="false"
+DECISION_GATE_CHECKED="false"
+REQUIRES_DECISION_GATE="false"
+
+resolve_json_field() {
+  # $1 = clave; lee de stdin el JSON
+  python3 -c "import json,sys
+try:
+    data=json.load(sys.stdin)
+    value=data.get('$1', '')
+    print('true' if value is True else 'false' if value is False else value)
+except Exception:
+    print('')" 2>/dev/null || echo ""
+}
+
+PROFILE_JSON=""
+if [ -n "$INTEGRATION_PROFILE_HELPER" ] && command -v python3 >/dev/null 2>&1; then
+  PROFILE_ARGS=(--repo "$ROOT" --source-branch "$SOURCE" --json)
+  if [ -n "$SATELLITES_FILE" ]; then
+    PROFILE_ARGS+=(--satellites-file "$SATELLITES_FILE")
+  fi
+  if [ -n "$PROFILE" ]; then
+    PROFILE_ARGS+=(--profile "$PROFILE")
+  fi
+  PROFILE_JSON="$(python3 "$INTEGRATION_PROFILE_HELPER" "${PROFILE_ARGS[@]}" 2>/dev/null || echo "")"
+fi
+
+if [ -n "$PROFILE_JSON" ]; then
+  PROFILE_NAME="$(printf '%s' "$PROFILE_JSON" | resolve_json_field profile || echo "")"
+  EFFECTIVE_TARGET="$(printf '%s' "$PROFILE_JSON" | resolve_json_field effective_target || echo "")"
+  PROFILE_MERGE="$(printf '%s' "$PROFILE_JSON" | resolve_json_field merge || echo "")"
+  PROFILE_STRATEGY="$(printf '%s' "$PROFILE_JSON" | resolve_json_field strategy || echo "")"
+  HAS_DECLARED_PROFILE="$(printf '%s' "$PROFILE_JSON" | resolve_json_field has_declared_profile || echo "false")"
+  REQUIRES_DECISION_GATE="$(printf '%s' "$PROFILE_JSON" | resolve_json_field requires_decision_gate || echo "false")"
+  if [ "$PROFILE_NAME" = "release" ] && [ "$HAS_DECLARED_PROFILE" = "true" ]; then
+    CREATE_RELEASE=true
+  fi
+  if [ "$HAS_DECLARED_PROFILE" = "true" ]; then
+    if [ "$TARGET_EXPLICIT" != true ] && [ -n "$EFFECTIVE_TARGET" ]; then TARGET="$EFFECTIVE_TARGET"; fi
+    if [ "$PR_EXPLICIT" != true ] && [ "$DIRECT_MODE" != true ]; then
+      case "$PROFILE_MERGE" in
+        pr|PR) CREATE_PR=true ;;
+        direct|DIRECT) CREATE_PR=false ;;
+      esac
+    fi
+    if [ "$MERGE_COMMIT" != true ] && [ "$FF_ONLY_MODE" != true ] && [ "$SQUASH_MODE" != true ] && [ -z "$STRATEGY_MODE" ]; then
+      case "$PROFILE_STRATEGY" in
+        ff-only|fast-forward) MERGE_MODE="--ff-only" ;;
+        squash) MERGE_MODE="--squash" ;;
+        merge-commit) MERGE_MODE="--no-ff" ;;
+      esac
+    fi
+  fi
+fi
+
+# Estrategias explícitas ganan siempre (antes del default histórico ff-only).
 if [ "$MERGE_COMMIT" = true ]; then
   MERGE_MODE="--no-ff"
 fi
+if [ "$FF_ONLY_MODE" = true ]; then
+  MERGE_MODE="--ff-only"
+fi
+if [ "$SQUASH_MODE" = true ]; then
+  MERGE_MODE="--squash"
+fi
+if [ -n "$STRATEGY_MODE" ]; then
+  case "$STRATEGY_MODE" in
+    ff-only|fast-forward) MERGE_MODE="--ff-only" ;;
+    squash) MERGE_MODE="--squash" ;;
+    merge-commit) MERGE_MODE="--no-ff" ;;
+    *) echo "ERROR: estrategia no soportada: $STRATEGY_MODE (usa ff-only|squash|merge-commit)" >&2; exit 1 ;;
+  esac
+  if [ "$STRATEGY_MODE" = "merge-commit" ]; then MERGE_COMMIT=true; fi
+fi
+
+# Compuerta staging-gate: segunda promoción staging -> target exige aprobación.
+if [ "$HAS_DECLARED_PROFILE" = "true" ] && [ "$PROFILE_NAME" = "staging-gate" ] && [ "$REQUIRES_DECISION_GATE" = "true" ]; then
+  DECISION_GATE_CHECKED=true
+  if [ "$DECISION_GATE_APPROVED" != true ]; then
+    echo "ERROR: staging-gate exige --decision-gate-approved (o DECISION_GATE_APPROVED=1) para promover staging -> ${TARGET}. Abortar fail-closed." >&2
+    echo "  profile=${PROFILE_NAME} effective_target=${EFFECTIVE_TARGET} decision_gate_checked=true" >&2
+    exit 1
+  fi
+fi
+
+MERGE_VIA="direct"
+if [ "$CREATE_PR" = true ]; then MERGE_VIA="pr"; fi
+STRATEGY_NAME="$MERGE_MODE"
+case "$MERGE_MODE" in
+  --ff-only) STRATEGY_NAME="ff-only" ;;
+  --squash) STRATEGY_NAME="squash" ;;
+  --no-ff) STRATEGY_NAME="merge-commit" ;;
+esac
 
 # Resolver rama origen por defecto si no se especificó
 if [ -z "$SOURCE" ]; then
@@ -205,6 +366,11 @@ emit_json() {
   "pr_url": $pr_url,
   "commit": "$commit_sha",
   "target_worktree": "$target_wt",
+  "profile": "${PROFILE_NAME:-}",
+  "effective_target": "${EFFECTIVE_TARGET:-$TARGET}",
+  "merge_via": "${MERGE_VIA:-direct}",
+  "strategy": "${STRATEGY_NAME:-ff-only}",
+  "decision_gate_checked": ${DECISION_GATE_CHECKED:-false},
   "merge_mode": "$MERGE_MODE",
   "message": "$msg",
   "exit_code": $code
@@ -407,6 +573,7 @@ fi
 if [ "$DRY_RUN" = true ]; then
   SIMULATED_COMMIT="$(git rev-parse "$SOURCE" 2>/dev/null || echo "simulated")"
   log "  ℹ️  [DRY-RUN] Simulación superada: '${SOURCE}' es apta para promoverse hacia '${TARGET}' (${MERGE_MODE}) sin mutación de refs ni working tree."
+  log "  [DRY-RUN] profile=${PROFILE_NAME:-} effective_target=${EFFECTIVE_TARGET:-$TARGET} merge_via=${MERGE_VIA:-direct} strategy=${STRATEGY_NAME:-ff-only} decision_gate_checked=${DECISION_GATE_CHECKED:-false} target=$TARGET"
   if [ "$JSON_MODE" = true ]; then
     emit_json "OK" false false "$SIMULATED_COMMIT" "${TARGET_WT:-}" "Simulacion dry-run exitosa" 0 "$PUSH_SOURCE" "$PR_URL"
   fi

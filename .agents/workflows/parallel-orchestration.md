@@ -157,6 +157,7 @@ Por cada nodo independiente del DAG:
    bash scripts/agent/worktree-merge.sh --task-id <TASK_ID> --target <TARGET_BRANCH> --json
    ```
    Revalida, integra (`--ff-only` por defecto), `git worktree remove --force`, `prune`, borra la rama efímera.
+   El perfil de satélite (`direct`, `pr-main`, `staging-gate`, `release`) resuelto por `integration-profile.py` determina la estrategia (`ff-only`, `squash`, `merge-commit`) y si el merge es directo o via PR. Flags explícitos `--direct`/`--pr`/`--strategy` siempre ganan sobre el perfil.
 2. **Cierre Formal y Digest**:
    ```bash
    bash scripts/agent/close-task.sh <TASK_ID>
@@ -168,3 +169,4 @@ Por cada nodo independiente del DAG:
    ```
    Solo huérfanos. Lo sucio y lo bloqueado se queda.
 4. **Publicación (si procede)**: `promote-to-main.sh --source <RAMA>` integra en `main` con push opcional (gate humano). **No desmonta worktrees**: es publicación, no limpieza. Ver `session-close.md` §3b para cuándo usar cada uno.
+   El perfil de satélite del repositorio resuelve `target_branch`, `merge` y `strategy`. Flags explícitos (`--target`, `--direct`, `--merge-commit`, `--strategy`) siempre ganan sobre el perfil. El flujo `staging-gate` requiere dos pasos (`rama → staging` y, tras Decision Gate, `staging → main`) con `--decision-gate-approved` en la segunda promoción.
