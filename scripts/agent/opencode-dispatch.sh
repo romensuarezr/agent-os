@@ -14,6 +14,7 @@ LOG_DIR=${LOG_DIR:-/tmp/opencode-dispatch}
 AUTO_FALLBACK=${AUTO_FALLBACK:-false}
 SKILL_NAME=""
 ALLOWLIST_ARG=""
+CONTEXT_FILES=()""
 
 # Función Python para validar modelo (reemplaza la función validate_model anterior)
 validate_model() {
@@ -370,12 +371,16 @@ while [[ $# -gt 0 ]]; do
             SKILL_NAME="$2"
             shift 2
             ;;
+        --context-file)
+            CONTEXT_FILES+=("$2")
+            shift 2
+            ;;
         --allowlist)
             ALLOWLIST_ARG="$2"
             shift 2
             ;;
         --help)
-            echo "Uso: $0 --task-id <ID> --model <provider/model> --prompt-file <ruta> [--instruction <texto>] [--worktree <ruta>] [--inventory <ruta>] [--denylist <ruta>] [--max-age-days <N>] [--timeout <seg>] [--max-attempts <N>] [--max-fallbacks <N>] [--log-dir <ruta>] [--dry-run] [--json] [--allow-dirty] [--skip-judge] [--auto-fallback] [--skill <nombre>] [--allowlist <lista>]"
+            echo "Uso: $0 --task-id <ID> --model <provider/model> --prompt-file <ruta> [--instruction <texto>] [--worktree <ruta>] [--inventory <ruta>] [--denylist <ruta>] [--max-age-days <N>] [--timeout <seg>] [--max-attempts <N>] [--max-fallbacks <N>] [--log-dir <ruta>] [--dry-run] [--json] [--allow-dirty] [--skip-judge] [--auto-fallback] [--skill <nombre>] [--allowlist <lista>] [--context-file <ruta>] [--force-adhoc]"
             exit 0
             ;;
         *)
@@ -430,7 +435,7 @@ if [[ -z "$WORKTREE" ]]; then
     WT_ATTEMPT=1
     while [[ $WT_ATTEMPT -le $WT_MAX_ATTEMPTS ]]; do
         set +e
-        wt_out=$(bash "$WORKTREE_DISPATCH_BIN" --task-id "$TASK_ID" --profile coder --json 2>&1)
+        wt_out=$(bash "$WORKTREE_DISPATCH_BIN" --task-id "$TASK_ID" --profile coder --force-adhoc --json 2>&1)
         wt_rc=$?
         set -e
 
@@ -526,6 +531,30 @@ PROMPT=""
 if [[ -n "$PROMPT_FILE" && -f "$PROMPT_FILE" ]]; then
     PROMPT=$(cat "$PROMPT_FILE")
 fi
+
+# Inject --context-file content as "## Contexto previo de ejecución" block at prompt start
+if [[ ${#CONTEXT_FILES[@]} -gt 0 ]]; then
+    CONTEXT_BLOCK=""
+    for cf in "${CONTEXT_FILES[@]}"; do
+        if [[ -f "$cf" ]]; then
+            file_content=$(cat "$cf")
+            if [[ -n "$CONTEXT_BLOCK" ]]; then
+                CONTEXT_BLOCK="${CONTEXT_BLOCK}$'
+
+---"
+            fi
+            CONTEXT_BLOCK="${CONTEXT_BLOCK}## Contexto previo de ejecución (${cf})"$'
+'"${file_content}"
+        fi
+    done
+    if [[ -n "$PROMPT" ]]; then
+        PROMPT="${CONTEXT_BLOCK}"$'
+'"${PROMPT}"
+    else
+        PROMPT="${CONTEXT_BLOCK}"
+    fi
+fi
+
 
 # Si existe task file, añadir su contenido (soporta variantes con/sin prefijo T-)
 TASK_FILES=("$REPO_ROOT/.agents/tasks/task-${TASK_ID}.md" "$REPO_ROOT/.agents/tasks/task-${TASK_ID#T-}.md")

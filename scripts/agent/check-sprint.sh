@@ -7,15 +7,54 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/lib/cli-help.sh"
+JSON_MODE=false
+
 for arg in "$@"; do
   if [ "$arg" = "-h" ] || [ "$arg" = "--help" ]; then
     show_help "check-sprint.sh" \
       "bash scripts/agent/check-sprint.sh" \
       "Recopila el contexto determinista para la planificación del sprint: roadmap, tareas activas, spillover, ideas y git log reciente." \
       "-h, --help               Muestra este mensaje de ayuda" \
-      "ejemplo: bash scripts/agent/check-sprint.sh"
+      "ejemplo: bash scripts/agent/check-sprint.sh" \
+      "--json                   Emite salida en formato JSON (para --check-task)" \
+      "--check-task <T-XXX>     Verifica el estado de una tarea dentro del sprint (alias de --check-task --task-id T-XXX)" \
+      "--task-id <T-XXX>        ID de la tarea a consultar (requiere --check-task)"
   fi
 done
+
+# New: --check-task mode
+CHECK_TASK=false
+TASK_ID_CHECK=""
+
+# Parse --check-task and --task-id for check mode
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --check-task)
+      CHECK_TASK=true
+      shift
+      ;;
+    --task-id)
+      TASK_ID_CHECK="$2"
+      shift 2
+      ;;
+    --json)
+      JSON_MODE=true
+      shift
+      ;;
+    *)
+      shift
+      ;;
+  esac
+done
+
+# If --check-task is used without --task-id, it could be passed as positional argument
+if [ "$CHECK_TASK" = true ] && [ -z "$TASK_ID_CHECK" ]; then
+  # Check if the next arg is a task ID
+  if [[ "$1" =~ ^T-[0-9]+$ ]]; then
+    TASK_ID_CHECK="$1"
+    shift
+  fi
+fi
 
 for cmd in git grep head tail wc; do
   command -v "$cmd" >/dev/null 2>&1 || {
@@ -206,6 +245,91 @@ fi
 
 if [ "$WARNINGS" -eq 0 ]; then
   echo "(Sistema limpio ✅)"
+fi
+
+# Check-task mode: deterministic key=value output
+if [ "$CHECK_TASK" = true ] && [ -n "$TASK_ID_CHECK" ]; then
+  # Determinar estado del sprint activo
+  SPRINT_STATUS="NO_ACTIVE_SPRINT"
+  SPRINT_FILE=""
+  IN_SPRINT=false
+  HAS_TASK_FILE=false
+  TASK_ARCHIVED=false
+  NEXT_TASK_ID="T-001"
+
+  # Buscar sprint activo (excluyendo research y _archived)
+  ACTIVE_SPRINT=""
+  if [ -d "$SPRINTS_DIR" ]; then
+    ACTIVE_SPRINT=$(find "$SPRINTS_DIR" -maxdepth 1 -name "sprint-[0-9][0-9]*.md" \
+      | grep -v -E "research|_archived|report|trial|demo" | sort -V | tail -1 || true)
+  fi
+
+  if [ -n "$ACTIVE_SPRINT" ]; then
+    SPRINT_STATUS="ACTIVE"
+    SPRINT_FILE="$(realpath --relative-to="$ROOT" "$ACTIVE_SPRINT" 2>/dev/null || basename "$ACTIVE_SPRINT")"
+
+    # Verificar si la tarea está en la tabla del sprint
+    TASK_IN_SPRINT=false
+    if [ -f "$ACTIVE_SPRINT" ]; then
+      if grep -qE "^\|[[:space:]]*${TASK_ID_CHECK}[[:space:]]*\|" "$ACTIVE_SPRINT" 2>/dev/null || \
+         grep -qE "^\|[[:space:]]*${TASK_ID_CHECK}[[:space:]]" "$ACTIVE_SPRINT" 2>/dev/null; then
+        TASK_IN_SPRINT=true
+      fi
+    fi
+
+    IN_SPRINT="$TASK_IN_SPRINT"
+
+    # Verificar task file
+    TASK_FILE_PATH=""
+    if [ -f "$ROOT/.agents/tasks/task-${TASK_ID_CHECK}.md" ]; then
+      TASK_FILE_PATH="$ROOT/.agents/tasks/task-${TASK_ID_CHECK}.md"
+      HAS_TASK_FILE=true
+    elif [ -f "$ROOT/.agents/tasks/task-${TASK_ID_CHECK#T-}.md" ]; then
+      TASK_FILE_PATH="$ROOT/.agents/tasks/task-${TASK_ID_CHECK#T-}.md"
+      HAS_TASK_FILE=true
+    fi
+
+    # Verificar si la tarea está archivada
+    if [ -f "$TASK_FILE_PATH" ] && [ -d "$ROOT/.agents/tasks/_archived" ]; then
+      if [ -f "$ROOT/.agents/tasks/_archived/task-${TASK_ID_CHECK}.md" ] || \
+         [ -f "$ROOT/.agents/tasks/_archived/task-${TASK_ID_CHECK#T-}.md" ]; then
+        TASK_ARCHIVED=true
+      fi
+    fi
+
+    # Calcular siguiente task ID
+    HIGHEST_TASK_NUM=0
+    if [ -d "$ROOT/.agents/tasks" ]; then
+      while IFS= read -r n; do
+        [ -n "$n" ] && [ "$((10#$n))" -gt "$HIGHEST_TASK_NUM" ] && HIGHEST_TASK_NUM=$((10#$n))
+      done < <(find "$ROOT/.agents/tasks" -name "task-[0-9]*.md" 2>/dev/null | grep -oE '[0-9]+' || true)
+    fi
+    TAREA_SIGUIENTE_ID=$(printf "T-%03d" $((HIGHEST_TASK_NUM + 1)))
+    NEXT_TASK_ID="$TAREA_SIGUIENTE_ID"
+  fi
+
+  # Emisión determinista key=valor o JSON
+  if [ "$JSON_MODE" = true ]; then
+    python3 -c "
+import json, sys
+data = {
+    'SPRINT_STATUS': '$SPRINT_STATUS',
+    'SPRINT_FILE': '$SPRINT_FILE',
+    'IN_SPRINT': 'true' if '$IN_SPRINT' == 'true' else 'false',
+    'HAS_TASK_FILE': '$HAS_TASK_FILE',
+    'TASK_ARCHIVED': '$TASK_ARCHIVED',
+    'NEXT_TASK_ID': '$NEXT_TASK_ID'
+}
+print(json.dumps(data))
+"
+  else
+    echo "SPRINT_STATUS=$SPRINT_STATUS"
+    echo "SPRINT_FILE=$SPRINT_FILE"
+    echo "IN_SPRINT=$([ "$IN_SPRINT" = true ] && echo "true" || echo "false")"
+    echo "HAS_TASK_FILE=$HAS_TASK_FILE"
+    echo "TASK_ARCHIVED=$TASK_ARCHIVED"
+    echo "NEXT_TASK_ID=$NEXT_TASK_ID"
+  fi
 fi
 
 echo ""

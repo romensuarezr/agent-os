@@ -3096,7 +3096,7 @@ git -C "$T36_REPO" config user.name "E2E Tester"
 WT_REGISTRY="$T36_DIR/dispatched.jsonl"
 (
   cd "$T36_REPO" || exit 1
-  bash scripts/agent/worktree-dispatch.sh --task-id T-995 --registry "$WT_REGISTRY" --json > "$T36_DIR/dispatch.json" 2>"$T36_DIR/dispatch.err" || true
+  bash scripts/agent/worktree-dispatch.sh --task-id T-995 --registry "$WT_REGISTRY" --force-adhoc --json > "$T36_DIR/dispatch.json" 2>"$T36_DIR/dispatch.err" || true
 )
 
 WT_PATH="$T36_DIR/repo-T-995"

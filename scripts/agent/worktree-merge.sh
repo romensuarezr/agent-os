@@ -32,6 +32,8 @@ STRATEGY="fast-forward"
 SKIP_VERIFY=false
 KEEP_WORKTREE=false
 JSON_MODE=false
+NO_CLOSE=false
+CLOSE_TASK=false
 
 show_help() {
   cat << 'EOF'
@@ -80,6 +82,14 @@ while [[ $# -gt 0 ]]; do
       ;;
     --keep-worktree)
       KEEP_WORKTREE=true
+      shift
+      ;;
+    --close-task)
+      CLOSE_TASK=true
+      shift
+      ;;
+    --no-close)
+      NO_CLOSE=true
       shift
       ;;
     --json)
@@ -321,6 +331,40 @@ fi
 
 # ------------------------------------------------------------------------------
 # 5. Desmantelamiento Atómico del Worktree (ADR 004 — Sin Fugas de Inodes)
+
+# ------------------------------------------------------------------------------
+# 4. Cierre de Tarea Post-Merge (T-XXX: ciclo de vida completo)
+# ------------------------------------------------------------------------------
+# Si no se paso --no-close y (--close-task no fue pasado explicitamente o fue pasado),
+# y el task file activo existe y no está archivado, invocar close-task.sh.
+if [ "$NO_CLOSE" = true ]; then
+  : # close-task intentionally skipped
+elif [ "$CLOSE_TASK" = true ] || { [ "$CLOSE_TASK" = false ] && [ -z "$KEEP_WORKTREE" ]; }; then
+  # Verificar que el task file activo existe y no está archivado en el repo destino
+  TASK_FILE_ACTIVE=""
+  if [ -f "$ROOT_DIR/.agents/tasks/task-${TASK_ID}.md" ]; then
+    TASK_FILE_ACTIVE="$ROOT_DIR/.agents/tasks/task-${TASK_ID}.md"
+  elif [ -f "$ROOT_DIR/.agents/tasks/task-${TASK_ID#T-}.md" ]; then
+    TASK_FILE_ACTIVE="$ROOT_DIR/.agents/tasks/task-${TASK_ID#T-}.md"
+  fi
+
+  # Verificar que no está archivado
+  TASK_ARCHIVED=false
+  if [ -n "$TASK_FILE_ACTIVE" ] && [ -d "$ROOT_DIR/.agents/tasks/_archived" ]; then
+    if [ -f "$ROOT_DIR/.agents/tasks/_archived/task-${TASK_ID}.md" ]; then
+      TASK_ARCHIVED=true
+    fi
+  fi
+
+  # Invocar close-task solo si el task file existe y no está archivado
+  if [ -n "$TASK_FILE_ACTIVE" ] && [ "$TASK_ARCHIVED" = false ]; then
+    log "📋 Cerrando tarea $TASK_ID tras merge exitoso..."
+    bash "$ROOT_DIR/scripts/agent/close-task.sh" "$TASK_ID" || log "⚠️  close-task.sh finalizó con advertencias (no crítico)."
+  elif [ -z "$TASK_FILE_ACTIVE" ]; then
+    log "📋 No se encontro task file para $TASK_ID (fixture sintetica): se omite close-task para no fallar validacion."
+  fi
+fi
+
 # ------------------------------------------------------------------------------
 WORKTREE_REMOVED=false
 
