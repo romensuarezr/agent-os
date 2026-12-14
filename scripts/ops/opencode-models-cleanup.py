@@ -218,7 +218,7 @@ def credential_sources(provider: str, cfg: Dict[str, Any], auth: set, db_creds: 
 
 
 def openrouter_catalog() -> Dict[str, Dict[str, Any]]:
-    """id -> {context_length, output_length, precio0, tools}. Falla en silencio."""
+    """id -> {context_length, output_length, precio0, tools, architecture, capabilities, supported_parameters}. Falla en silencio."""
     try:
         req = urllib.request.Request(
             "https://openrouter.ai/api/v1/models", headers={"User-Agent": "opencode-cleanup/2.0"}
@@ -237,6 +237,9 @@ def openrouter_catalog() -> Dict[str, Dict[str, Any]]:
             "precio0": precio0,
             "tools": "tools" in (m.get("supported_parameters") or []),
             "pricing": pricing,
+            "architecture": m.get("architecture"),
+            "capabilities": m.get("capabilities"),
+            "supported_parameters": m.get("supported_parameters"),
         }
     return out
 
@@ -886,6 +889,59 @@ def default_inventory_path() -> Path:
     return Path.cwd() / INVENTORY_REL_PATH
 
 
+def _extract_modalities(prov: str, mid: str,
+                       or_cat: Dict[str, Any],
+                       gw_mods: Dict[str, Dict[str, Any]]) -> Optional[List[str]]:
+    """Extrae modalities normalizadas (minúsculas) desde fuentes disponibles.
+    Orden: OpenRouter architecture.input_modalities > gateway catalog input_modalities/modalities > heurística vision > None.
+    """
+    # OpenRouter
+    if prov == "openrouter":
+        arch = or_cat.get(mid, {}).get("architecture") or {}
+        mods = arch.get("input_modalities")
+        if isinstance(mods, list) and mods:
+            return [str(m).lower() for m in mods if isinstance(m, str)]
+    # Gateway catalog (freellmapi/omniroute)
+    gw = gw_mods.get(prov, {}).get(mid)
+    if isinstance(gw, dict):
+        for key in ("input_modalities", "modalities"):
+            mods = gw.get(key)
+            if isinstance(mods, list) and mods:
+                return [str(m).lower() for m in mods if isinstance(m, str)]
+    # Heurística: si el id contiene "vision" -> text + image
+    if "vision" in mid.lower():
+        return ["text", "image"]
+    # Sin fuente explícita ni heurística: desconocido
+    return None
+
+
+def _extract_reasoning(prov: str, mid: str,
+                      or_cat: Dict[str, Any],
+                      gw_mods: Dict[str, Dict[str, Any]]) -> Optional[bool]:
+    """Extrae si el modelo soporta reasoning (capabilities.reasoning o supported_parameters incluye reasoning)."""
+    # OpenRouter
+    if prov == "openrouter":
+        info = or_cat.get(mid, {})
+        caps = info.get("capabilities") or {}
+        if caps.get("reasoning") is True:
+            return True
+        sp = info.get("supported_parameters") or []
+        if isinstance(sp, list) and "reasoning" in sp:
+            return True
+        return False
+    # Gateway catalog
+    gw = gw_mods.get(prov, {}).get(mid)
+    if isinstance(gw, dict):
+        caps = gw.get("capabilities") or {}
+        if caps.get("reasoning") is True:
+            return True
+        sp = gw.get("supported_parameters") or []
+        if isinstance(sp, list) and "reasoning" in sp:
+            return True
+        return False
+    return None
+
+
 def write_inventory(path: Path, results: List[Dict[str, Any]],
                     selector: Dict[str, List[str]], cfg: Dict[str, Any],
                     latest_logs: Dict[Tuple[str, str], Dict[str, Any]],
@@ -907,6 +963,16 @@ def write_inventory(path: Path, results: List[Dict[str, Any]],
     providers: Dict[str, Any] = {}
     total_visible = 0
     total_free = 0
+    # Construir gw_mods para lookup de modalities/reasoning desde catalogos de gateway
+    gw_mods: Dict[str, Dict[str, Dict[str, Any]]] = {}
+    for gp in sorted({"freellmapi", "omniroute"} & set(selector)):
+        _, gpcfg = provider_section(cfg, gp)
+        if gpcfg is not None:
+            gw_mods[gp] = {
+                (it.get("id") or it.get("name")): it
+                for it in gateway_catalog(gpcfg)
+                if (it.get("id") or it.get("name"))
+            }
     for r in results:
         prov = r["provider"]
         models = selector[prov]
@@ -935,6 +1001,8 @@ def write_inventory(path: Path, results: List[Dict[str, Any]],
             decl_limit = decl.get("limit") if isinstance(decl.get("limit"), dict) else {}
             probe = latest_logs.get((prov, mid))
             age = probe_age_days(probe) if probe else None
+            modalities = _extract_modalities(prov, mid, or_cat, gw_mods)
+            reasoning = _extract_reasoning(prov, mid, or_cat, gw_mods)
             entries.append({
                 "id": mid,
                 "name": decl.get("name"),
@@ -947,6 +1015,8 @@ def write_inventory(path: Path, results: List[Dict[str, Any]],
                 "declared_output": decl_limit.get("output"),
                 "declared_tools": decl.get("tool_call"),
                 "pricing": dv.get("cost") or info.get("pricing"),
+                "modalities": modalities,
+                "reasoning": reasoning,
                 "probe": ({
                     "status": probe.get("status"),
                     "date": probe.get("date"),

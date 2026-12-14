@@ -344,6 +344,147 @@ class TestWriteInventory(unittest.TestCase):
         self.assertNotIn("secret.example", text)
         self.assertNotIn("paid-model", text)
 
+    def test_modalities_y_reasoning_openrouter(self):
+        """write_inventory incluye modalities y reasoning desde OpenRouter architecture/capabilities."""
+        results = [{
+            "provider": "openrouter",
+            "models_visible": 2,
+            "free_candidates": [],
+            "credentials": "env:KEY",
+            "classification": "usable_sin_probe",
+        }]
+        selector = {"openrouter": ["vendor/vision-model:free", "vendor/text-model:free"]}
+        cfg = {"provider": {"openrouter": {
+            "options": {"apiKey": "sk-test"},
+            "models": {"vendor/vision-model:free": {"name": "Vision"}},
+        }}}
+        logs = {}
+        or_cat = {
+            "vendor/vision-model:free": {
+                "context_length": 131072, "output_length": 8192, "tools": True,
+                "precio0": True, "pricing": {"prompt": "0", "completion": "0"},
+                "architecture": {"input_modalities": ["text", "image"]},
+                "capabilities": {"reasoning": True},
+                "supported_parameters": ["reasoning"],
+            },
+            "vendor/text-model:free": {
+                "context_length": 32768, "output_length": 4096, "tools": True,
+                "precio0": True, "pricing": {"prompt": "0", "completion": "0"},
+                "architecture": {"input_modalities": ["text"]},
+                "capabilities": {"reasoning": False},
+                "supported_parameters": [],
+            },
+        }
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "inventory.json"
+            written = mod.write_inventory(out, results, selector, cfg, logs,
+                                          or_cat, {}, {})
+            data = json.loads(out.read_text())
+        prov = data["providers"]["openrouter"]
+        entries = {e["id"]: e for e in prov["models"]}
+        # vision model
+        v = entries["vendor/vision-model:free"]
+        self.assertEqual(v["modalities"], ["text", "image"])
+        self.assertEqual(v["reasoning"], True)
+        # text model
+        t = entries["vendor/text-model:free"]
+        self.assertEqual(t["modalities"], ["text"])
+        self.assertEqual(t["reasoning"], False)
+
+    def test_modalities_y_reasoning_gateway(self):
+        """write_inventory incluye modalities y reasoning desde catálogo gateway (freellmapi/omniroute)."""
+        results = [{
+            "provider": "freellmapi",
+            "models_visible": 2,
+            "free_candidates": [],
+            "credentials": "env:KEY",
+            "classification": "usable_sin_probe",
+        }]
+        # auto:vision SI está en KNOWN_FREE["freellmapi"]; auto/text tambien
+        # se incluye via sufijo? No: usamos gemini-3.5-flash (verificado) como texto.
+        selector = {"freellmapi": ["auto:vision", "gemini-3.5-flash"]}
+        cfg = {"provider": {"freellmapi": {
+            "options": {"baseURL": "http://gw/v1", "apiKey": "sk-test"},
+            "models": {},
+        }}}
+        logs = {}
+        # Mock gateway_catalog to return items with input_modalities
+        original_gateway_catalog = mod.gateway_catalog
+        def mock_gateway_catalog(pcfg):
+            return [
+                {"id": "auto:vision", "input_modalities": ["Text", "IMAGE"], "capabilities": {"reasoning": True}},
+                {"id": "gemini-3.5-flash", "modalities": ["text"], "supported_parameters": []},
+            ]
+        mod.gateway_catalog = mock_gateway_catalog
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                out = Path(td) / "inventory.json"
+                written = mod.write_inventory(out, results, selector, cfg, logs,
+                                              {}, {}, {})
+                data = json.loads(out.read_text())
+        finally:
+            mod.gateway_catalog = original_gateway_catalog
+        prov = data["providers"]["freellmapi"]
+        entries = {e["id"]: e for e in prov["models"]}
+        self.assertEqual(set(entries.keys()), {"auto:vision", "gemini-3.5-flash"})
+        v = entries["auto:vision"]
+        self.assertEqual(v["modalities"], ["text", "image"])
+        self.assertEqual(v["reasoning"], True)
+        t = entries["gemini-3.5-flash"]
+        self.assertEqual(t["modalities"], ["text"])
+        self.assertEqual(t["reasoning"], False)
+
+    def test_modalities_heuristica_vision_en_id(self):
+        """Si no hay fuente explícita, heurística 'vision' en id da ['text','image']."""
+        results = [{
+            "provider": "opencode",
+            "models_visible": 1,
+            "free_candidates": [],
+            "credentials": "env:KEY",
+            "classification": "usable_sin_probe",
+        }]
+        selector = {"opencode": ["my-vision-model:free"]}
+        cfg = {"provider": {"opencode": {
+            "options": {"apiKey": "sk-test"},
+            "models": {},
+        }}}
+        logs = {}
+        or_cat = {}
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "inventory.json"
+            written = mod.write_inventory(out, results, selector, cfg, logs,
+                                          or_cat, {}, {})
+            data = json.loads(out.read_text())
+        entry = data["providers"]["opencode"]["models"][0]
+        # Sin fuente explícita, la heurística detecta "vision" en el id
+        self.assertEqual(entry["modalities"], ["text", "image"])
+        self.assertIsNone(entry["reasoning"])
+
+    def test_modalities_none_si_sin_fuente_ni_vision(self):
+        """Sin fuente explícita ni 'vision' en id, modalities es None (no default text)."""
+        results = [{
+            "provider": "opencode",
+            "models_visible": 1,
+            "free_candidates": [],
+            "credentials": "env:KEY",
+            "classification": "usable_sin_probe",
+        }]
+        selector = {"opencode": ["generic-model:free"]}
+        cfg = {"provider": {"opencode": {
+            "options": {"apiKey": "sk-test"},
+            "models": {},
+        }}}
+        logs = {}
+        or_cat = {}
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "inventory.json"
+            written = mod.write_inventory(out, results, selector, cfg, logs,
+                                          or_cat, {}, {})
+            data = json.loads(out.read_text())
+        entry = data["providers"]["opencode"]["models"][0]
+        self.assertIsNone(entry["modalities"])
+        self.assertIsNone(entry["reasoning"])
+
 
 class TestProbeMissing(unittest.TestCase):
     """Tests offline para --probe-missing (mockeando probe_e2e y append_probe_log)."""
