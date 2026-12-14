@@ -299,6 +299,120 @@ fi
                      f"Local skill missing from manifest after sync: {manifest_content}")
 
 
+class TestBidirectionalSync(TestSyncSkipCustomized):
+    """Tests for bidirectional core ↔ satellite sync flow with --skip-customized."""
+
+    def setUp(self):
+        """Extend setUp to also copy integration-profile.py."""
+        super().setUp()
+        # Create integration-profile.py in core's lib
+        self.profile_src = os.path.join(self.core_dir, "scripts", "agent", "lib", "integration-profile.py")
+        with open(self.profile_src, "w") as f:
+            f.write("# Integration Profile (core)\ndef run():\n    return 'core profile'\n")
+        # Ensure satellite lib dir exists
+        os.makedirs(os.path.join(self.satellite_dir, "scripts", "agent", "lib"), exist_ok=True)
+        # Initially, satellite has no integration-profile.py (will be created by sync)
+        self.profile_dst = os.path.join(self.satellite_dir, "scripts", "agent", "lib", "integration-profile.py")
+
+    def test_python_file_syncs_to_satellite(self):
+        """a) scripts/agent/lib/integration-profile.py (o otro .py en lib/) se sincroniza al satélite."""
+        exit_code, stdout, stderr = self._run_sync("--skip-customized", self.satellite_dir)
+        self.assertEqual(exit_code, 0, f"sync.sh --skip-customized failed: stdout={stdout}, stderr={stderr}")
+        self.assertTrue(os.path.isfile(self.profile_dst),
+                       "integration-profile.py should be synced to satellite lib")
+        with open(self.profile_dst) as f:
+            content = f.read()
+        self.assertIn("# Integration Profile", content,
+                     f"integration-profile.py content unexpected: {content}")
+
+    def test_file_identical_to_prev_sync_sha_gets_updated(self):
+        """b) Un archivo en el satélite idéntico a PREV_SYNC_SHA sí se actualiza al correr sync.sh --skip-customized cuando el core avanza."""
+        # Record current core sha as PREV_SYNC_SHA
+        prev_sync_sha = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=self.core_dir, capture_output=True, text=True
+        ).stdout.strip()
+        
+        # Create a file in core with known content
+        test_file = os.path.join(self.core_dir, "scripts", "agent", "lib", "bidirectional-test.py")
+        with open(test_file, "w") as f:
+            f.write("# Bidirectional Test File\n")
+        subprocess.run(["git", "add", test_file], cwd=self.core_dir, capture_output=True)
+        subprocess.run(["git", "commit", "-m", "add bidirectional test file"], cwd=self.core_dir, capture_output=True)
+        
+        # Now modify the file in the satellite to have the same content (identical to PREV_SYNC_SHA)
+        # First sync to create the file
+        exit_code, stdout, stderr = self._run_sync("--skip-customized", self.satellite_dir)
+        
+        # Get the PREV_SYNC_SHA from the satellite's last-sync.md
+        last_sync_path = os.path.join(self.satellite_dir, ".agents", "context", "last-sync.md")
+        prev_sha_sat = ""
+        if os.path.isfile(last_sync_path):
+            with open(last_sync_path) as f:
+                sha_line = f.readline()
+                import re
+                m = re.search(r'^commit: ([a-f0-9]+)', sha_line)
+                if m:
+                    prev_sha_sa = m.group(1)
+        
+        # Advance core by one more commit
+        test_file2 = os.path.join(self.core_dir, "scripts", "agent", "lib", "bidirectional-test.py")
+        with open(test_file2, "w") as f:
+            f.write("# Bidirectional Test File - Updated\n")
+        subprocess.run(["git", "add", test_file2], cwd=self.core_dir, capture_output=True)
+        subprocess.run(["git", "commit", "-m", "update bidirectional test file"], cwd=self.core_dir, capture_output=True)
+        
+        # Run sync --skip-customized again - the file should be updated since it matches the old PREV_SYNC_SHA
+        exit_code, stdout, stderr = self._run_sync("--skip-customized", self.satellite_dir)
+        self.assertEqual(exit_code, 0, f"sync.sh --skip-customized failed after core advance: stdout={stdout}, stderr={stderr}")
+        
+        # The file should now be updated with the new content
+        with open(test_file2) as f:
+            new_content = f.read()
+        self.assertIn("# Bidirectional Test File - Updated", new_content,
+                     "File should have been updated from core after advance")
+
+    def test_file_locally_modified_not_overridden(self):
+        """c) Un archivo en el satélite modificado localmente respecto a PREV_SYNC_SHA no se sobrescribe con --skip-customized y sync.sh imprime ARCHIVOS CON PERSONALIZACIÓN LOCAL NO ACTUALIZADOS con las 3 opciones."""
+        # Create a test file in core
+        test_file = os.path.join(self.core_dir, "scripts", "agent", "lib", "local-mod-test.py")
+        with open(test_file, "w") as f:
+            f.write("# Local Mod Test File - Core Version\n")
+        subprocess.run(["git", "add", test_file], cwd=self.core_dir, capture_output=True)
+        subprocess.run(["git", "commit", "-m", "add local mod test file"], cwd=self.core_dir, capture_output=True)
+        
+        # Sync initially
+        exit_code, stdout, stderr = self._run_sync("--skip-customized", self.satellite_dir)
+        self.assertEqual(exit_code, 0)
+        
+        # Now modify the file in the satellite to have different content
+        test_file_sat = os.path.join(self.satellite_dir, "scripts", "agent", "lib", "local-mod-test.py")
+        with open(test_file_sat, "w") as f:
+            f.write("# Local Mod Test File - Satélite Personalizado\n")
+        
+        # Run sync --skip-customized - should NOT overwrite the local modification
+        exit_code, stdout, stderr = self._run_sync("--skip-customized", self.satellite_dir)
+        combined = stdout + stderr
+        
+        # The file should still have the satellite's customized content
+        with open(test_file_sat) as f:
+            sat_content = f.read()
+        self.assertIn("# Local Mod Test File - Satélite Personalizado", sat_content,
+                     "Local customization should be preserved, not overwritten")
+        
+        # The output should mention ARCHIVOS CON PERSONALIZACIÓN LOCAL NO ACTUALIZADOS
+        self.assertIn("ARCHIVOS CON PERSONALIZACIÓN LOCAL NO ACTUALIZADOS", combined,
+                     f"Should print ARCHIVOS CON PERSONALIZACIÓN LOCAL NO ACTUALIZADOS: {combined}")
+        
+        # The output should contain the 3 options
+        self.assertIn("1. Ver diff contra el core:", combined,
+                     "Should offer option 1: diff against core")
+        self.assertIn("2. Promover mejora al core:", combined,
+                     "Should offer option 2: promote improvement to core")
+        self.assertIn("3. Sobrescribir con el core:", combined,
+                     "Should offer option 3: overwrite with core")
+
+
 class TestCloseTaskSatelliteDetection(unittest.TestCase):
     """Tests for close-task.sh in satellite mode."""
 

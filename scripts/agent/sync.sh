@@ -230,6 +230,11 @@ if [ "$COMMIT" = true ] && [ "$DRY_RUN" = false ]; then
 fi
 
 TOUCHED_FILES=()
+SKIPPED_CUSTOMIZED_FILES=()
+PREV_SYNC_SHA=""
+if [ -f "$TARGET_PROJECT/.agents/context/last-sync.md" ]; then
+    PREV_SYNC_SHA=$(grep -E '^commit:' "$TARGET_PROJECT/.agents/context/last-sync.md" 2>/dev/null | awk '{print $2}' | head -n 1 || true)
+fi
 DRY_RUN_CREATE=()
 DRY_RUN_MODIFY=()
 CORE_SHA=$(git -C "$AGENT_OS_PATH" rev-parse HEAD 2>/dev/null || echo "unknown")
@@ -338,6 +343,19 @@ sync_file() {
     # Tiene precedencia sobre --force solo si se pasa explícitamente; --force
     # sin --skip-customized conserva su semántica histórica (sobrescribir).
     if [ "$SKIP_CUSTOMIZED" = true ] && [ "$FORCE" != true ]; then
+        local rel_path="${dst#"$TARGET_PROJECT/"}"
+        local core_rel_path="${src#"$AGENT_OS_PATH/"}"
+        # Si el archivo en el satélite es idéntico al del core en PREV_SYNC_SHA, actualízalo
+        if [ -n "${PREV_SYNC_SHA:-}" ] && [ -n "$core_rel_path" ] && \
+           git -C "$AGENT_OS_PATH" cat-file -e "${PREV_SYNC_SHA}:${core_rel_path}" 2>/dev/null; then
+            if cmp -s "$dst" <(git -C "$AGENT_OS_PATH" show "${PREV_SYNC_SHA}:${core_rel_path}" 2>/dev/null); then
+                cp "$src" "$dst"
+                echo "    [actualizado] $label (sin cambios locales desde ${PREV_SYNC_SHA:0:7})"
+                TOUCHED_FILES+=("$rel_path")
+                return 0
+            fi
+        fi
+        SKIPPED_CUSTOMIZED_FILES+=("$rel_path")
         echo "    ⏭️ Omitido por personalización local (usa --force para sobrescribir o contribute.sh --signal para promover): $label"
         return 0
     fi
@@ -416,7 +434,7 @@ if [ -d "$TARGET_SCRIPTS" ]; then
             fi
         done
         if [ -d "$AGENT_OS_SCRIPTS/lib" ]; then
-            for lib_file in "$AGENT_OS_SCRIPTS/lib"/*.sh; do
+            for lib_file in "$AGENT_OS_SCRIPTS/lib"/*.sh "$AGENT_OS_SCRIPTS/lib"/*.py; do
                 [ -f "$lib_file" ] || continue
                 lfname=$(basename "$lib_file")
                 sync_file "$lib_file" "$TARGET_SCRIPTS/lib/$lfname" "lib: $lfname"
@@ -917,6 +935,17 @@ else
                 fi
             fi
         fi
+    fi
+    if [ "${#SKIPPED_CUSTOMIZED_FILES[@]}" -gt 0 ]; then
+        echo ""
+        echo "⚠️  ARCHIVOS CON PERSONALIZACIÓN LOCAL NO ACTUALIZADOS (${#SKIPPED_CUSTOMIZED_FILES[@]}):"
+        for sk in "${SKIPPED_CUSTOMIZED_FILES[@]}"; do
+            echo "  - $sk"
+        done
+        echo "💡 Opciones para el operador / agente:"
+        echo "  1. Ver diff contra el core:  diff -u \"$AGENT_OS_PATH/<archivo>\" \"$TARGET_PROJECT/<archivo>\""
+        echo "  2. Promover mejora al core:  bash scripts/agent/contribute.sh . <archivo> --<tipo> --signal"
+        echo "  3. Sobrescribir con el core: bash scripts/agent/sync.sh . --force"
     fi
     echo "✅ Sincronización completada."
 fi
