@@ -6,7 +6,11 @@ set -euo pipefail
 # Opciones:
 #   --dry-run   Simula la sincronización y lista diferencias sin escribir en disco.
 #   --force     Sobrescribe personalizaciones locales sin confirmación interactiva.
+#   --skip-customized  (modo no interactivo seguro) Omite archivos personalizados localmente
+#                     sin sobrescribirlos, solo los avisa.
 #   --cleanup   Elimina archivos deprecados según assets-manifest.txt.
+#   --remote    Sincroniza remotamente descargando efímeramente el core desde GitHub.
+#   --commit    Crea un commit local atómico en el satélite con los archivos modificados.
 
 TARGET_PROJECT=""
 CLEANUP=false
@@ -14,6 +18,7 @@ FORCE=false
 DRY_RUN=false
 COMMIT=false
 REMOTE=false
+SKIP_CUSTOMIZED=false
 REMOTE_REF="${AGENT_OS_REF:-main}"
 CORE_REPO_URL="${AGENT_OS_CORE_URL:-https://github.com/romensuarezr/agent-os.git}"
 
@@ -39,6 +44,10 @@ while [[ $# -gt 0 ]]; do
             REMOTE=true
             shift
             ;;
+        --skip-customized)
+            SKIP_CUSTOMIZED=true
+            shift
+            ;;
         --branch=*|--ref=*|--tag=*)
             REMOTE_REF="${1#*=}"
             REMOTE=true
@@ -50,13 +59,14 @@ while [[ $# -gt 0 ]]; do
             shift 2
             ;;
         -h|--help)
-            echo "Uso: sync.sh [opciones] [/ruta/al/proyecto]"
+            echo "Uso: sync.sh [opciones] /ruta/al/proyecto"
             echo "Opciones:"
             echo "  --remote        Sincroniza remotamente descargando efímeramente el core desde GitHub."
             echo "  --branch=B      Rama remota a sincronizar con --remote (por defecto: main)."
             echo "  --tag=T         Tag remoto a sincronizar con --remote."
             echo "  --dry-run       Simula la sincronización y detecta diferencias sin escribir en disco."
             echo "  --force         Sobrescribe personalizaciones locales sin pedir confirmación."
+            echo "  --skip-customized  (modo no interactivo seguro) Omite archivos personalizados locales sin sobrescribirlos."
             echo "  --cleanup       Elimina archivos deprecados marcados en assets-manifest.txt."
             echo "  --commit        Crea un commit local atómico en el satélite con los archivos modificados."
             echo "  -h, --help      Muestra esta ayuda."
@@ -237,6 +247,26 @@ TARGET_SKILLS="$TARGET_PROJECT/.agents/skills"
 TARGET_PROFILES="$TARGET_PROJECT/.agents/profiles"
 TARGET_GOALS="$TARGET_PROJECT/templates/goals"
 
+# §3 bidireccional: detectar skills propias del satélite (directorios en
+# .agents/skills/ sin par en el core o paquetes locales con SKILL.md). Se usa
+# para proteger .agents/config/skills-manifest.yaml tras el sync: nunca se
+# sobrescribe destructivamente sin regenerar fusionando core + locales.
+SATELLITE_HAS_OWN_SKILLS=false
+if [ -d "$TARGET_SKILLS" ]; then
+    for _entry in "$TARGET_SKILLS"/*; do
+        [ -e "$_entry" ] || continue
+        _name=$(basename "$_entry")
+        if [ -d "$_entry" ] && [ ! -e "$AGENT_OS_SKILLS/$_name" ]; then
+            SATELLITE_HAS_OWN_SKILLS=true
+            break
+        fi
+        if [ -d "$_entry" ] && [ -f "$_entry/SKILL.md" ] && [ ! -f "$AGENT_OS_SKILLS/$_name/SKILL.md" ] && [ ! -f "$AGENT_OS_SKILLS/$_name" ]; then
+            SATELLITE_HAS_OWN_SKILLS=true
+            break
+        fi
+    done
+fi
+
 if [ "$DRY_RUN" = true ]; then
     echo "🔍 [DRY-RUN] Simulando sincronización con $TARGET_PROJECT (cero escrituras en disco)..."
 else
@@ -304,6 +334,14 @@ sync_file() {
         return 0
     fi
 
+    # --skip-customized (seguro, §3): omitir sin sobrescribir, con aviso explícito.
+    # Tiene precedencia sobre --force solo si se pasa explícitamente; --force
+    # sin --skip-customized conserva su semántica histórica (sobrescribir).
+    if [ "$SKIP_CUSTOMIZED" = true ] && [ "$FORCE" != true ]; then
+        echo "    ⏭️ Omitido por personalización local (usa --force para sobrescribir o contribute.sh --signal para promover): $label"
+        return 0
+    fi
+
     if [ "$FORCE" = true ]; then
         cp "$src" "$dst"
         echo "    [force] sobrescrito: $label"
@@ -329,6 +367,10 @@ sync_file() {
         echo "    ⚠️  Aviso: Omitido por personalización local (difiere del core): $label. Usa --force para sobrescribir."
     fi
 }
+
+# ==============================================================================
+# NIVEL 1 & 2: RESUMEN DE CAMBIOS, SNIPPET Y COMMIT OPT-IN
+# ==============================================================================
 
 # 1. Reglas globales
 echo "  Sincronizando reglas..."
@@ -473,6 +515,12 @@ if [ -d "$AGENT_OS_SKILLS" ]; then
     done
 fi
 
+# §3 Protección de skills-manifest.yaml: NO se ejecuta aquí.
+# La sincronización de .agents/config (6b) aún no ha ocurrido; la protección
+# se aplica DESPUÉS de 6b/6c (ver bloque al final de la sincronización de
+# configs), cuando el manifiesto ya pudo ser sobrescrito, regenerándolo con
+# el generador propio del satélite para fusionar skills core + locales.
+
 # 5. Perfiles de agente
 if [ -d "$AGENT_OS_PROFILES" ]; then
     echo "  Sincronizando perfiles..."
@@ -509,6 +557,12 @@ if [ -d "$AGENT_OS_PATH/.agents/config" ] && [ -d "$TARGET_PROJECT/.agents/confi
         if [ "$cfg_name" = "model-inventory.yaml" ]; then
             continue
         fi
+        # §3: skills-manifest.yaml del satélite no se sobrescribe en 6b; se
+        # regenera fusionando core + locales tras esta sección (ver 6d).
+        if [ "$cfg_name" = "skills-manifest.yaml" ] && [ "$SATELLITE_HAS_OWN_SKILLS" = true ]; then
+            echo "    ⏭️ Omitido por protección §3 (skills-manifest.yaml con skills locales; se regenera tras sincronizar): config: $cfg_name"
+            continue
+        fi
         sync_file "$cfg" "$TARGET_PROJECT/.agents/config/$cfg_name" "config: $cfg_name"
     done
 fi
@@ -540,7 +594,23 @@ if [ -f "$MODEL_DENYLIST_SRC" ]; then
     fi
 fi
 
-# 7. Propagación de templates de docs y templates de root a proyectos hijos existentes
+# 6d. §3 Protección de skills-manifest.yaml (tras 6b/6c, solo sin --dry-run):
+# si el satélite tiene skills propias, regenerar el manifiesto con su propio
+# generador para mantener tanto skills del core como locales, en vez de
+# dejar la copia (potencialmente destructiva) del core de 6b.
+if [ "$DRY_RUN" = false ] && [ "$SATELLITE_HAS_OWN_SKILLS" = true ]; then
+    if [ -f "$TARGET_PROJECT/scripts/agent/generate-skills-manifest.sh" ]; then
+        echo "  🔧 Protegiendo skills-manifest.yaml: ejecutando generate-skills-manifest.sh --apply en el satélite (fusiona core + locales)..."
+        ( cd "$TARGET_PROJECT" && bash scripts/agent/generate-skills-manifest.sh --apply ) 2>&1 || echo "⚠️  advertencia: generate-skills-manifest.sh --apply falló; se conserva el manifest actual en el satélite."
+        if [ -f "$TARGET_PROJECT/.agents/config/skills-manifest.yaml" ]; then
+            TOUCHED_FILES+=(".agents/config/skills-manifest.yaml")
+        fi
+    else
+        echo "  ⚠️  skills-manifest.yaml: el satélite tiene skills propias pero no existe scripts/agent/generate-skills-manifest.sh para fusionarlas; se conserva el manifiesto actual."
+    fi
+fi
+
+# 7. Propagar templates de docs y templates de root a proyectos hijos existentes
 echo "  Propagando templates de documentación faltantes..."
 if [ -d "$AGENT_OS_PATH/templates/docs" ]; then
     mkdir -p "$TARGET_PROJECT/docs"

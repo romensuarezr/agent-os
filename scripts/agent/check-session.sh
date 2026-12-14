@@ -48,6 +48,11 @@ if [ -z "$AGENT_OS_CORE_DIR" ]; then
     AGENT_OS_CORE_DIR="$DEFAULT_CORE"
   fi
 fi
+# §4 bidireccional: core local accesible junto al satélite (../agent-os) como
+# fuente adicional de VERSION/SHA cuando no hay AGENT_OS_PATH ni clone local.
+if [ -z "$AGENT_OS_CORE_DIR" ] && [ -f "../agent-os/VERSION" ]; then
+  AGENT_OS_CORE_DIR="$(cd ../agent-os 2>/dev/null && pwd || echo "../agent-os")"
+fi
 
 # Omitir si estamos dentro del propio repositorio core de agent-os (incluso en worktrees)
 CURRENT_REPO_RAW=$(git rev-parse --show-toplevel 2>/dev/null || echo "")
@@ -135,11 +140,36 @@ if [ "$is_core" = "false" ]; then
     HAS_NEW_COMMIT=true
   fi
 
+  # 3b. §4 bidireccional: desfase local contra VERSION/SHA del core accesible
+  # (AGENT_OS_PATH o ../agent-os). Determinista y sin red: compara la versión
+  # registrada en last-sync.md contra VERSION del core; si difiere, exige aviso
+  # aunque el chequeo remoto (3s) no haya podido resolverse offline.
+  CORE_VERSION_DRIFT=false
+  CORE_VER_LOCAL=""
+  for _vfile in "${AGENT_OS_CORE_DIR:-}/VERSION" "../agent-os/VERSION"; do
+    if [ -n "$_vfile" ] && [ -f "$_vfile" ]; then
+      CORE_VER_LOCAL=$(tr -d '[:space:]' < "$_vfile" 2>/dev/null || true)
+      break
+    fi
+  done
+  SAT_REGISTERED_VER=""
+  if [ -f "$LAST_SYNC_FILE" ]; then
+    SAT_REGISTERED_VER=$(grep -E '^version:' "$LAST_SYNC_FILE" 2>/dev/null | awk -F': ' '{print $2}' | tr -d '[:space:]' || echo "")
+  fi
+  if [ -n "$CORE_VER_LOCAL" ] && [ -n "$SAT_REGISTERED_VER" ] && [ "$CORE_VER_LOCAL" != "$SAT_REGISTERED_VER" ]; then
+    CORE_VERSION_DRIFT=true
+  fi
+
   # 4. Decidir si se requiere alertar de actualización
-  if [ "$HAS_NEW_COMMIT" = "true" ] || [ "$REQUIRES_CHECK_BY_TIME" = "true" ]; then
+  if [ "$HAS_NEW_COMMIT" = "true" ] || [ "$REQUIRES_CHECK_BY_TIME" = "true" ] || [ "$CORE_VERSION_DRIFT" = "true" ]; then
     YELLOW='\033[0;33m'
     NC='\033[0m'
     echo -e "${YELLOW}⚠️  ACTUALIZACIÓN: Hay una nueva versión de Agent OS disponible o han pasado más de 7 días sin sincronizar.${NC}"
+    if [ "$CORE_VERSION_DRIFT" = "true" ]; then
+      echo "   Versión registrada en el satélite: ${SAT_REGISTERED_VER:-unknown}"
+      echo "   Versión actual del core:            ${CORE_VER_LOCAL:-unknown}"
+      echo "   Guía: actualiza con bash scripts/agent/sync.sh . --skip-customized"
+    fi
     
     # Mostrar cambios recientes si están disponibles
     if [ -f "$AGENT_OS_CORE_DIR/changelog.md" ]; then
@@ -154,7 +184,7 @@ if [ "$is_core" = "false" ]; then
     # Comprobar si la ejecución es interactiva (humana) o desatendida (agente / CI / subproceso)
     if [ ! -t 0 ] || [ "${NON_INTERACTIVE:-false}" = "true" ] || [ "${AGENT_OS_NON_INTERACTIVE:-0}" = "1" ]; then
       echo "CORE_UPDATE_AVAILABLE: true"
-      echo "ℹ️  Ejecución desatendida/agente detectada: actualización pospuesta para evaluación en sprint-planning (sync.sh --dry-run)."
+      echo "ℹ️  Ejecución desatendida/agente detectada: actualización pospuesta para evaluación en sprint-planning (bash scripts/agent/sync.sh . --skip-customized --dry-run)."
     else
       # Preguntar de forma interactiva
       echo -n "¿Actualizar agent-os ahora? (sync / skip): "
@@ -169,9 +199,9 @@ if [ "$is_core" = "false" ]; then
       if [ "$response" = "sync" ] && [ -f "scripts/agent/sync.sh" ]; then
         echo "Ejecutando sincronización..."
         if [ -n "$AGENT_OS_CORE_DIR" ] && [ -d "$AGENT_OS_CORE_DIR/.git" ]; then
-          bash scripts/agent/sync.sh .
+          bash scripts/agent/sync.sh . --skip-customized
         else
-          bash scripts/agent/sync.sh --remote .
+          bash scripts/agent/sync.sh --remote . --skip-customized
         fi
       else
         # Registrar skipped en last-sync.md

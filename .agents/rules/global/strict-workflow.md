@@ -50,3 +50,35 @@ Al usar `worktree-dispatch.sh`, la guardia de sprint activo está implementada:
 - Si la tarea está en el sprint activo: se procede normally y se auto-marca `🔄 En ejecución`
 - Si la tarea no está en el sprint y no se usa `--force-adhoc`: se bloquea con mensaje de 3 opciones
 - Si se usa `--force-adhoc`: se emite advertencia y se continua, pero el operador asume la responsabilidad
+
+## 🔄 Flujo Bidireccional Satélite ↔ Core
+
+### En Satélites (Proyectos Hijos)
+
+Cuando trabajes en un proyecto satélite (no `agent-os`), distinguir entre:
+
+1. **Assets propios del proyecto** (no reutilizables):
+   - Registrar en `.agents/config/local-assets.txt` si no son reutilizables en otros satélites.
+   - `close-task.sh` ignorará los listados ahí al detectar mejoras promocionables.
+
+2. **Mejoras/fixes reutilizables** en assets del core (`scripts/agent/`, `.agents/rules/`, `.agents/workflows/`, `.agents/skills/`):
+   - Al cerrar tarea con `close-task.sh`, se emitirá aviso automático 🔔 si se detectaron cambios tocando estos assets.
+   - Promover con señal estructurada (fail-closed, 100% agnóstica):
+     ```bash
+     bash scripts/agent/contribute.sh . <archivo> --<tipo> --signal
+     # tipos: --workflow, --skill, --script, --rule
+     ```
+   - `contribute.sh --signal` escanea dominios/IPs/rutas `/home/`/secretos y **bloquea** si detecta literales privados no redactables. El core debe mantenerse 100% agnóstico.
+   - Genera señal en `$AGENT_OS_PATH/docs/external-inbox/YYYY-MM-DD-contrib-<satelite>-<slug>.md` para revisión en core.
+
+3. **Protección al sincronizar**:
+   - Usar `bash scripts/agent/sync.sh <proyecto> --skip-customized` para preservar personalizaciones locales sin sobrescribirlas.
+   - Si el satélite tiene skills propias, `sync.sh` ejecutará `generate-skills-manifest.sh --apply` para fusionar skills locales + core en `.agents/config/skills-manifest.yaml`.
+
+### En `agent-os` (Core)
+
+Al iniciar sesión/planificar sprint en el core:
+
+1. Revisar `docs/external-inbox/` con `check-inbox.sh` para detectar señales `contrib-*` de satélites.
+2. Integrar señales `contrib-*` revisando agnosticismo (sin IPs/dominios/rutas privadas).
+3. Al planificar, considerar señales pendientes de satélites como fuente de tareas.
