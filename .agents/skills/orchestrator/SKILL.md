@@ -31,9 +31,31 @@ La skill unifica la sintaxis de comandos agnósticos, traduciéndolos de forma u
 
 ---
 
-## 2. Compatibilidad Multiplataforma
+## 2. Nuevos Flags en opencode-dispatch.sh (Integración T-XXX)
 
-La gramática de `/orchestrator` es agnóstica del runtime subyacente y se adapta a:
+### --context-file <ruta>
+Permite inyectar contenido de un archivo de contexto previo al prompt enviado a OpenCode. Esto es útil para:
+- Reutilizar el último modelo exitoso y su contexto previo sin reescribirlo
+- Ampliar una tarea reutilizando información de ejecuciones pasadas
+- Mantener consistencia entre ejecuciones repetidas de la misma tarea
+
+**Uso**: `bash scripts/agent/opencode-dispatch.sh --task-id T-XXX --model provider/model --context-file .agents/context/last-success.md --dry-run`
+
+El contenido de cada archivo `--context-file` se inyecta como bloque `## Contexto previo de ejecución` al inicio del prompt, antes del contenido del task file y las instrucciones. Múltiples `--context-file` pueden especificarse y se inyectan en orden.
+
+### --force-adhoc
+Reenvía el flag a `worktree-dispatch.sh`, omitiendo la guardia de sprint activo. Usar solo cuando sea necesario y consciente de las implicaciones de fail-closed.
+
+**Uso**: `bash scripts/agent/opencode-dispatch.sh --task-id T-XXX --model provider/model --force-adhoc --dry-run`
+
+### Integración con /promote
+Al cerrar el ciclo de vida de una tarea, `/promote` invocará automaticamente `close-task.sh` si existió el task file activo y no se pasó `--no-close`.
+
+---
+
+## 3. Compatibilidad Multiplataforma
+
+La skill unificada de `/orchestrator` es agnóstica del runtime subyacente y se adapta a:
 
 1. **Hermes Agent (NousResearch / chat front-door)**:
    - Mapeo nativo a slash-commands (`/goal`, `/subgoal`).
@@ -50,7 +72,7 @@ La gramática de `/orchestrator` es agnóstica del runtime subyacente y se adapt
 
 ---
 
-## 3. Flujo Operativo del Coordinador (Single-Pane of Glass)
+## 4. Flujo Operativo del Coordinador (Single-Pane of Glass)
 
 El Coordinador opera mediante 4 momentos estandarizados:
 
@@ -80,7 +102,7 @@ sequenceDiagram
 
 ---
 
-## 4. Consolidación Desatendida (`consolidated-digest.json`)
+## 5. Consolidación Desatendida (`consolidated-digest.json`)
 
 Para evitar que el usuario supervise manualmente cada worktree, el orquestador mantiene el estado global del lote en `.agents/context/dag-state.json` y genera un digest compacto al finalizar todas las submetas:
 
@@ -107,9 +129,9 @@ Para evitar que el usuario supervise manualmente cada worktree, el orquestador m
 
 ---
 
-## 5. Catálogo Declarativo de Playbooks y Regla de Umbral (<= 3 archivos)
+## 6. Catálogo Declarativo de Playbooks y Regla de Umbral (<= 3 archivos)
 
-### 5.1 Regla dura de no-edición del coordinador (plan-big-execute-small)
+### 6.1 Regla dura de no-edición del coordinador (plan-big-execute-small)
 En flujos `plan-big-execute-small` delegados a OpenCode (`scripts/agent/opencode-dispatch.sh`), el coordinador (Antigravity) **no edita código de tarea**: solo planifica, redacta instrucciones/contratos, revisa diffs y ejecuta compuertas (`/judge`, `/gate`, `/merge`).
 
 Al delegar con `opencode-dispatch.sh`, pasar explícitamente `--skill <nombre>` si aplica una skill (nunca asumir autodescubrimiento).
@@ -143,7 +165,7 @@ Antes de despachar tareas o crear worktrees, el Coordinador evalúa la estrategi
    - `parallel-worktrees`: Despacho concurrente de tareas independientes del DAG en worktrees aislados (`worktree-dispatch.sh`).
    - `review-gate`: Auditoría determinista desacoplada previa a integración con `deliberate-plan.sh` y `verify-goal.sh`.
 3. **Descubrimiento Dinámico de Modelos y Cuotas**:
-   - El orquestador **nunca asume modelos fijos o listas hardcodeadas**. Previo a delegar tareas, sondea dinámicamente las capacidades del entorno (ej. `swarm action: models` en Antigravity, pasarelas locales o proveedores en OpenCode).
+   - El orquestador **never asume modelos fijos o listas hardcodeadas**. Previo a delegar tareas, sondea dinámicamente las capacidades del entorno (ej. `swarm action: models` en Antigravity, pasarelas locales o proveedores en OpenCode).
    - **Matriz de Enrutamiento Dificultad × Cuota**:
      - **Baja dificultad (código mecánico/boilerplate/JSON/tests)**: Asigna dinámicamente el modelo de menor esfuerzo (`low effort`, `flash_lite`/`flash`) que cuente con mayor cuota disponible, preservando los modelos de razonamiento profundo.
      - **Media dificultad (rutas dinámicas/server actions/integraciones)**: Asigna modelo de esfuerzo equilibrado (`medium effort`).
@@ -153,7 +175,7 @@ Antes de despachar tareas o crear worktrees, el Coordinador evalúa la estrategi
 
 ---
 
-## 6. Reglas Críticas de Seguridad y Concurrencia
+## 7. Reglas Críticas de Seguridad y Concurrencia
 
 1. **Aislamiento Estricto**: Ningún worker puede acceder o modificar archivos de otro worktree concurrentemente.
 2. **Circuit Breaker Activo**: Si `/judge` reporta `FAIL` en 3 intentos sucesivos, el Coordinator **detiene el lote** y solicita intervención mediante `/gate`.
@@ -161,16 +183,16 @@ Antes de despachar tareas o crear worktrees, el Coordinador evalúa la estrategi
 
 ---
 
-## 7. Protocolo de Promoción a Main y Decision Gate (`/promote`)
+## 8. Protocolo de Promoción a Main y Decision Gate (`/promote`)
 
 El comando `/promote` consolida la rama de trabajo hacia `main` (o la rama principal configurada) de forma totalmente determinista mediante `scripts/agent/promote-to-main.sh`.
 
-### 6.1 Salvaguardas Deterministas
+### 8.1 Salvaguardas Deterministas
 1. **Working Tree Limpio**: Comprueba de forma preventiva que no existan modificaciones o archivos huérfanos sin confirmar.
 2. **Resolución de Topología de Worktrees**: Si la rama `main` está en uso por otro worktree (ej. `<project-root>`), el script detecta automáticamente su ubicación mediante `git worktree list --porcelain`, valida su limpieza y ejecuta la consolidación `git -C <target_wt> merge --ff-only <source>` allí directamente, evitando colisiones de working tree.
 3. **Ejecución Mandatoria de Pruebas**: Ejecuta la suite completa `tests/validate-control-plane.sh` antes de realizar cualquier cambio en las ramas.
 
-### 6.2 Decision Gate Mandatorio (Human-in-the-loop)
+### 8.2 Decision Gate Mandatorio (Human-in-the-loop)
 El agente **nunca debe ejecutar `/promote` de manera silenciosa ni desatendida**. Antes de invocar el comando o script, está obligado a presentar un Decision Gate al usuario con la siguiente estructura:
 
 ```markdown
@@ -189,15 +211,15 @@ Por favor, confirma con **APROBADO** para proceder a consolidar en main y sincro
 
 ---
 
-## 8. Protocolo de Latidos Proactivos & Telemetría (/heartbeat)
+## 9. Protocolo de Latidos Proactivos & Telemetría (/heartbeat)
 
 Cuando se ejecutan tareas intensivas o lotes paralelos (`/dispatch` múltiple), el Coordinador debe activar el latido proactivo para evitar el silencio de radio:
 
-### 8.1 Disparadores
+### 9.1 Disparadores
 - Procesos de larga duración (>3–5 minutos) en workers (ej. compilación masiva de rutas estáticas, suites E2E, docker builds).
 - Superación de hitos técnicos intermedios por parte de algún worker.
 
-### 8.2 Formato Canónico del Latido de Progreso
+### 9.2 Formato Canónico del Latido de Progreso
 ```markdown
 ### 💓 Diagnóstico en Vivo & Latido de Progreso (Heartbeat)
 
@@ -217,11 +239,11 @@ Ningún agente está bloqueado ni colgado. El tiempo transcurrido corresponde a 
 
 ---
 
-## 9. Desacoplamiento de Build en Worktrees (Fast Verification vs Full Static Merge)
+## 10. Desacoplamiento de Build en Worktrees (Fast Verification vs Full Static Merge)
 
 Para maximizar el rendimiento y evitar la contención destructiva de I/O de disco y memoria cuando múltiples workers operan en paralelo en un mismo repositorio:
 
-### 9.1 Rol del Worker (Fast Verification en Worktree)
+### 10.1 Rol del Worker (Fast Verification en Worktree)
 - El worker en su worktree efímero debe evitar compilar el proyecto completo para producción (ej. `next build` generando 30+ rutas estáticas concurrentemente).
 - Debe validar su submeta mediante verificación rápida: comprobación estricta de tipos (`tsc --noEmit` o `npm run type-check`), linters (`eslint`) y suite de tests unitarios/integración focalizados (`npm test`).
 - Comando estándar del worker:
@@ -229,8 +251,24 @@ Para maximizar el rendimiento y evitar la contención destructiva de I/O de disc
   bash scripts/agent/verify-goal.sh --task-id <ID> --fast --allow-dirty --json
   ```
 
-### 9.2 Rol del Coordinador (Full Static Merge en Árbol Principal)
+### 10.2 Rol del Coordinador (Full Static Merge en Árbol Principal)
 - La ejecución del build completo de producción (ej. `next build` exhaustivo) se desacopla del worker y se realiza **una sola vez** en el árbol principal durante la compuerta de consolidación `/merge` o promoción `/promote`.
 - Esto reduce el tiempo total de ejecución de un lote paralelo de varias tareas en más de un 60%, garantizando simultáneamente la integridad de tipos en los workers y la validez del artefacto final de producción en `main`.
 
+---
 
+## 11. Cierre Automático Post-Merge
+
+Después de ejecutar `/promote` o `/merge` con éxito, el orquestador cierra automáticamente la tarea associated si:
+
+1. El task file `.agents/tasks/task-<ID>.md` existe en el repo destino
+2. El task file no está archivado (no está en `.agents/tasks/_archived/`)
+3. No se pasó `--no-close` o `--close-task` fue especificado
+
+El cierre automático invoca `close-task.sh <ID>` para:
+- Actualizar el enlace de la fila al archivar
+- Generar el digest de diseño
+- Archivar el sprint si corresponde
+- Dejar el árbol limpio
+
+Esto garantiza que el ciclo de vida completo (desarrollo → merge → promoción → cierre) se complete de forma atómica sin intervención manual del usuario para la mayoría de las tareas estándar.

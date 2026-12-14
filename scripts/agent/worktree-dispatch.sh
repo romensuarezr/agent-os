@@ -33,6 +33,7 @@ WORKTREE_PATH=""
 REGISTRY="${WORKTREE_REGISTRY:-$ROOT_DIR/.agents/context/dispatched.jsonl}"
 MAX_CONCURRENCY="${WORKTREE_MAX_CONCURRENCY:-2}"
 FORCE=false
+FORCE_ADHOC=false
 JSON_MODE=false
 
 show_help() {
@@ -49,6 +50,7 @@ Opciones:
   --registry <PATH>       Ruta del registro de despachos (default: .agents/context/dispatched.jsonl).
   --max-concurrency <N>   Límite de concurrencia de worktrees activos (default: 2 o WORKTREE_MAX_CONCURRENCY).
   --force                 Limpia y recrea el worktree si ya existe.
+  --force-adhoc           Omita la guardia de sprint activo y fuerce el despacho.
   --json                  Emite únicamente JSON plano a stdout.
   -h, --help              Muestra esta ayuda.
 EOF
@@ -88,6 +90,10 @@ while [[ $# -gt 0 ]]; do
       FORCE=true
       shift
       ;;
+    --force-adhoc)
+      FORCE_ADHOC=true
+      shift
+      ;;
     --json)
       JSON_MODE=true
       shift
@@ -114,6 +120,92 @@ if [ -z "$TASK_ID" ]; then
     echo "❌ ERROR: Debes proporcionar un --task-id (ej: T-055)."
   fi
   exit 1
+fi
+
+# ------------------------------------------------------------------------------
+# NEW: Guardia de sprint activo (T-XXX: flujo de ciclo de vida de tareas)
+# ------------------------------------------------------------------------------
+# Comprobar si existe un sprint-*.md activo en $ROOT_DIR/docs/sprints/ (excluyendo research y _archived)
+ACTIVE_SPRINT=""
+if [ -d "$ROOT_DIR/docs/sprints" ]; then
+  ACTIVE_SPRINT=$(find "$ROOT_DIR/docs/sprints" -maxdepth 1 -name "sprint-[0-9][0-9]*.md" \
+    | grep -v -E "research|_archived|report|trial|demo" | sort -V | tail -1 || true)
+fi
+
+# Verificar que el task file existe si hay un sprint activo
+TASK_FILE_PATH=""
+if [ -f "$ROOT_DIR/.agents/tasks/task-${TASK_ID}.md" ]; then
+  TASK_FILE_PATH="$ROOT_DIR/.agents/tasks/task-${TASK_ID}.md"
+elif [ -f "$ROOT_DIR/.agents/tasks/task-${TASK_ID#T-}.md" ]; then
+  TASK_FILE_PATH="$ROOT_DIR/.agents/tasks/task-${TASK_ID#T-}.md"
+fi
+
+SPRINT_GUARDAR=false
+if [ -n "$ACTIVE_SPRINT" ]; then
+  # Verificar que TASK_ID aparece en la tabla del sprint activo
+  if [ -f "$ACTIVE_SPRINT" ]; then
+    if grep -qE "^\|[[:space:]]*${TASK_ID}[[:space:]]*\|" "$ACTIVE_SPRINT" 2>/dev/null || \
+       grep -qE "^\|[[:space:]]*${TASK_ID}[[:space:]]" "$ACTIVE_SPRINT" 2>/dev/null; then
+      SPRINT_GUARDAR=true
+    fi
+  fi
+fi
+
+if [ "$SPRINT_GUARDAR" = false ] && [ -n "$ACTIVE_SPRINT" ]; then
+  # Guardia fail-closed: la tarea no está en el sprint activo
+  if [ "$FORCE_ADHOC" = true ]; then
+    log "⚠️  ADVERTENCIA: Tarea $TASK_ID no está en el sprint activo '$ACTIVE_SPRINT'. Se sobrepasa la guardia con --force-adhoc."
+  else
+    if [ "$JSON_MODE" = true ]; then
+      export SPRINT_TASK_ID="$TASK_ID"
+      python3 -c "
+import json, os
+task_id = os.environ.get('SPRINT_TASK_ID', 'desconocido')
+print(json.dumps({'error': 'Tarea ' + task_id + ' no está en el sprint activo', 'status': 'ERROR', 'exit_code': 1}))
+" && exit 1
+    else
+      echo "❌ ERROR: La tarea $TASK_ID no forma parte del sprint activo '$ACTIVE_SPRINT.'" >&2
+      echo "" >&2
+      echo "   Opciones:" >&2
+      echo "   1. Encajar la tarea en una T-XXX abierta existente" >&2
+      echo "   2. Añadir la tarea al sprint con aprobación del operador e instanciar task-XXX.md" >&2
+      echo "   3. Diferir el despacho a docs/idea-inbox/" >&2
+      exit 1
+    fi
+  fi
+fi
+
+# Si hay sprint activo y la tarea está en él, verificar que existe el task file
+if [ "$SPRINT_GUARDAR" = true ] && [ "$FORCE_ADHOC" = false ] && [ -n "$ACTIVE_SPRINT" ]; then
+  if [ -z "$TASK_FILE_PATH" ]; then
+    if [ "$JSON_MODE" = true ]; then
+      python3 -c "
+import json
+print(json.dumps({'error': 'Tarea ' + '$TASK_ID' + ' está en el sprint activo pero falta task file .agents/tasks/task-XXX.md', 'status': 'ERROR', 'exit_code': 1}))
+" && exit 1
+    else
+      log "❌ ERROR: La tarea $TASK_ID está en el sprint activo pero falta su task file .agents/tasks/task-XXX.md"
+      log ""
+      log "   Opciones:"
+      log "   1. Encajar la tarea en una T-XXX abierta existente"
+      log "   2. Añadir la tarea al sprint con aprobación del operador e instanciar task-XXX.md"
+      log "   3. Diferir el despacho a docs/idea-inbox/"
+      exit 1
+    fi
+  fi
+fi
+
+# Auto-tracking: si la tarea está ⬜ Pendiente en el sprint, cámbialo a 🔄 En ejecución
+# Solo en el repo principal, nunca dentro del worktree paralelo
+if [ "$SPRINT_GUARDAR" = true ] && [ "$FORCE_ADHOC" = false ] && [ -n "$ACTIVE_SPRINT" ] && [ -f "$ACTIVE_SPRINT" ]; then
+  # Usar sed para actualizar solo la fila específica de la tarea
+  # Patrón robusto: busca la línea con el TASK_ID y ⬜ Pendiente, y la reemplaza
+  if grep -qE "^\|[[:space:]]*(\\*\\*)?${TASK_ID}(\\*\\*)?[[:space:]]*⬜[[:space:]]*Pendiente" "$ACTIVE_SPRINT" 2>/dev/null; then
+    sed -i -E "s/(\\|[[:space:]]*(\\*\\*)?${TASK_ID}(\\*\\*)?[[:space:]]*)⬜[[:space:]]*Pendiente/\\1🔄 En ejecución/" "$ACTIVE_SPRINT" 2>/dev/null || true
+    log "🔄 Auto-tracking: estado de $TASK_ID cambiado de ⬜ Pendiente a 🔄 En ejecución en $ACTIVE_SPRINT"
+  elif grep -qE "^\|[[:space:]]*(\\*\\*)?${TASK_ID}(\\*\\*)?[[:space:]]*🔄[[:space:]]*En[[:space:]]*ejecución" "$ACTIVE_SPRINT" 2>/dev/null; then
+    log "ℹ️  Tarea $TASK_ID ya está marcada como 🔄 En ejecución en $ACTIVE_SPRINT"
+  fi
 fi
 
 log() {

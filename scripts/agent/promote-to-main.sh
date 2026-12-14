@@ -43,6 +43,9 @@ JSON_MODE=false
 SKIP_TESTS=false
 CREATE_RELEASE=false
 DRY_RUN=false
+TASK_ID=""
+CLOSE_TASK=false
+NO_CLOSE=false
 
 # Modo de merge. --ff-only es el valor por defecto histórico: SOLO se relaja cuando
 # el usuario pide --merge-commit explícitamente, para no romper los llamadores actuales.
@@ -80,6 +83,18 @@ while [[ $# -gt 0 ]]; do
       ;;
     --skip-tests)
       SKIP_TESTS=true
+      shift
+      ;;
+    --task-id)
+      TASK_ID="$2"
+      shift 2
+      ;;
+    --close-task)
+      CLOSE_TASK=true
+      shift
+      ;;
+    --no-close)
+      NO_CLOSE=true
       shift
       ;;
     --dry-run)
@@ -122,6 +137,9 @@ Uso: bash scripts/agent/promote-to-main.sh [flags]
 
                       Revisión con PR:   --source <rama> --push-source --pr
                       Fusión directa:    --source <rama> --push
+
+  --task-id <ID>      ID de la tarea (ej: T-055). Si se proporciona, invoca close-task.sh
+                      tras merge exitoso (salvo --no-close).
 
   --skip-tests        Omite la suite de validación del control plane.
   --dry-run           Simula la promoción y pre-flights sin modificar working tree, refs ni origin.
@@ -410,6 +428,29 @@ if [ -n "$TARGET_WT" ]; then
   fi
   MERGED_COMMIT="$(git -C "$TARGET_WT" rev-parse HEAD)"
   log "  ✅ Consolidado en ${TARGET_WT} -> ${MERGED_COMMIT} (${MERGE_MODE})"
+
+
+  # Close-task post-merge integration (T-XXX: ciclo de vida completo)
+  if [ "$DRY_RUN" != true ] && { [ "$CLOSE_TASK" = true ] || [ "$NO_CLOSE" != true ]; }; then
+    TASK_FILE_ACTIVE=""
+    if [ -f "$ROOT/.agents/tasks/task-${TASK_ID}.md" ]; then
+      TASK_FILE_ACTIVE="$ROOT/.agents/tasks/task-${TASK_ID}.md"
+    elif [ -f "$ROOT/.agents/tasks/task-${TASK_ID#T-}.md" ]; then
+      TASK_FILE_ACTIVE="$ROOT/.agents/tasks/task-${TASK_ID#T-}.md"
+    fi
+    TASK_ARCHIVED=false
+    if [ -n "$TASK_FILE_ACTIVE" ] && [ -d "$ROOT/.agents/tasks/_archived" ]; then
+      if [ -f "$ROOT/.agents/tasks/_archived/task-${TASK_ID}.md" ] || [ -f "$ROOT/.agents/tasks/_archived/task-${TASK_ID#T-}.md" ]; then
+        TASK_ARCHIVED=true
+      fi
+    fi
+    if [ -n "$TASK_FILE_ACTIVE" ] && [ "$TASK_ARCHIVED" = false ]; then
+      log "  📋 Cerrando tarea $TASK_ID tras merge exitoso..."
+      bash "$ROOT/scripts/agent/close-task.sh" "$TASK_ID" || log "  ⚠️  close-task.sh finalizó con advertencias"
+    elif [ -z "$TASK_FILE_ACTIVE" ]; then
+      log "  📋 No se encontró task file para $TASK_ID (fixture): se omite close-task"
+    fi
+  fi
 
   if [ "$PUSH" = true ]; then
     log "  📤 Empujando la rama DESTINO '${TARGET}' hacia 'origin' desde ${TARGET_WT}..."
