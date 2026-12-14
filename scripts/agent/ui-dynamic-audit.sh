@@ -38,12 +38,14 @@ STRICT_MODE=false
 JSON_MODE=false
 TIMEOUT_SEC=30
 REQUIRE_TOOLS=false
+SCREENSHOT_MODE=false
+VISION_MODE=false
 
 for arg in "$@"; do
   if [ "$arg" = "-h" ] || [ "$arg" = "--help" ]; then
     if command -v show_help >/dev/null 2>&1; then
       show_help "ui-dynamic-audit.sh" \
-        "bash scripts/agent/ui-dynamic-audit.sh --url <URL> [--path <DIR>] [--strict] [--json] [--timeout <SEG>] [--require-tools]" \
+        "bash scripts/agent/ui-dynamic-audit.sh --url <URL> [--path <DIR>] [--strict] [--json] [--timeout <SEG>] [--require-tools] [--screenshot] [--vision]" \
         "Auditoría dinámica headless de renderizado y accesibilidad WCAG para UIs públicas." \
         "--url <URL>            URL HTTP/HTTPS a auditar (obligatorio, ej: http://localhost:3000)." \
         "--path <DIR>           Directorio del proyecto para resolver node_modules (defecto: .)." \
@@ -51,10 +53,13 @@ for arg in "$@"; do
         "--json                 Emite los resultados en formato JSON estructurado." \
         "--timeout <SEG>        Timeout máximo de carga y análisis en segundos (defecto: 30)." \
         "--require-tools        Falla con código 1 si Node o Playwright no están instalados (en vez de SKIP)." \
+        "--screenshot           Toma una captura de pantalla PNG de la página y guarda su ruta en el informe." \
+        "--vision               Requiere --screenshot; analiza la captura con vision-describe.py y añade vision_summary al informe." \
         "-h, --help             Muestra este mensaje de ayuda." \
-        "ejemplo: bash scripts/agent/ui-dynamic-audit.sh --url http://localhost:3000 --strict"
+        "ejemplo: bash scripts/agent/ui-dynamic-audit.sh --url http://localhost:3000 --strict" \
+        "ejemplo: bash scripts/agent/ui-dynamic-audit.sh --url http://localhost:3000 --screenshot --vision"
     else
-      echo "Uso: bash scripts/agent/ui-dynamic-audit.sh --url <URL> [--path <DIR>] [--strict] [--json] [--timeout <SEG>]"
+      echo "Uso: bash scripts/agent/ui-dynamic-audit.sh --url <URL> [--path <DIR>] [--strict] [--json] [--timeout <SEG>] [--require-tools] [--screenshot] [--vision]"
       exit 0
     fi
   fi
@@ -86,6 +91,14 @@ while [[ $# -gt 0 ]]; do
       REQUIRE_TOOLS=true
       shift
       ;;
+    --screenshot)
+      SCREENSHOT_MODE=true
+      shift
+      ;;
+    --vision)
+      VISION_MODE=true
+      shift
+      ;;
     *)
       echo "❌ ERROR: Argumento desconocido: $1" >&2
       exit 2
@@ -102,6 +115,14 @@ if [ ! -d "$PROJECT_PATH" ]; then
   echo "❌ ERROR: El directorio especificado en --path no existe: $PROJECT_PATH" >&2
   exit 2
 fi
+
+if [ "$VISION_MODE" = true ] && [ "$SCREENSHOT_MODE" = false ]; then
+  echo "❌ ERROR: --vision requiere --screenshot para analizar una captura." >&2
+  exit 2
+fi
+
+REPO_ROOT="$CORE_ROOT"
+SCREENSHOT_PATH=""
 
 PROJECT_ABS="$(cd "$PROJECT_PATH" && pwd -P)"
 
@@ -212,11 +233,14 @@ log "   Timeout:       ${TIMEOUT_SEC}s"
 
 AUDIT_RUNNER='
 const path = require("path");
+const fs = require("fs");
+const os = require("os");
 
 const targetUrl = process.argv[1];
 const projectPath = process.argv[2];
 const strictMode = process.argv[3] === "true";
 const timeoutMs = parseInt(process.argv[4], 10) * 1000;
+const screenshotRequested = process.argv[5] === "true";
 
 function resolvePackage(pkgName) {
   try {
@@ -259,6 +283,11 @@ async function run() {
     exit_code: 0
   };
 
+  if (screenshotRequested) {
+    const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+    result.audit.screenshot_path = path.join(os.tmpdir(), `ui-audit-${timestamp}.png`);
+  }
+
   let browser = null;
   try {
     browser = await playwright.chromium.launch({
@@ -289,6 +318,16 @@ async function run() {
 
     if (response) {
       result.audit.http_status = response.status();
+    }
+
+    // Tomar captura si se solicita
+    if (screenshotRequested && result.audit.screenshot_path) {
+      try {
+        await page.screenshot({ path: result.audit.screenshot_path, fullPage: true });
+      } catch (screenshotErr) {
+        result.audit.screenshot_error = String(screenshotErr && screenshotErr.message ? screenshotErr.message : screenshotErr);
+        result.audit.screenshot_path = null;
+      }
     }
 
     result.audit.page_errors_count = result.audit.page_errors.length;
@@ -356,10 +395,29 @@ async function run() {
 run();
 '
 
-RAW_OUTPUT="$(node -e "$AUDIT_RUNNER" "$TARGET_URL" "$PROJECT_ABS" "$STRICT_MODE" "$TIMEOUT_SEC" 2>/dev/null || true)"
+RAW_OUTPUT="$(node -e "$AUDIT_RUNNER" "$TARGET_URL" "$PROJECT_ABS" "$STRICT_MODE" "$TIMEOUT_SEC" "$SCREENSHOT_MODE" 2>/dev/null || true)"
 
 if [ -z "$RAW_OUTPUT" ]; then
   emit_skip "execution_error" "Fallo al ejecutar el proceso headless de Playwright"
+fi
+
+# Análisis de visión si se solicita y hay captura
+VISION_SUMMARY=""
+if [ "$VISION_MODE" = true ] && [ "$SCREENSHOT_MODE" = true ]; then
+  SCREENSHOT_PATH="$(python3 -c "import json, sys; data = json.loads(sys.argv[1]); print(data.get('audit', {}).get('screenshot_path') or '')" "$RAW_OUTPUT" 2>/dev/null || echo "")"
+  
+  if [ -n "$SCREENSHOT_PATH" ] && [ -f "$SCREENSHOT_PATH" ]; then
+    VISION_OUTPUT="$(python3 "$REPO_ROOT/scripts/ops/vision-describe.py" --image "$SCREENSHOT_PATH" --json 2>/dev/null || true)"
+    
+    if [ -n "$VISION_OUTPUT" ]; then
+      VISION_SUMMARY="$(python3 -c "import json, sys; data = json.loads(sys.argv[1]); print(data.get('description', ''))" "$VISION_OUTPUT" 2>/dev/null || echo "")"
+      
+      if [ -n "$VISION_SUMMARY" ]; then
+        # Añadir vision_summary al RAW_OUTPUT
+        RAW_OUTPUT="$(python3 -c "import json, sys; data = json.loads(sys.argv[1]); data['vision_summary'] = sys.argv[2]; print(json.dumps(data))" "$RAW_OUTPUT" "$VISION_SUMMARY" 2>/dev/null || echo "$RAW_OUTPUT")"
+      fi
+    fi
+  fi
 fi
 
 FINAL_EXIT="$(python3 -c "import json, sys; print(json.loads(sys.argv[1]).get('exit_code', 0))" "$RAW_OUTPUT" 2>/dev/null || echo 0)"
@@ -395,6 +453,15 @@ if audit.get("violations"):
         print(f"  ⚠️  [{v.get(\"impact\", \"?\").upper()}] {v.get(\"id\")}: {v.get(\"description\")}")
     if len(audit.get("violations", [])) > 5:
         print(f"  ... y {len(audit.get(\"violations\")) - 5} violaciones adicionales.")
+    print("======================================================")
+
+if audit.get("screenshot_path"):
+    print(f"  📷 Captura:       {audit.get(\"screenshot_path\")}")
+    print("======================================================")
+
+if data.get("vision_summary"):
+    print("  👁️  Análisis de visión:")
+    print(f"     {data.get(\"vision_summary\")}")
     print("======================================================")
 ' "$RAW_OUTPUT"
 fi
