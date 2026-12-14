@@ -376,3 +376,22 @@ Al iniciar sesión/planificar sprint en el core (Coordinator):
 2. Detectar señales `contrib-*` de satélites pendientes de integración.
 3. Integrar señales verificando agnosticismo (sin IPs/dominios/rutas privadas, secretos).
 4. Incluir señales `contrib-*` como fuente de tareas en sprint-planning.
+
+---
+
+## 13. Informes, relevos y reglas nacidas de errores
+
+### 13.1 Formato de devolución e informe
+Todo encargo a un worker incluye la plantilla `templates/workflows/informe-devolucion.md` (o su ruta exacta) junto a la allowlist y el contrato de la task. La rellena quien ejecuta al entregar; el qa-judge la usa para su veredicto y el coordinador para el informe consolidado al operador. Una sola plantilla, tres emisores.
+
+- La primera línea es el veredicto: hecho, a medias o bloqueado. Las malas noticias van en las dos primeras líneas.
+- Marcas obligatorias en cada afirmación relevante: `[H]` hecho comprobado (con fuente o salida literal), `[I]` inferencia, `[S]` sin comprobar. Lo no marcado se trata como `[S]`.
+- Calidad revisa también el encargo, no solo el resultado, con tres niveles: BLOQUEANTE (no puede salir así), CAMBIAR ANTES DE ENVIAR, NOTA.
+- Si una devolución se equivoca, la siguiente lo dice a la vista; nunca se corrige en silencio.
+- Antes de un cambio que alguien verá (merge, sync, envío), releer el estado último —rama, PR, entorno— en vez de fiarse del de arranque.
+
+### 13.2 Relevo al llenarse el contexto
+Al acercarse al límite de contexto, el agente escribe un relevo con `templates/workflows/relevo.md`: quién eres y qué leer en orden, primera tarea, resultado, abierto con dueño y no rehacer. El sucesor arranca leyendo el relevo más reciente y dice cuál usó; tras un resumen automático, vuelve al relevo en vez de fiarse del resumen.
+
+### 13.3 Reglas nacidas de errores
+En el cierre de tarea o sprint, si un fallo costó tiempo y no debe repetirse, el coordinador lo registra en `docs/reglas-de-la-casa.md` con fecha, error, regla y dónde quedó aplicada (skill, script o compuerta). El registro es el índice y la memoria del porqué; la regla actúa donde quedó aplicada. Si puede convertirse en compuerta determinista, se convierte; si no, queda como instrucción en la skill correspondiente.
