@@ -56,3 +56,14 @@ tests, revisión— a modelo concreto `tool_ok` del inventario con
 fallback declarado por tipo, en tabla de enrutamiento versionada
 decidida con benchmark e2e, no a ojo. Nada de combo genérico lento
 para todo; el coordinador no elige ni lee el inventario.
+
+## Benchmark: no existe, hay que crearlo (verificado 2026-12-15)
+
+No hay script ni resultados de benchmark versionados en el repo; la
+medición de Sprint 53 fue puntual y quedó en el informe. T-294
+incluye crear `scripts/ops/model-benchmark.py` reutilizando la
+infraestructura de probe de `opencode-models-cleanup.py`: por tipo
+de tarea (documentación, código, tests, revisión) mide éxito y
+latencia de los modelos `tool_ok` del inventario y genera la tabla
+en `.agents/config/routing-policy.yaml` con fecha. Sin benchmark
+fresco, `--model auto` cae a parada a humano.
