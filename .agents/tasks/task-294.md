@@ -36,3 +36,15 @@ checks, detalle solo en fallo a fichero; `--model auto`
 determinista desde inventario/denylist para que el coordinador no
 lea el inventario; `report` generado desde registros. Registrar
 transiciones en el ledger para medir el ahorro.
+
+## Propuestas Antigravity (auditoría de tokens, 2026-12-15)
+
+Antigravity paga solo juicio: planificación, contratos con
+criterio, gates, y revisión de diffs únicamente cuando un resumen
+determinista previo marca desviación. El resto sale de su contexto:
+digest de arranque por script (de ~110 KB de normas a ~5k tokens),
+resumen determinista de diff antes de revisión, `--model auto`,
+informes generados desde registros, suites con `--json/--quiet`,
+plan-draft generado desde el task file, espera de CI encapsulada y
+sin relecturas de estado: el JSON de cada transición acredita el
+estado resultante.
