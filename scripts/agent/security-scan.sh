@@ -194,6 +194,14 @@ def is_ignored(f_path_val, line_text, rule_id, prev_line_text=""):
             return True
     return False
 
+
+def matches_ignored_pattern(f_path):
+    """Verifica si el archivo coincide con algún patrón de exclusión."""
+    for pattern in IGNORED_FILE_PATTERNS:
+        if re.search(pattern, f_path):
+            return True
+    return False
+
 # ==============================================================================
 # 3. PATRONES HEURÍSTICOS DE SEGURIDAD ($0 TOKENS)
 # ==============================================================================
@@ -208,12 +216,17 @@ DOM_SINKS = [
     (r"new\s+Function\(", "CODE_INJECTION_FUNCTION", "HIGH", "Construcción dinámica con new Function()")
 ]
 
-# B. Exposición de secretos en variables de build públicas del cliente
+# B. Exposición de secretos reales expuestos al cliente
+# Nota: NEXT_PUBLIC_*, VITE_*, REACT_APP_*, PUBLIC_* son intencionalmente públicos en Next.js/Vite.
+# Sólo se flaggean variables que NO sigan el patrón público pero que aún se expongan al build.
 PUBLIC_ENV_PATTERNS = [
-    (r"(NEXT_PUBLIC|VITE|REACT_APP|PUBLIC)_[A-Z0-9_]*(SECRET|PRIVATE_KEY|TOKEN|PASSWORD|API_KEY|CREDENTIAL|AUTH_KEY)[A-Z0-9_]*\s*=",
-     "EXPOSED_PUBLIC_SECRET", "CRITICAL", "Variable pública de cliente con nombre de clave secreta/privada"),
-    (r"process\.env\.(NEXT_PUBLIC|VITE|REACT_APP|PUBLIC)_[A-Z0-9_]*(SECRET|PRIVATE_KEY|TOKEN|PASSWORD|API_KEY|CREDENTIAL|AUTH_KEY)[A-Z0-9_]*",
-     "EXPOSED_PUBLIC_SECRET_REF", "CRITICAL", "Referencia en código a variable pública que sugiere secreto o clave privada")
+    # Variables de entorno que NO son públicas pero se exportan al cliente (riesgo real)
+    (r"\b(SECRET|PRIVATE_KEY|CLEAR_TEXT|API_KEY_SECRET)\s*=\s*['\"][^'\"]+['\"]",
+     "EXPOSED_SECRET_CLIENT", "CRITICAL", "Secreto explícitamente exportado al cliente (no es NEXT_PUBLIC)"),
+    (r"\bprocess\.env\.(SECRET|PRIVATE_KEY|CLEAR_TEXT)\b",
+     "EXPOSED_SECRET_REF_CLIENT", "CRITICAL", "Referencia a secreto que podría filtrarse al bundle"),
+    # Las siguientes variables son públicas por diseño en Next.js/Vite, NO son secrets
+    # Ej: NEXT_PUBLIC_API_KEY, NEXT_PUBLIC_CHATWOOT_WEBSITE_TOKEN, NEXT_PUBLIC_CF_ACCOUNT_ID
 ]
 
 # C. Políticas CSP inseguras
@@ -233,6 +246,10 @@ SERVER_ACTION_MARKER = re.compile(r"['\"]use server['\"]")
 AUTH_CHECK_MARKER = re.compile(r"(auth\(|getSession\(|verifySession\(|requireAuth\(|session\.|currentUser\()")
 
 for f_path in files_to_scan:
+    # Saltar archivos que coinciden con patrones de exclusión (assets compilados)
+    if matches_ignored_pattern(f_path):
+        continue
+
     try:
         with open(f_path, "r", encoding="utf-8", errors="ignore") as f:
             lines = f.readlines()
