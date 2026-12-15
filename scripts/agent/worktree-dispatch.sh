@@ -284,6 +284,46 @@ log "   Rama:          $BRANCH"
 log "   Base:          $BASE"
 log "   Ruta:          $WORKTREE_PATH"
 
+
+# ------------------------------------------------------------------------------
+# Gate plan-en-base + dependencias (incidente sprint 43 satélite, 2026-12-14):
+# no se despacha un worker si el plan (task file + research del sprint) no
+# está ya en el commit base, ni si una dependencia declarada no está cerrada.
+# La secuencia no se confía: se verifica el estado. --force-adhoc lo salta
+# con aviso, como el resto de guardias de sprint.
+# ------------------------------------------------------------------------------
+if [ "$SPRINT_GUARDAR" = true ] && [ "$FORCE_ADHOC" = false ] && [ -n "$ACTIVE_SPRINT" ]; then
+  SPRINT_BASE_NAME="$(basename "$ACTIVE_SPRINT" .md)"
+  RESEARCH_REL="docs/sprints/${SPRINT_BASE_NAME}-research.md"
+  TASK_REL=".agents/tasks/task-${TASK_ID}.md"
+  git cat-file -e "$BASE:$TASK_REL" 2>/dev/null || TASK_REL=".agents/tasks/task-${TASK_ID#T-}.md"
+  for REQUIRED in "$TASK_REL" "$RESEARCH_REL"; do
+    if ! git cat-file -e "$BASE:$REQUIRED" 2>/dev/null; then
+      if [ "$JSON_MODE" = true ]; then
+        python3 -c "import json,sys; print(json.dumps({'task_id':sys.argv[1],'status':'ERROR','error':'Plan no presente en la base: falta '+sys.argv[2]+' en '+sys.argv[3],'exit_code':1}))" "$TASK_ID" "$REQUIRED" "$BASE"
+      else
+        log "❌ ERROR: el plan no está en la rama base: falta $REQUIRED en $BASE."
+        log "   Materializa y mergea la planificación antes de despachar workers,"
+        log "   o usa --force-adhoc asumiendo el riesgo explícitamente."
+      fi
+      exit 1
+    fi
+  done
+  # Dependencias declaradas en el task file de la base: deben estar ✅ en el sprint
+  DEPS="$(git show "$BASE:$TASK_REL" 2>/dev/null | grep -iE '^- \*\*Dependencias\*\*:' | grep -oE 'T-[0-9]+' | sort -u || true)"
+  for DEP in $DEPS; do
+    if [ "$DEP" = "$TASK_ID" ]; then continue; fi
+    if ! grep -qE "^\|[[:space:]]*(\*\*)?${DEP}(\*\*)?[[:space:]].*✅" "$ACTIVE_SPRINT" 2>/dev/null; then
+      if [ "$JSON_MODE" = true ]; then
+        python3 -c "import json,sys; print(json.dumps({'task_id':sys.argv[1],'status':'ERROR','error':'Dependencia no cerrada: '+sys.argv[2],'exit_code':1}))" "$TASK_ID" "$DEP"
+      else
+        log "❌ ERROR: dependencia $DEP de $TASK_ID no está cerrada (✅) en $ACTIVE_SPRINT. Despacho abortado."
+      fi
+      exit 1
+    fi
+  done
+fi
+
 # ------------------------------------------------------------------------------
 # 0. Gate de disco (T-107, ADR 004): sin espacio no se despacha
 # ------------------------------------------------------------------------------

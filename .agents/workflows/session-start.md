@@ -92,6 +92,8 @@ bash scripts/agent/check-session.sh
 
 ### FASE 2 — Creación o carga del task file
 
+> **Inyección de research obligatoria**: antes de planificar, el agente lee el research citado en `## Contexto de investigación obligatorio` del task file y el Diseño Macro. Cualquier desviación de esas decisiones selladas se escala al humano como error de alcance, no se resuelve reinventando. Si el research citado no existe en la rama base, la tarea no se despacha: falta materializar la planificación.
+
 1. Comprobar `.agents/tasks/task-XXX.md`.
 2. **Si no existe**, buscar en `_archived/`:
    - Encontrado → preguntar: `"⚠️ [T-XXX] archivada. ¿Regresión, re-apertura o error?"` Esperar respuesta.
