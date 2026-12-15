@@ -129,13 +129,21 @@ Para evitar que el usuario supervise manualmente cada worktree, el orquestador m
 
 ---
 
-## 6. Catálogo Declarativo de Playbooks y Regla de Umbral (<= 3 archivos)
+## 6. Catálogo Declarativo de Playbooks y Política de Enrutamiento (T-285)
 
-> **Mejora de delegación registrada (T-285, Sprint 55):** la vía canónica de
-> delegación es el arnés determinista `scripts/agent/opencode-dispatch.sh` con
-> un modelo del inventario vivo (`tool_ok` ≤7d ∧ fuera de denylist), no el
-> subagente de sesión; el modo `direct` solo procederá tras parada a humano
-> con autorización registrada. Ver `.agents/tasks/task-285.md`.
+> **Política de delegación sellada (T-285, Sprint 55, APROBADO_EN_PLANNING 2026-12-15):**
+> - La **vía canónica y única de delegación** es el arnés determinista
+>   `scripts/agent/opencode-dispatch.sh` con un **modelo del inventario vivo**
+>   (`.agents/config/model-inventory.yaml`, `tool_ok` ≤7d ∧ fuera de denylist).
+> - **Prohibida** la delegación de tareas de sprint a **subagentes de sesión**
+>   (subagentes en memoria de la sesión del coordinador).
+> - El modo `direct` (mono-agente en la sesión del coordinador, ≤3 archivos)
+>   **NUNCA es auto-aplicable por umbral**; exige **parada obligatoria al operador
+>   humano** y **autorización explícita registrada en el task report**.
+> - Si no hay modelo disponible con `tool_ok` ≤7d: **fail-closed** — parada
+>   inmediata y escalado al operador, **sin fallback silencioso** ni a subagente
+>   ni a `direct`.
+> - Ver `.agents/tasks/task-285.md`.
 
 ### 6.1 Regla dura de no-edición del coordinador (plan-big-execute-small)
 En flujos `plan-big-execute-small` delegados a OpenCode (`scripts/agent/opencode-dispatch.sh`), el coordinador (Antigravity) **no edita código de tarea**: solo planifica, redacta instrucciones/contratos, revisa diffs y ejecuta compuertas (`/judge`, `/gate`, `/merge`).
@@ -143,7 +151,6 @@ En flujos `plan-big-execute-small` delegados a OpenCode (`scripts/agent/opencode
 Al delegar con `opencode-dispatch.sh`, pasar explícitamente `--skill <nombre>` si aplica una skill (nunca asumir autodescubrimiento).
 
 Se mantienen intactos:
-- Umbral `<= 3` archivos (`direct`)
 - Circuit breaker de 3 `FAIL` → `/gate`
 - Decision Gate antes de `/promote`
 
@@ -161,9 +168,11 @@ Prohibido usar placeholders en el informe de enrutamiento; todos los valores y s
 
 Antes de despachar tareas o crear worktrees, el Coordinador evalúa la estrategia óptima según `.agents/config/orchestration-playbooks.yaml`:
 
-1. **Regla de Umbral (<= 3 archivos)**:
-   - Si la allowlist de la tarea contiene **3 o menos archivos**, se ejecuta forzosamente bajo el playbook `direct` (mono-agente en la sesión local).
-   - Queda estrictamente prohibido despachar a worktrees efímeros (`/dispatch`) o instanciar subagentes para tareas $\le 3$ archivos: el coste base de tokens (*floor cost*) y la saturación de contexto (*context rot*) superan con creces el trabajo a realizar.
+1. **Vía Canónica de Delegación (T-285)**:
+   - Toda delegación de tareas de sprint **debe** ejecutarse vía `scripts/agent/opencode-dispatch.sh` seleccionando un modelo del inventario vivo (`.agents/config/model-inventory.yaml`) con `tool_ok` ≤7d y fuera de `denylist`.
+   - Queda **estrictamente prohibido** usar subagentes de sesión (invocados vía `Task` tool o equivalente en la sesión del coordinador) como vía de ejecución de tareas de sprint. Los subagentes de sesión solo pueden usarse para consultas de solo lectura, búsqueda, análisis o investigación que no modifican el repo, y para operaciones de diagnóstico determinista (`check-*`, `audit-*`, `verify-goal.sh`, etc.).
+   - El modo `direct` (mono-agente en la sesión del coordinador, allowlist ≤3 archivos) **ya no se activa por umbral de archivos**. Requiere parada explícita al operador humano, autorización explícita registrada en el task report, y sin estos elementos el coordinador debe abortar y escalar (fail-closed).
+   - Si no existe ningún modelo con `tool_ok` ≤7d y fuera de denylist: **fail-closed** — parada inmediata y escalado al operador, sin fallback silencioso ni a subagente ni a `direct`.
 2. **Estrategias Canónicas**:
    - `direct`: Tareas acotadas $\le 3$ archivos, fixes localizados y tests puntuales en la sesión local.
    - `scout-then-build`: Prospección previa de solo lectura a coste $0 con `scout.sh` / `searxng-client.sh` antes de diseñar el plan.
