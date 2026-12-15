@@ -131,6 +131,12 @@ Para evitar que el usuario supervise manualmente cada worktree, el orquestador m
 
 ## 6. Catálogo Declarativo de Playbooks y Regla de Umbral (<= 3 archivos)
 
+> **Mejora de delegación registrada (T-285, Sprint 55):** la vía canónica de
+> delegación es el arnés determinista `scripts/agent/opencode-dispatch.sh` con
+> un modelo del inventario vivo (`tool_ok` ≤7d ∧ fuera de denylist), no el
+> subagente de sesión; el modo `direct` solo procederá tras parada a humano
+> con autorización registrada. Ver `.agents/tasks/task-285.md`.
+
 ### 6.1 Regla dura de no-edición del coordinador (plan-big-execute-small)
 En flujos `plan-big-execute-small` delegados a OpenCode (`scripts/agent/opencode-dispatch.sh`), el coordinador (Antigravity) **no edita código de tarea**: solo planifica, redacta instrucciones/contratos, revisa diffs y ejecuta compuertas (`/judge`, `/gate`, `/merge`).
 
