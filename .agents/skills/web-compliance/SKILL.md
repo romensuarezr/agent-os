@@ -135,8 +135,9 @@ bash scripts/agent/audit-web-compliance.sh --path /ruta/al/satelite --json
 El script inspecciona:
 1. Presencia de `vanilla-cookieconsent` o solución de CMP activa.
 2. Rutas legales `/aviso-legal`, `/politica-privacidad` y `/politica-cookies`.
-3. Cabeceras HTTP de seguridad configuradas en el archivo de configuración del framework.
+3. Cabeceras HTTP de seguridad configuradas en el config del framework **o en `middleware.*`** (fuente habitual de la CSP con nonce).
 4. Presencia de `robots.txt` y `sitemap.xml`.
+5. Solo con `--geo` (opt-in): `llms.txt`, crawlers de IA permitidos en `robots.*` y JSON-LD (`application/ld+json`). Sin `--geo` el comportamiento es idéntico al histórico, para no romper satélites no-web.
 
 ### 5.1 Auditoría Dinámica de Accesibilidad Web (WCAG A/AA con axe-core)
 
@@ -146,3 +147,44 @@ Para verificar dinámicamente la conformidad con WCAG y descartar barreras de ac
 # Auditoría dinámica headless con Playwright y @axe-core/playwright:
 bash scripts/agent/ui-dynamic-audit.sh --url http://localhost:3000 --strict
 ```
+
+---
+
+## 6. Bloque 4: Seguridad Proactiva Continua (Shift-Left)
+
+Además del cumplimiento normativo inicial, mantener la seguridad de forma proactiva exige:
+
+1. **CSP estricta con *nonce* por petición (`middleware.ts`)**: evitar `'unsafe-eval'` y `'unsafe-inline'` en `script-src`, generando un *nonce* único con `crypto.randomUUID()` y propagando `x-nonce` hacia el layout raíz.
+2. **Verificación humana real (Cloudflare Turnstile)**: validar siempre los tokens en servidor contra `https://challenges.cloudflare.com/turnstile/v0/siteverify` con timeout acotado y fallo cerrado (*fail-closed*). En producción (`NODE_ENV === "production"`), la ausencia de la clave secreta debe rechazar la verificación (`ERR_TURNSTILE_SECRET_MISSING`). En el frontend, el widget se monta con render explícito: sitekey pública en la variable pública del framework, `action` coherente con la superficie protegida, token de un solo uso y `reset()` tras un intento fallido; el envío se bloquea sin token válido cuando hay sitekey configurada. La CSP debe permitir `https://challenges.cloudflare.com` en `script-src` y `frame-src`.
+3. **Protección contra IDOR y abuso de correo**: usar identificadores criptográficos (`crypto.randomUUID()`), redactar PII en endpoints públicos de consulta y verificar titularidad antes de reenviar informes por correo.
+4. **Sanitización de HTML externo**: cualquier HTML proveniente de CMS (Ghost, WordPress, Markdown) debe pasar por `isomorphic-dompurify` antes de `dangerouslySetInnerHTML`.
+5. **Compuertas automáticas en CI y local**:
+   - `npm audit --omit=dev --audit-level=high` y `gitleaks` en el workflow de CI.
+   - `bash scripts/agent/security-scan.sh --strict` y `bash scripts/agent/audit-web-compliance.sh --strict` (y `--geo` cuando el satélite lo adopte) en CI y en el script local de verificación.
+   - Dependabot semanal para `npm` y `github-actions`.
+
+---
+
+## 7. Bloque 5: Visibilidad en IA / GEO (Generative Engine Optimization)
+
+Los motores de respuesta (Perplexity, ChatGPT, Claude, Google AI Overviews) citan webs que exponen oferta clara, respuestas directas y datos estructurados. Este bloque recoge los checks GEO que la auditoría determinista verifica con `--geo`.
+
+### 7.1 `llms.txt` presente y coherente
+- Existe `public/llms.txt` (o `llms.txt` en la raíz pública) con la oferta, los precios orientativos y las páginas clave.
+- `llms.txt` es estático y no puede importar la fuente: si el proyecto centraliza precios en un único fichero de datos, los literales de `llms.txt` deben coincidir con esa fuente y se actualizan a mano al cambiar un precio.
+
+### 7.2 FAQ con masa crítica y `FAQPage` en JSON-LD
+- La FAQ tiene **≥ 10 preguntas** (fichero de datos centralizado o equivalente) y el grafo JSON-LD incluye una entidad `FAQPage` con una `mainEntity` por pregunta.
+- Las respuestas citan cifras reales (precios, plazos) en lugar de vaguedades: es lo que los motores de respuesta pueden citar.
+
+### 7.3 `robots` permite los crawlers de IA
+- `app/robots.ts` (o `robots.txt`) permite explícitamente con `allow: '/'` a los crawlers de IA — como mínimo `GPTBot`, `ChatGPT-User`, `ClaudeBot`, `anthropic-ai`, `PerplexityBot`, `Google-Extended`, `Applebot-Extended` y `CCBot` — sin un `disallow` general que los bloquee. Solo se excluyen rutas no indexables (`/api/`).
+
+### 7.4 JSON-LD citable
+- El grafo JSON-LD (`components/seo/json-ld.tsx` o equivalente) incluye los bloques que el proyecto decida publicar (organización, oferta con `priceSpecification` si hay precios, `FAQPage`). El auditor con `--geo` verifica la presencia de `application/ld+json`; la validez del grafo (parseo y esquema) la cubren los tests del satélite.
+
+### 7.5 Verificación
+```bash
+bash scripts/agent/audit-web-compliance.sh --geo --strict
+```
+Con `--geo --strict`, cada check GEO ausente es una advertencia y, por tanto, un fallo de la auditoría (código de salida 1). Sin `--geo` no se evalúan estos checks.
