@@ -1,10 +1,10 @@
-generated_at: '2026-12-13T10:15:40'
+generated_at: '2026-12-15T20:13:04'
 generated_by: scripts/ops/opencode-models-cleanup.py --inventory-out
 notes:
 - solo modelos gratuitos visibles; los de pago no son usables sin pago
 - 'probe.temporary != no disponible: rate-limit/cooldown/timeout/5xx se reintentan'
-selector_total_visible: 71
-free_models: 58
+selector_total_visible: 73
+free_models: 59
 providers:
   omniroute:
     classification: usable_sin_probe
@@ -25,10 +25,14 @@ providers:
       declared_output: 2048
       declared_tools: true
       pricing: null
+      modalities:
+      - text
+      - image
+      reasoning: true
       probe:
         status: tool_ok
         date: '2026-12-12T21:58:56'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: null
@@ -43,10 +47,14 @@ providers:
       declared_output: 8192
       declared_tools: true
       pricing: null
+      modalities:
+      - text
+      - image
+      reasoning: true
       probe:
         status: tool_ok
         date: '2026-12-12T21:59:04'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: null
@@ -61,10 +69,14 @@ providers:
       declared_output: 8192
       declared_tools: true
       pricing: null
+      modalities:
+      - text
+      - image
+      reasoning: true
       probe:
         status: tool_ok
         date: '2026-12-12T21:59:13'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: null
@@ -79,10 +91,14 @@ providers:
       declared_output: 8192
       declared_tools: true
       pricing: null
+      modalities:
+      - text
+      - image
+      reasoning: true
       probe:
         status: tool_ok
         date: '2026-12-12T21:59:20'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: null
@@ -97,10 +113,14 @@ providers:
       declared_output: 8192
       declared_tools: true
       pricing: null
+      modalities:
+      - text
+      - image
+      reasoning: true
       probe:
         status: tool_ok
         date: '2026-12-12T21:59:27'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: null
@@ -115,10 +135,12 @@ providers:
       declared_output: 8192
       declared_tools: true
       pricing: null
+      modalities: null
+      reasoning: true
       probe:
         status: tool_ok
         date: '2026-12-12T21:59:32'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: null
@@ -133,10 +155,14 @@ providers:
       declared_output: 2048
       declared_tools: true
       pricing: null
+      modalities:
+      - text
+      - image
+      reasoning: true
       probe:
         status: tool_ok
         date: '2026-12-12T22:06:49'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: null
@@ -151,10 +177,12 @@ providers:
       declared_output: 2048
       declared_tools: true
       pricing: null
+      modalities: null
+      reasoning: true
       probe:
         status: tool_ok
         date: '2026-12-12T22:06:58'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: null
@@ -169,10 +197,12 @@ providers:
       declared_output: 2048
       declared_tools: true
       pricing: null
+      modalities: null
+      reasoning: true
       probe:
         status: tool_ok
         date: '2026-12-12T22:08:23'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: null
@@ -187,10 +217,17 @@ providers:
       declared_output: 2048
       declared_tools: true
       pricing: null
+      modalities:
+      - text
+      - image
+      - video
+      - file
+      - audio
+      reasoning: true
       probe:
         status: tool_ok
         date: '2026-12-12T22:09:10'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: null
@@ -205,10 +242,12 @@ providers:
       declared_output: 2048
       declared_tools: true
       pricing: null
+      modalities: null
+      reasoning: true
       probe:
         status: tool_ok
         date: '2026-12-12T22:09:15'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: null
@@ -223,10 +262,12 @@ providers:
       declared_output: 2048
       declared_tools: true
       pricing: null
+      modalities: null
+      reasoning: true
       probe:
         status: tool_ok
         date: '2026-12-12T22:09:24'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: null
@@ -241,10 +282,12 @@ providers:
       declared_output: 2048
       declared_tools: true
       pricing: null
+      modalities: null
+      reasoning: true
       probe:
         status: tool_ok
         date: '2026-12-12T22:09:30'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: null
@@ -267,10 +310,12 @@ providers:
       declared_output: 8192
       declared_tools: true
       pricing: null
+      modalities: null
+      reasoning: false
       probe:
         status: tool_ok
         date: '2026-12-12T22:09:34'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: null
@@ -285,10 +330,12 @@ providers:
       declared_output: 8192
       declared_tools: true
       pricing: null
+      modalities: null
+      reasoning: false
       probe:
         status: tool_ok
         date: '2026-12-12T22:09:38'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: null
@@ -303,10 +350,12 @@ providers:
       declared_output: 8192
       declared_tools: true
       pricing: null
+      modalities: null
+      reasoning: false
       probe:
         status: tool_ok
         date: '2026-12-12T22:09:42'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: null
@@ -321,10 +370,12 @@ providers:
       declared_output: 8192
       declared_tools: true
       pricing: null
+      modalities: null
+      reasoning: false
       probe:
         status: tool_ok
         date: '2026-12-12T22:09:46'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: null
@@ -339,10 +390,12 @@ providers:
       declared_output: 8192
       declared_tools: true
       pricing: null
+      modalities: null
+      reasoning: false
       probe:
         status: tool_ok
         date: '2026-12-12T22:09:52'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: null
@@ -357,10 +410,14 @@ providers:
       declared_output: 8192
       declared_tools: true
       pricing: null
+      modalities:
+      - text
+      - image
+      reasoning: false
       probe:
         status: tool_ok
         date: '2026-12-12T22:09:56'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: null
@@ -375,10 +432,12 @@ providers:
       declared_output: 8192
       declared_tools: true
       pricing: null
+      modalities: null
+      reasoning: false
       probe:
         status: tool_ok
         date: '2026-12-12T22:10:00'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: null
@@ -393,10 +452,12 @@ providers:
       declared_output: 8192
       declared_tools: true
       pricing: null
+      modalities: null
+      reasoning: false
       probe:
         status: tool_ok
         date: '2026-12-12T22:11:19'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: null
@@ -411,10 +472,12 @@ providers:
       declared_output: 8192
       declared_tools: true
       pricing: null
+      modalities: null
+      reasoning: false
       probe:
         status: tool_ok
         date: '2026-12-12T22:13:11'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: null
@@ -429,10 +492,12 @@ providers:
       declared_output: 8192
       declared_tools: true
       pricing: null
+      modalities: null
+      reasoning: false
       probe:
         status: timeout
         date: '2026-12-12T22:18:18'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: timeout
@@ -447,10 +512,12 @@ providers:
       declared_output: 8192
       declared_tools: true
       pricing: null
+      modalities: null
+      reasoning: false
       probe:
         status: tool_ok
         date: '2026-12-12T22:18:20'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: null
@@ -465,10 +532,12 @@ providers:
       declared_output: 8192
       declared_tools: true
       pricing: null
+      modalities: null
+      reasoning: false
       probe:
         status: fallo
         date: '2026-12-12T22:18:27'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: null
@@ -483,10 +552,12 @@ providers:
       declared_output: 8192
       declared_tools: true
       pricing: null
+      modalities: null
+      reasoning: false
       probe:
         status: tool_ok
         date: '2026-12-12T22:19:54'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: null
@@ -501,10 +572,12 @@ providers:
       declared_output: 8192
       declared_tools: true
       pricing: null
+      modalities: null
+      reasoning: false
       probe:
         status: timeout
         date: '2026-12-12T22:25:02'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: timeout
@@ -519,10 +592,12 @@ providers:
       declared_output: 8192
       declared_tools: true
       pricing: null
+      modalities: null
+      reasoning: false
       probe:
         status: timeout
         date: '2026-12-12T22:30:06'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: timeout
@@ -537,10 +612,12 @@ providers:
       declared_output: 8192
       declared_tools: true
       pricing: null
+      modalities: null
+      reasoning: false
       probe:
         status: tool_ok
         date: '2026-12-12T22:30:08'
-        age_days: 0.5
+        age_days: 2.9
         rate_limit: null
         served_model: null
         temporary: null
@@ -555,19 +632,35 @@ providers:
       declared_output: 8192
       declared_tools: true
       pricing: null
-      probe: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: tool_ok
+        date: '2026-12-13T23:36:17'
+        age_days: 1.9
+        rate_limit: null
+        served_model: null
+        temporary: null
     - id: nemotron-3-ultra
       name: NVIDIA Nemotron 3 Ultra (FreeLLMAPI)
       free_reason: verificado
-      context: null
-      context_source: null
+      context: 800000
+      context_source: gateway
       output: null
       tools: null
       declared_context: 800000
       declared_output: 8192
       declared_tools: true
       pricing: null
-      probe: null
+      modalities: null
+      reasoning: null
+      probe:
+        status: timeout
+        date: '2026-12-15T20:06:22'
+        age_days: 0.0
+        rate_limit: null
+        served_model: null
+        temporary: timeout
     - id: nemotron-3-ultra-550b
       name: NVIDIA Nemotron 3 Ultra 550B (FreeLLMAPI)
       free_reason: verificado
@@ -579,7 +672,15 @@ providers:
       declared_output: 8192
       declared_tools: true
       pricing: null
-      probe: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: tool_ok
+        date: '2026-12-15T20:06:23'
+        age_days: 0.0
+        rate_limit: null
+        served_model: null
+        temporary: null
     - id: nemotron-3.5-lightning
       name: nemotron-3.5-lightning
       free_reason: verificado
@@ -591,7 +692,15 @@ providers:
       declared_output: 8192
       declared_tools: true
       pricing: null
-      probe: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: tool_ok
+        date: '2026-12-15T20:06:30'
+        age_days: 0.0
+        rate_limit: null
+        served_model: null
+        temporary: null
     - id: qwen3.8-27b
       name: qwen3.8-27b
       free_reason: verificado
@@ -603,14 +712,23 @@ providers:
       declared_output: 8192
       declared_tools: true
       pricing: null
-      probe: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: timeout
+        date: '2026-12-15T20:11:36'
+        age_days: 0.0
+        rate_limit: null
+        served_model: null
+        temporary: timeout
   openrouter:
     classification: usable_sin_probe
     credentials:
+    - env:OPENROUTER_API_KEY
     - auth.json
     - db:credential
-    models_visible: 11
-    models_free: 11
+    models_visible: 13
+    models_free: 12
     models_hidden: 329
     models:
     - id: google/gemma-4-26b-a4b-it:free
@@ -626,7 +744,18 @@ providers:
       pricing:
         input: 0
         output: 0
-      probe: null
+      modalities:
+      - image
+      - text
+      - video
+      reasoning: true
+      probe:
+        status: fallo
+        date: '2026-12-13T23:41:10'
+        age_days: 1.9
+        rate_limit: null
+        served_model: null
+        temporary: rate_limit
     - id: google/gemma-4-31b-it:free
       name: null
       free_reason: precio0
@@ -640,7 +769,18 @@ providers:
       pricing:
         input: 0
         output: 0
-      probe: null
+      modalities:
+      - image
+      - text
+      - video
+      reasoning: true
+      probe:
+        status: fallo
+        date: '2026-12-13T23:42:44'
+        age_days: 1.9
+        rate_limit: null
+        served_model: null
+        temporary: rate_limit
     - id: liquid/lfm-3-1.7b:free
       name: null
       free_reason: precio0
@@ -654,7 +794,16 @@ providers:
       pricing:
         input: 0
         output: 0
-      probe: null
+      modalities:
+      - text
+      reasoning: true
+      probe:
+        status: fallo
+        date: '2026-12-13T23:44:10'
+        age_days: 1.9
+        rate_limit: null
+        served_model: null
+        temporary: rate_limit
     - id: meta/muse-ember-1.1:free
       name: null
       free_reason: precio0
@@ -668,7 +817,20 @@ providers:
       pricing:
         input: 0
         output: 0
-      probe: null
+      modalities:
+      - text
+      - image
+      - video
+      - file
+      - audio
+      reasoning: true
+      probe:
+        status: tool_ok
+        date: '2026-12-13T23:45:37'
+        age_days: 1.9
+        rate_limit: null
+        served_model: null
+        temporary: null
     - id: nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
       name: null
       free_reason: precio0
@@ -682,7 +844,19 @@ providers:
       pricing:
         input: 0
         output: 0
-      probe: null
+      modalities:
+      - text
+      - audio
+      - image
+      - video
+      reasoning: true
+      probe:
+        status: fallo
+        date: '2026-12-13T23:45:40'
+        age_days: 1.9
+        rate_limit: null
+        served_model: null
+        temporary: rate_limit
     - id: nvidia/nemotron-3-ultra-550b-a55b:free
       name: null
       free_reason: precio0
@@ -696,7 +870,16 @@ providers:
       pricing:
         input: 0
         output: 0
-      probe: null
+      modalities:
+      - text
+      reasoning: true
+      probe:
+        status: fallo
+        date: '2026-12-13T23:47:09'
+        age_days: 1.9
+        rate_limit: null
+        served_model: null
+        temporary: rate_limit
     - id: nvidia/nemotron-3.5-lightning:free
       name: null
       free_reason: precio0
@@ -710,7 +893,16 @@ providers:
       pricing:
         input: 0
         output: 0
-      probe: null
+      modalities:
+      - text
+      reasoning: true
+      probe:
+        status: fallo
+        date: '2026-12-13T23:48:43'
+        age_days: 1.9
+        rate_limit: null
+        served_model: null
+        temporary: rate_limit
     - id: nvidia/nemotron-3.5-super-vl:free
       name: null
       free_reason: precio0
@@ -724,7 +916,18 @@ providers:
       pricing:
         input: 0
         output: 0
-      probe: null
+      modalities:
+      - text
+      - image
+      - video
+      reasoning: true
+      probe:
+        status: fallo
+        date: '2026-12-13T23:50:11'
+        age_days: 1.8
+        rate_limit: null
+        served_model: null
+        temporary: rate_limit
     - id: openrouter/free
       name: null
       free_reason: precio0
@@ -738,7 +941,17 @@ providers:
       pricing:
         input: 0
         output: 0
-      probe: null
+      modalities:
+      - text
+      - image
+      reasoning: true
+      probe:
+        status: tool_ok
+        date: '2026-12-13T23:51:32'
+        age_days: 1.8
+        rate_limit: null
+        served_model: null
+        temporary: null
     - id: recursive/flint-v1.1:free
       name: null
       free_reason: precio0
@@ -752,7 +965,16 @@ providers:
       pricing:
         input: 0
         output: 0
-      probe: null
+      modalities:
+      - text
+      reasoning: true
+      probe:
+        status: fallo
+        date: '2026-12-13T23:51:35'
+        age_days: 1.8
+        rate_limit: null
+        served_model: null
+        temporary: rate_limit
     - id: scaledown/toolcall:free
       name: null
       free_reason: precio0
@@ -766,7 +988,39 @@ providers:
       pricing:
         input: 0
         output: 0
-      probe: null
+      modalities:
+      - text
+      reasoning: false
+      probe:
+        status: timeout
+        date: '2026-12-13T23:58:07'
+        age_days: 1.8
+        rate_limit: null
+        served_model: null
+        temporary: timeout
+    - id: z-ai/glm-5.3:free
+      name: null
+      free_reason: precio0
+      context: 1048576
+      context_source: models.dev
+      output: 131072
+      tools: true
+      declared_context: null
+      declared_output: null
+      declared_tools: null
+      pricing:
+        input: 0
+        output: 0
+      modalities:
+      - text
+      reasoning: true
+      probe:
+        status: rate_limit
+        date: '2026-12-15T20:11:36'
+        age_days: 0.0
+        rate_limit: null
+        served_model: null
+        temporary: rate_limit
   opencode:
     classification: sin_credenciales
     credentials: []
@@ -788,7 +1042,15 @@ providers:
         input: 0
         output: 0
         cache_read: 0
-      probe: null
+      modalities: null
+      reasoning: null
+      probe:
+        status: fallo
+        date: '2026-12-13T23:58:07'
+        age_days: 1.8
+        rate_limit: null
+        served_model: null
+        temporary: null
     - id: flint-v1.1-free
       name: null
       free_reason: sufijo--free
@@ -803,7 +1065,15 @@ providers:
         input: 0
         output: 0
         cache_read: 0
-      probe: null
+      modalities: null
+      reasoning: null
+      probe:
+        status: tool_ok
+        date: '2026-12-13T23:58:09'
+        age_days: 1.8
+        rate_limit: null
+        served_model: null
+        temporary: null
     - id: hy4-flash-free
       name: null
       free_reason: sufijo--free
@@ -818,7 +1088,15 @@ providers:
         input: 0
         output: 0
         cache_read: 0
-      probe: null
+      modalities: null
+      reasoning: null
+      probe:
+        status: fallo
+        date: '2026-12-13T23:58:13'
+        age_days: 1.8
+        rate_limit: null
+        served_model: null
+        temporary: null
     - id: iceman-free
       name: null
       free_reason: sufijo--free
@@ -833,7 +1111,15 @@ providers:
         input: 0
         output: 0
         cache_read: 0
-      probe: null
+      modalities: null
+      reasoning: null
+      probe:
+        status: tool_ok
+        date: '2026-12-13T23:58:15'
+        age_days: 1.8
+        rate_limit: null
+        served_model: null
+        temporary: null
     - id: mimo-v2.6-flash-free
       name: null
       free_reason: sufijo--free
@@ -848,7 +1134,15 @@ providers:
         input: 0
         output: 0
         cache_read: 0
-      probe: null
+      modalities: null
+      reasoning: null
+      probe:
+        status: fallo
+        date: '2026-12-13T23:59:49'
+        age_days: 1.8
+        rate_limit: null
+        served_model: null
+        temporary: null
     - id: muse-ember-1.1-free
       name: null
       free_reason: sufijo--free
@@ -863,7 +1157,15 @@ providers:
         input: 0
         output: 0
         cache_read: 0
-      probe: null
+      modalities: null
+      reasoning: null
+      probe:
+        status: tool_ok
+        date: '2026-12-13T23:59:51'
+        age_days: 1.8
+        rate_limit: null
+        served_model: null
+        temporary: null
     - id: nemotron-3.5-lightning-free
       name: null
       free_reason: sufijo--free
@@ -878,7 +1180,15 @@ providers:
         input: 0
         output: 0
         cache_read: 0
-      probe: null
+      modalities: null
+      reasoning: null
+      probe:
+        status: tool_ok
+        date: '2026-12-13T23:59:54'
+        age_days: 1.8
+        rate_limit: null
+        served_model: null
+        temporary: null
     - id: nemotron-3.5-super-vl-free
       name: null
       free_reason: sufijo--free
@@ -893,7 +1203,15 @@ providers:
         input: 0
         output: 0
         cache_read: 0
-      probe: null
+      modalities: null
+      reasoning: null
+      probe:
+        status: fallo
+        date: '2026-12-13T23:59:58'
+        age_days: 1.8
+        rate_limit: null
+        served_model: null
+        temporary: null
     - id: subq-savant-1.4-free
       name: null
       free_reason: sufijo--free
@@ -908,7 +1226,15 @@ providers:
         input: 0
         output: 0
         cache_read: 0
-      probe: null
+      modalities: null
+      reasoning: null
+      probe:
+        status: tool_ok
+        date: '2026-12-13T23:59:59'
+        age_days: 1.8
+        rate_limit: null
+        served_model: null
+        temporary: null
     - id: tidepool-alpha-free
       name: null
       free_reason: sufijo--free
@@ -923,7 +1249,15 @@ providers:
         input: 0
         output: 0
         cache_read: 0
-      probe: null
+      modalities: null
+      reasoning: null
+      probe:
+        status: fallo
+        date: '2026-12-14T00:00:06'
+        age_days: 1.8
+        rate_limit: null
+        served_model: null
+        temporary: upstream
   unorouter:
     classification: usable_sin_probe
     credentials:
@@ -945,7 +1279,15 @@ providers:
       pricing:
         input: 0
         output: 0
-      probe: null
+      modalities: null
+      reasoning: null
+      probe:
+        status: fallo
+        date: '2026-12-14T00:00:06'
+        age_days: 1.8
+        rate_limit: null
+        served_model: null
+        temporary: null
     - id: glm-4.5-flash:free
       name: null
       free_reason: sufijo-:free
@@ -959,7 +1301,15 @@ providers:
       pricing:
         input: 0
         output: 0
-      probe: null
+      modalities: null
+      reasoning: null
+      probe:
+        status: tool_ok
+        date: '2026-12-14T00:00:08'
+        age_days: 1.8
+        rate_limit: null
+        served_model: null
+        temporary: null
     - id: nemotron-3-ultra-550b-a55b:free
       name: null
       free_reason: sufijo-:free
@@ -973,4 +1323,12 @@ providers:
       pricing:
         input: 0
         output: 0
-      probe: null
+      modalities: null
+      reasoning: null
+      probe:
+        status: tool_ok
+        date: '2026-12-14T00:02:29'
+        age_days: 1.8
+        rate_limit: null
+        served_model: null
+        temporary: null
