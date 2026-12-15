@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# scripts/agent/merge-conditional.sh — Régimen Desatendido A en código (T-282)
+# scripts/agent/merge-conditional.sh — Régimen Desatendido A en código (T-286)
 # Verifica las 7 condiciones de §11.1 (skill orchestrator). PASS solo con
 # evidencia comprobable de TODAS; cualquier ausencia = FAIL fail-closed
 # nombrando la condición. Determinista, $0 tokens de inferencia.
@@ -24,7 +24,7 @@ GH_BIN_RESOLVED="${GH_BIN:-gh}"
 case "$GH_BIN_RESOLVED" in
   */tests/*|tests/*) ;;
   *)
-    if [ "${MC_TEST_MODE:-}" != "1" ] && [ -n "${GH_BIN:-}" ]; then
+    if [ "${MC_TEST_MODE:-}" != "1" ] && [ -n "${GH_BIN:-}" ] && [ -x "$GH_BIN" ]; then
       echo "[guard] GH_BIN ignorado fuera de tests (sin MC_TEST_MODE=1); usando gh del sistema" >&2
       GH_BIN_RESOLVED="gh"
     fi;;
@@ -37,19 +37,81 @@ jqget(){ python3 -c 'import json,sys
 try:
     d=json.load(sys.stdin); print(d.get(sys.argv[1],""))
 except Exception: print("")' "$1"; }
-# --- (1) CI verde via gh pr checks ---
+# --- (1) CI verde via gh pr view --json statusCheckRollup ---
+# Comprobar que PR existe, target main, headRefOid == HEAD local, y checks nominales
 if command -v "$GH_BIN_RESOLVED" >/dev/null 2>&1 && [ -n "$PR_NUM" ]; then
-  CHK="$("$GH_BIN_RESOLVED" pr checks "$PR_NUM" --json name,state,conclusion 2>/dev/null || true)"
-  if [ -z "$CHK" ]; then add_cond FAIL "gh pr checks $PR_NUM sin salida (sin checks o sin red)"
-  else CHK_CMDS="$(printf '%s' "$CHK" | python3 -c 'import json,sys
-rows=json.load(sys.stdin)
-print(" ".join(f"{r.get(\"name\",\"?\")}={r.get(\"state\",\"?\")}/{r.get(\"conclusion\") or \"\"}" for r in rows))' 2>/dev/null || echo parse-error)"
-    if printf '%s' "$CHK" | python3 -c 'import json,sys
-rows=json.load(sys.stdin)
-ok = bool(rows) and all(r.get("state")=="COMPLETED" and r.get("conclusion")=="SUCCESS" for r in rows)
-sys.exit(0 if ok else 1)' 2>/dev/null; then add_cond PASS "checks: $CHK_CMDS"
-    else add_cond FAIL "checks no verdes: $CHK_CMDS"; fi; fi
-else add_cond FAIL "gh no disponible o --pr ausente (sin evidencia de CI)"; fi
+  PR_JSON="$("$GH_BIN_RESOLVED" pr view "$PR_NUM" --json headRefOid,baseRefName,statusCheckRollup 2>/dev/null || true)"
+  if [ -z "$PR_JSON" ] || [ "$PR_JSON" = "null" ]; then
+    CI_OK=false; CI_REASON="gh pr view $PR_NUM sin salida (PR no existe o sin red)"
+  else
+    CI_OK=true; CI_REASON=""
+    HEAD_REF_OID="$(printf '%s' "$PR_JSON" | python3 -c 'import json,sys
+d=json.load(sys.stdin); print(d.get("headRefOid",""))' 2>/dev/null || echo "")"
+    BASE_REF_NAME="$(printf '%s' "$PR_JSON" | python3 -c 'import json,sys
+d=json.load(sys.stdin); print(d.get("baseRefName",""))' 2>/dev/null || echo "")"
+    # Verificar target es main
+    if [ "$BASE_REF_NAME" != "main" ]; then
+      CI_OK=false; CI_REASON="PR baseRefName=$BASE_REF_NAME, se requiere main"
+    fi
+    # Verificar headRefOid == HEAD local
+    LOCAL_HEAD="$(git -C "$REPO_ROOT" rev-parse HEAD 2>/dev/null || echo "")"
+    if [ -z "$LOCAL_HEAD" ]; then
+      CI_OK=false; CI_REASON="no se pudo obtener HEAD local del repo"
+    elif [ -z "$HEAD_REF_OID" ]; then
+      CI_OK=false; CI_REASON="PR sin headRefOid"
+    elif [ "$HEAD_REF_OID" != "$LOCAL_HEAD" ]; then
+      CI_OK=false; CI_REASON="headRefOid del PR ($HEAD_REF_OID) != HEAD local ($LOCAL_HEAD)"
+    fi
+    # Extraer checks nominales requeridos de statusCheckRollup
+    CHECKS_JSON="$(printf '%s' "$PR_JSON" | python3 -c 'import json,sys
+try:
+    d=json.load(sys.stdin)
+    rollup = d.get("statusCheckRollup", [])
+    required = ["Suites (discovery)", "Control Plane", "Hygiene"]
+    found = {}
+    for r in rollup:
+        name = r.get("name", "")
+        if name in required:
+            found[name] = {"state": r.get("state", ""), "conclusion": r.get("conclusion", "")}
+    import json
+    print(json.dumps(found))
+except Exception:
+    print("{}")' 2>/dev/null || echo "{}")"
+    # Verificar que todos los checks requeridos están presentes y COMPLETED/SUCCESS
+    REQUIRED_CHECKS=("Suites (discovery)" "Control Plane" "Hygiene")
+    ALL_CHECKS_OK=true
+    CHECK_DETAILS=""
+    for check_name in "${REQUIRED_CHECKS[@]}"; do
+      CHECK_STATE="$(printf '%s' "$CHECKS_JSON" | python3 -c 'import json,sys
+try:
+    d=json.load(sys.stdin)
+    print(d.get(sys.argv[1], {}).get("state", "AUSENTE"))
+except Exception:
+    print("AUSENTE")' "$check_name" 2>/dev/null || echo "AUSENTE")"
+      CHECK_CONCLUSION="$(printf '%s' "$CHECKS_JSON" | python3 -c 'import json,sys
+try:
+    d=json.load(sys.stdin)
+    print(d.get(sys.argv[1], {}).get("conclusion", "AUSENTE"))
+except Exception:
+    print("AUSENTE")' "$check_name" 2>/dev/null || echo "AUSENTE")"
+      CHECK_DETAILS="$CHECK_DETAILS $check_name=$CHECK_STATE/$CHECK_CONCLUSION"
+      if [ "$CHECK_STATE" != "COMPLETED" ] || [ "$CHECK_CONCLUSION" != "SUCCESS" ]; then
+        ALL_CHECKS_OK=false
+      fi
+    done
+    if [ "$ALL_CHECKS_OK" != true ]; then
+      CI_OK=false; CI_REASON="checks requeridos no verdes:$CHECK_DETAILS"
+    fi
+  fi
+  # add_cond CI exactamente UNA VEZ para preservar el índice 1:1 con NAMES
+  if [ "$CI_OK" = true ]; then
+    add_cond PASS "CI verde para PR $PR_NUM (base $BASE_REF_NAME, headRefOid==HEAD)$CHECK_DETAILS"
+  else
+    add_cond FAIL "CI no apto:$CI_REASON"
+  fi
+else
+  add_cond FAIL "gh no disponible o --pr ausente (sin evidencia de CI)"
+fi
 # --- diff vs base (compartido 3-7) ---
 DIFF_FILES="$(git -C "$REPO_ROOT" diff --name-only "$BASE_REF...HEAD" 2>/dev/null || true)"
 DIFF_TEXT="$(git -C "$REPO_ROOT" diff "$BASE_REF...HEAD" 2>/dev/null || true)"
@@ -77,7 +139,6 @@ if [ -x "$SEC_BIN" ] || [ -f "$SEC_BIN" ]; then
     SEC_ST="$(printf '%s' "$SEC_RUN" | jqget status)"
     [ "$SEC_ST" = "PASS" ] && add_cond PASS "security-scan sin bloqueantes" || add_cond FAIL "security-scan status=${SEC_ST:-?}: $(printf '%s' "$SEC_RUN" | jqget violations | head -c 200)"
   else
-    # Fallback al contrato real del escáner: exit code sobre el árbol.
     (cd "$REPO_ROOT" && bash "$SEC_BIN" >/dev/null 2>&1); SEC_RC=$?
     [ $SEC_RC -eq 0 ] && add_cond PASS "security-scan exit 0 (sin modo diff)" || add_cond FAIL "security-scan exit $SEC_RC"
   fi
@@ -107,7 +168,6 @@ status=sys.argv[4].split(); ev=sys.argv[5].split("\x1f") if "\x1f" in sys.argv[5
 conds=[{"name":n,"status":s} for n,s in zip(names,status)]
 print(json.dumps({"task_id":sys.argv[1],"pr":sys.argv[2] or None,"status":sys.argv[3],"conditions":conds}))
 PYEOF
-  # evidencia textual separa (evitar quoting frágil en JSON principal)
   for i in "${!NAMES[@]}"; do echo "  [${STATUS[$i]}] ${NAMES[$i]}: ${EVIDENCE[$i]}" >&2; done
 else
   echo "merge-conditional Tarea=$TASK_ID PR=${PR_NUM:-<ninguno>} -> $VERDICT"

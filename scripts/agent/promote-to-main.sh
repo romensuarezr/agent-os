@@ -323,28 +323,42 @@ fi
 # merge-conditional.sh para la tarea/PR implicado. staging-gate conserva su
 # --decision-gate-approved obligatorio igual que hasta ahora.
 PROMOTE_GATE="decision-gate-approved"
-if [ "$TARGET" = "main" ] && [ "$DECISION_GATE_APPROVED" != true ] && [ "$PROFILE_NAME" != "staging-gate" ]; then
-  if [ "$MERGE_CONDITIONAL" != true ]; then
-    echo "ERROR: promover a main sin --decision-gate-approved exige --merge-conditional con veredicto PASS de merge-conditional.sh (o aprobación humana explícita). Abortar fail-closed." >&2
-    echo "  target=${TARGET} gate=decision-gate-or-merge-conditional task_id=${TASK_ID:-<sin-id>}" >&2
-    exit 1
-  fi
-  MC_BIN="$SCRIPT_DIR/merge-conditional.sh"
-  if [ ! -f "$MC_BIN" ] || [ -z "$TASK_ID" ]; then
-    echo "ERROR: --merge-conditional exige scripts/agent/merge-conditional.sh y --task-id. Abortar fail-closed." >&2
-    exit 1
-  fi
-  PROMOTE_GATE="merge-conditional"
-  if [ "$DRY_RUN" != true ]; then
-    MC_OUT="$(bash "$MC_BIN" --task-id "$TASK_ID" --json 2>/dev/null || true)"
-    MC_STATUS="$(printf '%s' "$MC_OUT" | python3 -c 'import json,sys
-try: print(json.load(sys.stdin).get("status",""))
-except Exception: print("")' 2>/dev/null || echo "")"
-    if [ "$MC_STATUS" != "PASS" ]; then
-      echo "ERROR: merge-conditional no acredita PASS para ${TASK_ID} (status=${MC_STATUS:-sin-evidencia}). Abortar fail-closed y escalar a humano (§11.1)." >&2
+if [ "$TARGET" = "main" ] && [ "$DECISION_GATE_APPROVED" != true ]; then
+  # Cuando target es main y no hay decision-gate-approved explícito, eximir solo
+  # staging-gate (su --decision-gate-approved sigue vigente); para todos los demás
+  # casos (pr-main, direct, release) eximir merge-conditional vía --pr con --task-id.
+  if [ "$PROFILE_NAME" = "staging-gate" ]; then
+    # staging-gate conserva su --decision-gate-approved obligatorio.
+    # Si no está aprobado, error (fallo existente).
+    if [ "$DECISION_GATE_APPROVED" != true ]; then
+      echo "ERROR: staging-gate exige --decision-gate-approved (o DECISION_GATE_APPROVED=1) para promover main." >&2
+      echo "  profile=${PROFILE_NAME} task_id=${TASK_ID:-<sin-id>}" >&2
       exit 1
     fi
-    echo "[promote] compuerta aplicada: merge-conditional PASS para ${TASK_ID}" >&2
+  else
+    # No es staging-gate: exigir --merge-conditional con --pr --task-id
+    if [ "$MERGE_CONDITIONAL" != true ]; then
+      echo "ERROR: promover a main sin --decision-gate-approved exige --merge-conditional con veredicto PASS de merge-conditional.sh (para --task-id/--pr). Abortar fail-closed." >&2
+      echo "  target=${TARGET} gate=decision-gate-or-merge-conditional task_id=${TASK_ID:-<sin-id>}" >&2
+      exit 1
+    fi
+    MC_BIN="$SCRIPT_DIR/merge-conditional.sh"
+    if [ ! -f "$MC_BIN" ] || [ -z "$TASK_ID" ]; then
+      echo "ERROR: --merge-conditional exige scripts/agent/merge-conditional.sh y --task-id. Abortar fail-closed." >&2
+      exit 1
+    fi
+    PROMOTE_GATE="merge-conditional"
+    if [ "$DRY_RUN" != true ]; then
+      MC_OUT="$(bash "$MC_BIN" --task-id "$TASK_ID" --pr --json 2>/dev/null || true)"
+      MC_STATUS="$(printf '%s' "$MC_OUT" | python3 -c 'import json,sys
+try: print(json.load(sys.stdin).get("status",""))
+except Exception: print("")' 2>/dev/null || echo "")"
+      if [ "$MC_STATUS" != "PASS" ]; then
+        echo "ERROR: merge-conditional no acredita PASS para ${TASK_ID} (status=${MC_STATUS:-sin-evidencia}). Abortar fail-closed y escalar a humano (§11.1)." >&2
+        exit 1
+      fi
+      echo "[promote] compuerta aplicada: merge-conditional PASS para ${TASK_ID}" >&2
+    fi
   fi
 fi
 if [ "$DRY_RUN" = true ]; then
