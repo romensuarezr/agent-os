@@ -39,6 +39,7 @@ base deja de ser un PASS y pasa a ser un FAIL con mensaje claro.
 - `scripts/agent/verify-goal.sh`
 - `scripts/agent/opencode-dispatch.sh`
 - `tests/test-verify-goal-fail-closed.sh` (nuevo)
+- `tests/test-opencode-dispatch.sh` (ampliación sellada 2026-12-15 por el coordinador: declara `AGENT_OS_TEST_MODE=1` para que sus stubs `VERIFY_GOAL_BIN`/`WORKTREE_DISPATCH_BIN` sean honrados por la guarda; sin este ajuste la suite rompe en CI al ignorarse los stubs)
 - `tests/validate-control-plane.sh` (solo si registra la suite nueva)
 - `.agents/skills/orchestrator/SKILL.md` (solo la línea de `/judge` si cambia la firma)
 - `changelog.md`
