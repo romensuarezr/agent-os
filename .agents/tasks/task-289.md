@@ -59,3 +59,17 @@ planificación que falle si falta el sprint file, el research, algún
 task file declarado o la entrada en roadmap, ejecutado en CI sobre
 PRs que toquen `docs/sprints/` o `.agents/tasks/`, con test
 rojo→verde que reproduzca esta omisión.
+
+## Caja y criterios de la ampliación de materialización
+
+Archivos autorizados además de la caja original:
+
+- scripts/agent/validate-sprint-planning.sh
+- tests/test-validate-sprint-planning.sh
+- .github/workflows/ci.yml
+- tests/validate-control-plane.sh
+
+Criterios: el validador falla si falta sprint file, research, algún
+task file declarado o la entrada en roadmap; corre en CI sobre PRs
+que toquen docs/sprints/ o .agents/tasks/; test rojo→verde que
+reproduce la omisión del research en la planificación del Sprint 55.
