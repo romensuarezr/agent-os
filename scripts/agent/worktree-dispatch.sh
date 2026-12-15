@@ -25,6 +25,16 @@ done
 ROOT_DIR="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$ROOT_DIR" || exit 1
 
+# log() debe definirse antes de cualquier uso (guardias de sprint/auto-tracking
+# lo invocan antes de la configuración de rama/ruta). JSON_MODE llega por flag.
+log() {
+  if [ "${JSON_MODE:-false}" = false ]; then
+    echo -e "$@"
+  else
+    echo -e "$@" >&2
+  fi
+}
+
 TASK_ID=""
 PROFILE="coder"
 BASE=""
@@ -207,14 +217,6 @@ if [ "$SPRINT_GUARDAR" = true ] && [ "$FORCE_ADHOC" = false ] && [ -n "$ACTIVE_S
     log "ℹ️  Tarea $TASK_ID ya está marcada como 🔄 En ejecución en $ACTIVE_SPRINT"
   fi
 fi
-
-log() {
-  if [ "$JSON_MODE" = false ]; then
-    echo -e "$@"
-  else
-    echo -e "$@" >&2
-  fi
-}
 
 # Configurar valores derivados por defecto
 [ -z "$BRANCH" ] && BRANCH="feat/${TASK_ID}-${PROFILE}"
