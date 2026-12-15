@@ -22,5 +22,5 @@
 - **Regla vinculante de planificación**: El PR de planning de este sprint lo mergea el operador personalmente en GitHub; el coordinador no lo mergea. El régimen desatendido aplica solo a los PRs de tareas individuales una vez autorizado el sprint en main.
 - **Cero despliegue a satélites**: Queda expresamente prohibido desplegar o sincronizar a repositorios satélites hasta que el Sprint 55 esté cerrado y verificado en su totalidad.
 
-| T-294 | sprint-step.sh: transiciones deterministas, benchmark y enrutamiento | M | — | ⬜ Pendiente |
-| T-295 | Planning y arranque deterministas | M | T-294 | ⬜ Pendiente |
+| T-294 | sprint-step.sh, benchmark y enrutamiento | M | — | ⬜ Pendiente | .agents/tasks/task-294.md |
+| T-295 | Planning y arranque deterministas | M | T-294 | ⬜ Pendiente | .agents/tasks/task-295.md |
