@@ -36,6 +36,8 @@ explícita a humano que lo autorice para esa tarea.
 
 - `.agents/skills/orchestrator/SKILL.md`
 - `.agents/tasks/task-285.md`
+- Ampliación sellada 2026-12-15 por decisión gate del operador (la regla de la casa exige test determinista que afirme el comportamiento cambiado para skills y delegación). Una ruta por línea:
+  - `tests/test-orchestration-delegation.sh`
 
 ## Dependencias
 
