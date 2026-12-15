@@ -40,6 +40,22 @@ CI — la causa del merge incompleto del #37) y el del gate plan-en-base (T-281)
 - `tests/validate-control-plane.sh` (solo si registra la guardia anti-omisión)
 - `changelog.md`
 - `.agents/tasks/task-284.md`
+- Ampliación sellada 2026-12-15 por el coordinador (diagnóstico CI del PR #49:
+  6 suites rojas solo-en-CI o preexistentes; corrección de rumbo del humano:
+  cero exclusiones — se arreglan en la suite, el workflow o el script bajo
+  prueba, nunca se excluyen para poner el job en verde):
+  - `scripts/agent/lib/detect-stack.sh` y `scripts/agent/setup-profiles.sh`
+    (patrón `VAR=valor funcion`: la asignación temporal antes de función dejó
+    de persistir en Bash 5.3/imagen ubuntu-26.04; se asigna+exporta antes de la llamada)
+  - `scripts/agent/audit-child.sh` (detector de core canónico: con `--path` miraba
+    el satélite mismo vía `$SCRIPT_DIR/../..`; debe resolver el core real)
+  - `scripts/agent/promote-to-main.sh` (pre-flight `gh` antes del dry-run:
+    `--dry-run` no debe exigir auth; la compuerta gh va tras la simulación)
+  - `tests/test-setup-profiles.sh`, `tests/test-detect-stack.sh`,
+    `tests/test-blind-distribution.sh`, `tests/ops/inference-matrix-declared.sh`,
+    `tests/ops/test_satellite_integration_profiles.py`,
+    `tests/ops/test_worktree_base_origin_main.py` (fixtures dependientes de
+    entorno: `init.defaultBranch`, config real de opencode, rutas hardcodeadas)
 
 ## Dependencias
 
