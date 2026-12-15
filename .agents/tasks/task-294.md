@@ -14,6 +14,10 @@ largas.
 - tests/test-sprint-step.sh
 - .agents/skills/orchestrator/SKILL.md
 - .agents/tasks/task-294.md
+- Ampliación adelantada 2026-12-15 (benchmark, sin tocar el despacho):
+- `scripts/ops/model-benchmark.py`
+- `tests/ops/test_model_benchmark.py`
+- `.agents/config/routing-policy.yaml` (solo bloque `benchmarks.task_types`)
 
 ## Criterios
 - Cada subcomando es fail-closed: ante cualquier paso fallido,
