@@ -38,6 +38,7 @@ Además, el gate plan-en-base (hoy sin test) queda con test de comportamiento.
 - `scripts/agent/opencode-dispatch.sh`
 - `scripts/agent/worktree-dispatch.sh` (solo extracción del gate si aplica)
 - `scripts/agent/lib/` (nuevo helper compartido, solo si se extrae el gate)
+- `scripts/agent/lib/plan-gate.sh` (precisión sellada 2026-12-15 por el coordinador: el helper extraído; la entrada `scripts/agent/lib/` de arriba es directorio y el juez la trata como prefijo)
 - `tests/test-worktree-gate.sh` (nuevo; o sufijo existente en `tests/ops/` si encaja mejor)
 - `tests/validate-control-plane.sh` (solo si registra la suite nueva)
 - `changelog.md`
