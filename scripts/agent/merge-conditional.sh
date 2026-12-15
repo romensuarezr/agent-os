@@ -72,7 +72,8 @@ try:
     for r in rollup:
         name = r.get("name", "")
         if name in required:
-            found[name] = {"state": r.get("state", ""), "conclusion": r.get("conclusion", "")}
+            state = r.get("status") or r.get("state") or ""
+            found[name] = {"state": state, "conclusion": r.get("conclusion", "")}
     import json
     print(json.dumps(found))
 except Exception:
