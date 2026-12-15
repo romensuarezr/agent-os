@@ -1,0 +1,27 @@
+name: "Agent OS CI"
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: CI
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install pyyaml
+        run: python3 -m pip install --quiet pyyaml
+
+      - name: Run Python tests (unified runner)
+        run: python3 tests/run-all-python-tests.py
+
+      - name: Run control plane validation
+        run: bash tests/validate-control-plane.sh

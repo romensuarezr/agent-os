@@ -265,3 +265,7 @@ class TestAuditWebComplianceGeo(unittest.TestCase):
         self.assertIn("llms.txt (Ausente)", stdout, "Should report missing llms.txt")
         # Should not be compliant (has warnings)
         self.assertNotEqual(exit_code, 0, "Should not be compliant when llms.txt is missing")
+
+
+if __name__ == "__main__":
+    unittest.main()
