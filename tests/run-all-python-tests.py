@@ -8,21 +8,23 @@ Sale con código != 0 si algún test falla o si no se ejecuta ninguno.
 """
 
 import sys
-import os
+import subprocess
 import importlib.util
 import unittest
 from pathlib import Path
 
 
 def discover_test_modules(base_dirs):
-    """Devuelve lista de rutas a módulos de test (test_*.py)."""
+    """Devuelve lista de rutas a módulos de test (test_*.py), sin duplicados."""
     test_files = []
+    seen = set()
     for base in base_dirs:
         base_path = Path(base)
         if base_path.exists():
             for f in base_path.rglob("test_*.py"):
-                # Evitar __pycache__ y archivos ocultos
-                if "__pycache__" not in f.parts:
+                # Evitar __pycache__; tests/ops/ cuelga de tests/, deduplicar por ruta resuelta
+                if "__pycache__" not in f.parts and f.resolve() not in seen:
+                    seen.add(f.resolve())
                     test_files.append(f)
     return sorted(test_files)
 
@@ -54,6 +56,7 @@ def main():
 
     # Construir suite combinada
     combined_suite = unittest.TestSuite()
+    script_suites = []
     for tf in test_files:
         try:
             module = load_module_from_path(tf)
@@ -63,32 +66,56 @@ def main():
                 combined_suite.addTest(module_suite)
                 print(f"  ✓ {tf}: {count} test(s)")
             else:
-                print(f"  ⚠ {tf}: 0 tests (se omite)")
+                # Suite estilo script (sin TestCase): no omitir, se ejecuta como subproceso.
+                script_suites.append(tf)
+                print(f"  ✓ {tf}: 0 tests unittest (suite script, ejecución por subproceso)")
         except Exception as e:
             print(f"::error:: Error cargando {tf}: {e}")
             return 1
 
     total_tests = combined_suite.countTestCases()
-    print(f"\nTotal de tests a ejecutar: {total_tests}")
+    print(f"\nTotal de tests unittest a ejecutar: {total_tests} (+{len(script_suites)} suites script)")
 
-    if total_tests == 0:
+    if total_tests == 0 and not script_suites:
         print("::error:: No se descubrieron tests ejecutables (total = 0)")
         return 1
 
-    # Ejecutar
-    runner = unittest.TextTestRunner(verbosity=2, stream=sys.stdout)
-    result = runner.run(combined_suite)
+    # Suites script: ejecución real por subproceso; exit != 0 tumba el runner.
+    script_failures = 0
+    for tf in script_suites:
+        print(f"== RUN python3 {tf} (suite script)")
+        try:
+            rc = subprocess.run([sys.executable, str(tf)], timeout=600).returncode
+        except subprocess.TimeoutExpired:
+            print(f"::error:: Timeout ejecutando suite script {tf}")
+            script_failures += 1
+            continue
+        if rc != 0:
+            print(f"::error:: FAIL suite script {tf} (exit {rc})")
+            script_failures += 1
+        else:
+            print(f"PASS {tf}")
 
-    # Validar: testsRun > 0 y sin fallos/errors
-    if result.testsRun == 0:
+    # Ejecutar suites unittest
+    tests_run = 0
+    if total_tests > 0:
+        runner = unittest.TextTestRunner(verbosity=2, stream=sys.stdout)
+        result = runner.run(combined_suite)
+        tests_run = result.testsRun
+        if result.failures or result.errors:
+            print(f"::error:: {len(result.failures)} fallo(s), {len(result.errors)} error(es)")
+            return 1
+
+    # Validar: ejecución real > 0 (unittest o suites script) y sin fallos
+    if tests_run == 0 and not script_suites:
         print("::error:: runner reportó testsRun = 0 (falso PASS vacuo)")
         return 1
 
-    if result.failures or result.errors:
-        print(f"::error:: {len(result.failures)} fallo(s), {len(result.errors)} error(es)")
+    if script_failures:
+        print(f"::error:: {script_failures} suite(s) script con fallo")
         return 1
 
-    print(f"\n✓ Todos los {result.testsRun} tests pasaron correctamente")
+    print(f"\n✓ Todos los {tests_run} tests pasaron correctamente (+{len(script_suites)} suites script)")
     return 0
 
 
