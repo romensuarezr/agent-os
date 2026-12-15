@@ -21,8 +21,7 @@ explícita a humano que lo autorice para esa tarea.
 
 ## Diseño macro aprobado en planning
 
-- **Sprint / Fecha**: Sprint 55 (pendiente de planning; registrada al cierre
-  del Sprint 54 el 2026-12-15 por corrección de rumbo del humano)
+- **Sprint / Fecha**: Sprint 55 (aprobado en planning 2026-12-15 por el operador)
 - **Decisiones e interfaces selladas**:
   - Toda delegación pasa por `opencode-dispatch.sh` con modelo del inventario
     (`tool_ok` ≤7d ∧ fuera de denylist); prohibido el subagente de sesión como
@@ -31,23 +30,25 @@ explícita a humano que lo autorice para esa tarea.
     humano con autorización explícita registrada en el informe de la tarea.
   - Sin modelo `tool_ok` disponible → fail-closed: parada y escalado, jamás
     fallback silencioso a subagente ni a `direct`.
-- **Veredicto de diseño macro**: PENDIENTE_DE_PLANNING_SPRINT_55
+- **Veredicto de diseño macro**: APROBADO_EN_PLANNING
 
 ## Caja de archivos
 
 - `.agents/skills/orchestrator/SKILL.md`
+- `.agents/tasks/task-285.md`
 
 ## Dependencias
 
-- **Dependencias**: — (condicionada a planning Sprint 55)
+- **Dependencias**: — (primera tarea del Carril 1)
 
 ## Criterios de done
 
 - [ ] `SKILL.md` declara la vía arnés+inventario como única de delegación y el subagente de sesión fuera de ella.
 - [ ] `direct` documentado solo tras parada a humano con autorización registrada.
 - [ ] Sin modelo `tool_ok`: procedimiento fail-closed declarado (sin fallback).
+- [ ] Validación de consistencia de playbooks pasa sin errores.
 
 ## Estado de aprobación y deliberación
 
-- [ ] APROBADO_EN_PLANNING — pendiente Sprint 55
+- [x] APROBADO_EN_PLANNING (Sprint 55, 2026-12-15)
 - [ ] Deliberación técnica (`deliberate-plan.sh`) — la ejecuta el coordinador en el despacho
