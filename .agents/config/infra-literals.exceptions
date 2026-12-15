@@ -37,3 +37,8 @@ archivo:scripts/agent/lib/locator-hygiene.sh  # es el detector: contiene los pat
 # alias local del workstation del operador (no un secreto ni una ruta), y sigue
 # siendo sobrescribible por SYNC_CORE_SSH_TARGET o --target en cualquier clon.
 hostname-nodo|SYNC_CORE_SSH_TARGET:-datamanager  # defecto sobrescribible del alias SSH del nodo Hermes en sync-core-vps.sh
+
+# Tests de security-scan: fixtures con pattern de credenciales para validar que el scanner las detecta.
+# Los valores son intencionalmente falsos (real-secret-123, PRIVATE_KEY "-----BEGIN RSA..." no son keys reales)
+# y sirven para testear que el scanner NO produce falsos positivos sobre NEXT_PUBLIC_* (son públicos por diseño).
+archivo:tests/test-security-scan.sh  # fixtures de test con datos sensibles no reales (SECRET_KEY=real-secret-123, etc.)
