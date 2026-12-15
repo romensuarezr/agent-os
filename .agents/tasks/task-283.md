@@ -37,6 +37,7 @@ en Régimen A) declarando la precedencia, y hacerla cumplir en código.
 - `scripts/agent/promote-to-main.sh`
 - `tests/test-promote-precedence.sh` (nuevo) o suite existente de promote en
   `tests/validate-control-plane.sh` + `tests/ops/test_satellite_integration_profiles.py`
+- `tests/validate-control-plane.sh` (ampliación sellada 2026-12-15 por el coordinador: registra la suite nueva como check 43/43 y añade `--decision-gate-approved` a las invocaciones históricas a `main` del check 20, cuya semántica de merge no cambia)
 - `changelog.md`
 - `.agents/tasks/task-283.md`
 
