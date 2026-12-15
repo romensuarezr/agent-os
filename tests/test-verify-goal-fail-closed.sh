@@ -100,4 +100,33 @@ echo "== T7: dispatcher invoca al juez con --strict (dry/inspeccion) =="
 if grep -q -- '"--strict"' "$DISPATCH"; then note "T7 OK --strict en VERIFY_GOAL_ARGS"; else fail "T7 sin --strict en args"; fi
 if bash -n "$DISPATCH" 2>/dev/null; then note "T7b OK sintaxis dispatcher"; else fail "T7b sintaxis"; fi
 
+echo "== T8: repo master de 1 commit, sin main/origin (regresion CI Test 13a) =="
+# Reproduce el entorno CI: rama por defecto master, un solo commit, sin main
+# ni origin/main. La resolucion de base no debe aceptar la salida parcial de
+# `git rev-parse HEAD~1` (imprime "HEAD~1" por stdout y falla) -> BASE_REF
+# multilinea invalida. Debe resolver a HEAD y dar PASS estilo Test 13a.
+R=$(mktemp -d)
+git -C "$R" init -q -b master
+git -C "$R" config user.email t@t.t; git -C "$R" config user.name t
+mkdir -p "$R/.agents/tasks" "$R/scripts/agent"
+cat > "$R/.agents/tasks/task-185.md" <<'EOF'
+# Task-185 fixture
+
+## Caja de archivos
+- `foo.txt`
+EOF
+echo original > "$R/foo.txt"
+cp "$VG" "$R/scripts/agent/verify-goal.sh"; chmod +x "$R/scripts/agent/verify-goal.sh"
+commit_all "initial master"
+echo modified >> "$R/foo.txt"
+OUT=$(cd "$R" && bash scripts/agent/verify-goal.sh --task-id T-185 --skip-security --allow-dirty --test-cmd "true && true" --json 2>/tmp/t8-$$.log); RC=$?
+echo "$OUT"; grep "Base ref:" /tmp/t8-$$.log || true
+BASELINE=$(grep "Base ref:" /tmp/t8-$$.log || true)
+if [ $RC -eq 0 ] && echo "$OUT" | grep -q '"status": "PASS"' && ! echo "$BASELINE" | grep -qE 'HEAD~1|^[[:space:]]*$' && echo "$BASELINE" | grep -q 'HEAD'; then
+  note "T8 OK rc=$RC base=$BASELINE"
+else
+  fail "T8 rc=$RC out=$OUT baseline=[$BASELINE]"
+fi
+rm -rf "$R" /tmp/t8-$$.log
+
 if [ "$FAILURES" -eq 0 ]; then echo "ALL_OK test-verify-goal-fail-closed"; exit 0; else echo "FAILURES=$FAILURES"; exit 1; fi

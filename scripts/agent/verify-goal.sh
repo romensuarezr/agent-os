@@ -132,15 +132,45 @@ if [ -z "$TASK_ID" ]; then
   fi
 fi
 
-# Resolución de fallback determinista solicitada
-BASE_REF="${BASE:-$(git merge-base HEAD origin/main 2>/dev/null || git merge-base HEAD main 2>/dev/null || git rev-parse HEAD~1 2>/dev/null || echo "HEAD")}"
-# Fail-closed (T-280): sin base resoluble no hay diff ni allowlist fiable -> FAIL.
+# Resolución de base robusta (T-280 FU2): validar cada candidato con
+# `git rev-parse --verify CAND^{commit}` antes de aceptarlo; nunca aceptar la
+# salida parcial de un comando fallido (p.ej. `git rev-parse HEAD~1` en un repo
+# de 1 commit imprime "HEAD~1" por stdout y falla: la sustitución anterior
+# capturaba "HEAD~1\nHEAD" como BASE_REF multilínea inválida en CI).
 BASE_PASS=true
 BASE_COMMIT=""
-if ! BASE_COMMIT=$(git rev-parse --verify "${BASE_REF}^{commit}" 2>/dev/null); then
-  BASE_PASS=false
-  BASE_COMMIT=""
+_sanitize_ref() { printf '%s' "$1" | tr -d '\r\n' | xargs 2>/dev/null || printf '%s' "$1"; }
+_try_base_ref() {
+  local cand
+  cand=$(_sanitize_ref "$1")
+  [ -n "$cand" ] || return 1
+  git rev-parse --verify "${cand}^{commit}" >/dev/null 2>&1 || return 1
+  printf '%s' "$cand"
+}
+if [ -n "$BASE" ]; then
+  # --base explícito: si no es resoluble -> FAIL (sin fallback silencioso).
+  BASE_REF="$(_sanitize_ref "$BASE")"
+  if BASE_COMMIT=$(git rev-parse --verify "${BASE_REF}^{commit}" 2>/dev/null) && [ -n "$BASE_COMMIT" ]; then
+    BASE_PASS=true
+  else
+    BASE_PASS=false
+    BASE_COMMIT=""
+  fi
+else
+  BASE_REF=""
+  for _cand in "$(git merge-base HEAD origin/main 2>/dev/null || true)" "$(git merge-base HEAD main 2>/dev/null || true)" "HEAD~1" "HEAD"; do
+    if BASE_REF=$(_try_base_ref "$_cand"); then break; fi
+    BASE_REF=""
+  done
+  if [ -n "$BASE_REF" ] && BASE_COMMIT=$(git rev-parse --verify "${BASE_REF}^{commit}" 2>/dev/null) && [ -n "$BASE_COMMIT" ]; then
+    BASE_PASS=true
+  else
+    BASE_PASS=false
+    BASE_COMMIT=""
+    [ -z "$BASE_REF" ] && BASE_REF="HEAD"
+  fi
 fi
+unset -f _sanitize_ref _try_base_ref 2>/dev/null || true
 
 log() {
   if [ "$JSON_MODE" = false ]; then
