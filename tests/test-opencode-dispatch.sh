@@ -1,5 +1,8 @@
 #!/bin/bash
 
+# T-280: esta suite usa stubs VERIFY_GOAL_BIN/WORKTREE_DISPATCH_BIN en mktemp;
+# se declara modo test para que la guardia del dispatcher los honre.
+export AGENT_OS_TEST_MODE=1
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export OPENCODE_BIN="$REPO_ROOT/scripts/agent/opencode-dispatch.sh"
 STUB_DIR=$(mktemp -d)

@@ -52,7 +52,7 @@ Opciones:
   --skip-tests            Omite la ejecución de tests.
   --skip-security         Omite el escaneo heurístico de seguridad (security-scan.sh).
   --allow-dirty           Permite working tree con cambios sin commitear (modo WIP).
-  --strict                Exige allowlist declarada (sin ella, FAIL en caja).
+  --strict                Compat: sin allowlist ya es FAIL siempre (T-280); no degrada la caja.
   --json                  Emite únicamente JSON plano a stdout.
   -h, --help              Muestra esta ayuda.
 EOF
@@ -132,8 +132,45 @@ if [ -z "$TASK_ID" ]; then
   fi
 fi
 
-# Resolución de fallback determinista solicitada
-BASE_REF="${BASE:-$(git merge-base HEAD origin/main 2>/dev/null || git merge-base HEAD main 2>/dev/null || git rev-parse HEAD~1 2>/dev/null || echo "HEAD")}"
+# Resolución de base robusta (T-280 FU2): validar cada candidato con
+# `git rev-parse --verify CAND^{commit}` antes de aceptarlo; nunca aceptar la
+# salida parcial de un comando fallido (p.ej. `git rev-parse HEAD~1` en un repo
+# de 1 commit imprime "HEAD~1" por stdout y falla: la sustitución anterior
+# capturaba "HEAD~1\nHEAD" como BASE_REF multilínea inválida en CI).
+BASE_PASS=true
+BASE_COMMIT=""
+_sanitize_ref() { printf '%s' "$1" | tr -d '\r\n' | xargs 2>/dev/null || printf '%s' "$1"; }
+_try_base_ref() {
+  local cand
+  cand=$(_sanitize_ref "$1")
+  [ -n "$cand" ] || return 1
+  git rev-parse --verify "${cand}^{commit}" >/dev/null 2>&1 || return 1
+  printf '%s' "$cand"
+}
+if [ -n "$BASE" ]; then
+  # --base explícito: si no es resoluble -> FAIL (sin fallback silencioso).
+  BASE_REF="$(_sanitize_ref "$BASE")"
+  if BASE_COMMIT=$(git rev-parse --verify "${BASE_REF}^{commit}" 2>/dev/null) && [ -n "$BASE_COMMIT" ]; then
+    BASE_PASS=true
+  else
+    BASE_PASS=false
+    BASE_COMMIT=""
+  fi
+else
+  BASE_REF=""
+  for _cand in "$(git merge-base HEAD origin/main 2>/dev/null || true)" "$(git merge-base HEAD main 2>/dev/null || true)" "HEAD~1" "HEAD"; do
+    if BASE_REF=$(_try_base_ref "$_cand"); then break; fi
+    BASE_REF=""
+  done
+  if [ -n "$BASE_REF" ] && BASE_COMMIT=$(git rev-parse --verify "${BASE_REF}^{commit}" 2>/dev/null) && [ -n "$BASE_COMMIT" ]; then
+    BASE_PASS=true
+  else
+    BASE_PASS=false
+    BASE_COMMIT=""
+    [ -z "$BASE_REF" ] && BASE_REF="HEAD"
+  fi
+fi
+unset -f _sanitize_ref _try_base_ref 2>/dev/null || true
 
 log() {
   if [ "$JSON_MODE" = false ]; then
@@ -184,43 +221,33 @@ if [ -n "$ALLOWLIST_FILE" ] && [ -f "$ALLOWLIST_FILE" ]; then
   done < "$ALLOWLIST_FILE"
 fi
 
-# C. Fallback: desde .agent-session.lock
-if [ ${#ALLOWLIST[@]} -eq 0 ] && [ -f ".agent-session.lock" ]; then
-  while IFS= read -r item; do
-    [ -n "$item" ] && ALLOWLIST+=("$item")
-  done < <(python3 -c "
-import json
-try:
-    d = json.load(open('.agent-session.lock'))
-    for f in d.get('authorized_files', []):
-        print(f)
-except Exception:
-    pass
-" 2>/dev/null || true)
-fi
-
-# D. Fallback: desde .agents/tasks/task-${TASK_ID}.md (y variantes)
-TASK_FILES=(".agents/tasks/task-${TASK_ID}.md" ".agents/tasks/task-${TASK_ID#T-}.md" ".agents/tasks/_archived/task-${TASK_ID#T-}.md")
-for TASK_FILE in "${TASK_FILES[@]}"; do
-  if [ ${#ALLOWLIST[@]} -eq 0 ] && [ -f "$TASK_FILE" ]; then
-    in_box=false
-    while IFS= read -r line; do
-      if [[ "$line" =~ ^##[[:space:]]*Caja[[:space:]]*de[[:space:]]*archivos ]]; then
-        in_box=true
-        continue
-      elif [[ "$line" =~ ^##[[:space:]] ]] && [ "$in_box" = true ]; then
-        break
+# C/D. Allowlist desde la BASE (T-280): `git show $BASE_REF:<task_rel>`.
+# Prohibido leer el working tree editable (.agent-session.lock / task local):
+# el worker podría ampliar su propia caja. Sin task en la base -> FAIL (caja vacía).
+declare -a ALLOWLIST_SRC_TASKS=(".agents/tasks/task-${TASK_ID}.md" ".agents/tasks/task-${TASK_ID#T-}.md" ".agents/tasks/_archived/task-${TASK_ID#T-}.md")
+if [ ${#ALLOWLIST[@]} -eq 0 ]; then
+  if [ -n "$BASE_COMMIT" ]; then
+    for TASK_FILE in "${ALLOWLIST_SRC_TASKS[@]}"; do
+      if git cat-file -e "${BASE_COMMIT}:${TASK_FILE}" 2>/dev/null; then
+        in_box=false
+        while IFS= read -r line; do
+          if [[ "$line" =~ ^##[[:space:]]*Caja[[:space:]]*de[[:space:]]*archivos ]]; then
+            in_box=true
+            continue
+          elif [[ "$line" =~ ^##[[:space:]] ]] && [ "$in_box" = true ]; then
+            break
+          fi
+          if [ "$in_box" = true ] && [[ "$line" =~ ^[[:space:]]*-[[:space:]]*\`([^\`]+)\` ]]; then
+            ALLOWLIST+=("${BASH_REMATCH[1]}")
+          fi
+        done < <(git show "${BASE_COMMIT}:${TASK_FILE}" 2>/dev/null || true)
+        if [ ${#ALLOWLIST[@]} -gt 0 ]; then
+          break
+        fi
       fi
-      if [ "$in_box" = true ] && [[ "$line" =~ ^[[:space:]]*-[[:space:]]*\`([^\`]+)\` ]]; then
-        ALLOWLIST+=("${BASH_REMATCH[1]}")
-      fi
-    done < "$TASK_FILE"
-    # Si encontramos allowlist, no seguir buscando
-    if [ ${#ALLOWLIST[@]} -gt 0 ]; then
-      break
-    fi
+    done
   fi
-done
+fi
 
 # Eliminar duplicados en ALLOWLIST
 if [ ${#ALLOWLIST[@]} -gt 0 ]; then
@@ -277,17 +304,22 @@ for modified in "${MODIFIED_FILES[@]}"; do
   fi
 done
 
-# Validación de caja: si no hay allowlist declarada
+# T-280: el diff no puede tocar el propio task file (la caja se lee de la base).
+for _task_rel in "${ALLOWLIST_SRC_TASKS[@]}"; do
+  for modified in "${MODIFIED_FILES[@]}"; do
+    if [ "$modified" = "$_task_rel" ]; then
+      _dup=false
+      for _v in "${VIOLATIONS[@]}"; do [ "$_v" = "Diff toca el task file de la propia tarea: $modified" ] && _dup=true; done
+      [ "$_dup" = false ] && VIOLATIONS+=("Diff toca el task file de la propia tarea: $modified")
+    fi
+  done
+done
+
+# Validación de caja: caja vacía = FAIL siempre (T-280; --strict queda como compat).
 if [ ${#ALLOWLIST[@]} -eq 0 ]; then
-  if [ "$STRICT_MODE" = true ]; then
-    ALLOWLIST_PASS=false
-    VIOLATIONS+=("Sin allowlist declarada (--strict exige allowlist)")
-    log "❌ VIOLACIÓN DETECTADA: Sin allowlist declarada (modo --strict activo)"
-  else
-    ALLOWLIST_PASS=true
-    VIOLATIONS=()
-    log "⚠️ Sin allowlist declarada — omitiendo validación de caja (usa --strict para exigirla)"
-  fi
+  ALLOWLIST_PASS=false
+  VIOLATIONS+=("Sin allowlist declarada (caja vacía: FAIL siempre, con o sin --strict)")
+  log "❌ VIOLACIÓN DETECTADA: Sin allowlist declarada (caja vacía = FAIL siempre)"
 elif [ ${#VIOLATIONS[@]} -gt 0 ]; then
   ALLOWLIST_PASS=false
   log "❌ VIOLACIÓN DETECTADA: Archivos fuera de la caja autorizada:"
@@ -348,7 +380,9 @@ if [ "$SKIP_TESTS" = false ]; then
       fi
     fi
   else
-    log "ℹ️  Sin runner de tests detectado, compuerta de tests omitida."
+    TESTS_PASS=false
+    VIOLATIONS+=("Sin runner de tests detectable (FAIL: nada de PASS vacuos)")
+    log "❌ Sin runner de tests detectable — FAIL (nada de PASS vacuos)."
   fi
 else
   log "⏩ Pruebas omitidas (--skip-tests)."
@@ -360,6 +394,9 @@ fi
 SECURITY_PASS=true
 if [ "$SKIP_SECURITY" = false ]; then
   SEC_SCRIPT="$ROOT_DIR/scripts/agent/security-scan.sh"
+  if [ "${SKIP_SECURITY:-}" = false ] && [ ! -x "$SEC_SCRIPT" ]; then
+    log "ℹ️  security-scan.sh no presente; compuerta omitida (tests/caja mandan)."
+  fi
   if [ -f "$SEC_SCRIPT" ] && [ -x "$SEC_SCRIPT" ]; then
     SEC_DIFF_OPT=()
     if [ -n "$BASE" ]; then
@@ -383,7 +420,11 @@ fi
 OVERALL_STATUS="PASS"
 FINAL_EXIT_CODE=0
 
-if [ "$ALLOWLIST_PASS" = false ] || [ "$TESTS_PASS" = false ] || [ "$SECURITY_PASS" = false ] || { [ "$WORKING_TREE_CLEAN" = false ] && [ "$ALLOW_DIRTY" = false ]; }; then
+if [ "$BASE_PASS" = false ]; then
+  VIOLATIONS+=("Base no resoluble: $BASE_REF (FAIL: nada de PASS vacuos)")
+  log "❌ Base no resoluble: $BASE_REF — FAIL."
+fi
+if [ "$BASE_PASS" = false ] || [ "$ALLOWLIST_PASS" = false ] || [ "$TESTS_PASS" = false ] || [ "$SECURITY_PASS" = false ] || { [ "$WORKING_TREE_CLEAN" = false ] && [ "$ALLOW_DIRTY" = false ]; }; then
   OVERALL_STATUS="FAIL"
   FINAL_EXIT_CODE=1
 fi

@@ -9,6 +9,12 @@ Historial de cambios y releases del núcleo de Agent OS.
 4. **Única fuente de verdad**: `changelog.md` es la única fuente canónica de versiones; no se duplica la versión estática en ningún otro archivo.
 5. **Breaking Changes**: Los cambios breaking incrementan `MAJOR` (ej. `2.0.0`), documentándose con su correspondiente ADR en `docs/adrs/`.
 
+## [Unreleased]
+
+### ✨ Features
+
+- feat(verify-goal): juez fail-closed — allowlist desde la base, sin PASS vacuos (T-280)
+
 ## [1.48.0] — sprint-53 — 2026-12-13
 
 ### ✨ Features
