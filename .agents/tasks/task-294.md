@@ -23,3 +23,16 @@ largas.
 - Test determinista rojo→verde por subcomando con fixtures.
 - La skill orchestrator indica usar sprint-step.sh para las
   transiciones cubiertas en vez de comandos sueltos.
+
+## Ampliación (auditoría de tokens del coordinador, 2026-12-15)
+
+Subcomandos adicionales: `amplify-box` (ampliar caja en base → PR →
+CI → merge → rebase) y `merge-close` (evaluar → mergear → cerrar →
+despachar siguiente), JSON de una línea por transición. Además:
+`evaluate --wait-ci` con poll interno y estado PENDING distinto de
+FAIL; digest de arranque por script en vez de leer AGENTS + skill +
+session-start completos; contrato `--json/--quiet` en suites y
+checks, detalle solo en fallo a fichero; `--model auto`
+determinista desde inventario/denylist para que el coordinador no
+lea el inventario; `report` generado desde registros. Registrar
+transiciones en el ledger para medir el ahorro.
