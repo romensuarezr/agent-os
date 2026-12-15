@@ -6,7 +6,7 @@
 ## Tareas
 | ID | Descripción | Tamaño | Estado | Dependencias | Task file |
 |---|---|:---:|---|---|---|
-| T-280 | Juez fail-closed: allowlist leída de la base, tocar el task file = violación, caja vacía = FAIL siempre, sin PASS vacuos, binarios no sustituibles por entorno fuera de tests | M | ⬜ Pendiente | — | `.agents/tasks/task-280.md` |
+| T-280 | Juez fail-closed: allowlist leída de la base, tocar el task file = violación, caja vacía = FAIL siempre, sin PASS vacuos, binarios no sustituibles por entorno fuera de tests | M | ✅ Hecho | — | `.agents/tasks/task-280.md` |
 | T-281 | `--worktree` validado contra registro y gate plan-en-base + dependencias; test de comportamiento del gate | M | ⬜ Pendiente | — | `.agents/tasks/task-281.md` |
 | T-282 | `merge-conditional.sh`: las seis condiciones del Régimen A (§11.1) verificadas en código, fail-closed ante ausencia o evidencia insuficiente | L | ⬜ Pendiente | T-280 | `.agents/tasks/task-282.md` |
 | T-283 | Precedencia §8/§11.1 declarada en la skill orchestrator + flag fail-closed en `promote-to-main.sh` | S | ⬜ Pendiente | T-282 | `.agents/tasks/task-283.md` |
