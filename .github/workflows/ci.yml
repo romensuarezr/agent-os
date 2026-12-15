@@ -1,0 +1,28 @@
+name: "Agent OS CI"
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  # T-290: solo el runner unificado (conteo > 0). Sin duplicar lo que ya
+  # corre en agent-os-hygiene.yml en main: job "Control Plane"
+  # (validate-control-plane) y job "Suites (discovery)" (descubrimiento
+  # de suites). Este workflow convive con ellos sin repetir esos jobs.
+  ci:
+    name: Python tests (unified runner)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install pyyaml
+        run: python3 -m pip install --quiet pyyaml
+
+      - name: Run Python tests (unified runner)
+        run: python3 tests/run-all-python-tests.py
