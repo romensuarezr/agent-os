@@ -18,7 +18,7 @@ for arg in "$@"; do
       "[TASK_ID]                Identificador opcional de la tarea (por defecto se deduce del nombre de la rama feat/T-XXX-...)" \
       "[mensaje]                Mensaje opcional de commit (por defecto: 'tipo(TASK_ID): descripcion')" \
       "-m, --message            Flag alternativo para especificar el mensaje de commit" \
-      "--skip-diff-review       Omite la compuerta de evaluación de diff previa al commit" \
+      "--skip-diff-review       Omite la compuerta de evaluación de diff previa al commit (no aplica en Régimen Desatendido A sellado en el sprint: el juez es obligatorio, T-287)" \
       "-h, --help               Muestra este mensaje de ayuda" \
       "ejemplo: bash scripts/agent/close-task.sh" \
       "ejemplo: bash scripts/agent/close-task.sh \"feat(scope): descripcion\"" \
@@ -112,6 +112,151 @@ if [ ! -f "$TASK_FILE" ]; then
   echo -e "${RED}❌ ERROR: No encontrado: $TASK_FILE${NC}"
   echo -e "${RED}Guía: Verifica si la tarea ya fue archivada en .agents/tasks/_archived/ o si el número en el nombre de la rama es correcto.${NC}"
   exit 1
+fi
+
+# 1a. Caja declarada + verificación previa de juez (T-287)
+# La caja del task file es la única fuente de staging (§2) y el juez debe dar
+# PASS ANTES de marcar ✅ en sprint/task (§1b). Equivalente al juez ya usado en
+# el repo: la compuerta de diff con deliberate-plan.sh --diff; CONSENSO = PASS.
+# SIN_REVISOR (deliberation ausente o con veredicto SIN_REVISOR) bloquea el
+# cierre en régimen desatendido sin tocar sprint ni task file.
+# Régimen desatendido = sprint que contiene la tarea con el Régimen
+# Desatendido sellado en planning (mención de régimen desatendido/Opción D),
+# o AGENT_OS_UNATTENDED=1 explícito. Sin régimen sellado (repos legacy o
+# sandboxes sin declaración) se conserva el comportamiento histórico de la
+# compuerta de diff (SIN_REVISOR degrada con aviso, §1a rama inferior).
+CAJA_FILES=""
+if [ -f "$TASK_FILE" ]; then
+  CAJA_FILES=$(awk '/^##[[:space:]]+Caja[[:space:]]+de[[:space:]]+archivos/{f=1;next} /^##[[:space:]]/{if(f) exit} f' "$TASK_FILE" 2>/dev/null | sed -n -e 's/^[[:space:]]*-[[:space:]]*`\([^`]*\)`.*/\1/p' -e 's/^[[:space:]]*-[[:space:]]*\([A-Za-z0-9_][A-Za-z0-9_.\/-]*\)[[:space:]]*$/\1/p' || true)
+fi
+
+UNATTENDED_REGIME=false
+if [ "${AGENT_OS_UNATTENDED:-0}" = "1" ]; then
+  UNATTENDED_REGIME=true
+else
+  for _sprint_cand in "$ROOT"/docs/sprints/sprint-*.md "$ROOT"/docs/sprints/_archived/sprint-*.md; do
+    [ -f "$_sprint_cand" ] || continue
+    case "$_sprint_cand" in *-research.md|*-report.md|*-trial.md|*-demo.md) continue ;; esac
+    if grep -qE "^\|[[:space:]]*(\*\*)?${TASK_ID}(\*\*)?" "$_sprint_cand" 2>/dev/null \
+       && grep -qiE "régimen|regimen" "$_sprint_cand" 2>/dev/null \
+       && grep -qiE "desatendid|opción d|opcion d" "$_sprint_cand" 2>/dev/null; then
+      UNATTENDED_REGIME=true
+      break
+    fi
+  done
+fi
+
+DELIB_TASK_FILE="$ROOT/.agents/context/deliberation-${TASK_ID}.json"
+DELIB_GENERIC_FILE="$ROOT/.agents/context/plan-deliberation.json"
+DELIB_ACTIVE_FILE=""
+[ -f "$DELIB_TASK_FILE" ] && DELIB_ACTIVE_FILE="$DELIB_TASK_FILE"
+if [ -z "$DELIB_ACTIVE_FILE" ] && [ -f "$DELIB_GENERIC_FILE" ]; then
+  DELIB_ACTIVE_FILE="$DELIB_GENERIC_FILE"
+fi
+# Evidencia explícita previa: en régimen desatendido, una deliberation
+# SIN_REVISOR bloquea siempre, incluso con --skip-diff-review (el revisor ya
+# se pronunció y no responde). Sin régimen sellado se conserva la degradación
+# histórica de la compuerta de diff (§1a rama inferior).
+if [ "$UNATTENDED_REGIME" = "true" ] && [ -n "$DELIB_ACTIVE_FILE" ]; then
+  DELIB_VERDICT_PRE=$(python3 -c 'import json, sys
+try:
+    print(json.load(open(sys.argv[1])).get("verdict", ""))
+except Exception:
+    print("")' "$DELIB_ACTIVE_FILE" 2>/dev/null || echo "")
+  if [ "$DELIB_VERDICT_PRE" = "SIN_REVISOR" ]; then
+    RED='\033[0;31m'
+    NC='\033[0m'
+    echo -e "${RED}❌ CIERRE BLOQUEADO (T-287): deliberation ${DELIB_ACTIVE_FILE} con veredicto SIN_REVISOR.${NC}" >&2
+    echo -e "${RED}   Sin revisor no hay cierre en régimen desatendido: parada a humano, sin tocar sprint ni task file.${NC}" >&2
+    exit 1
+  fi
+fi
+
+# En régimen desatendido el juez es obligatorio: --skip-diff-review no puede
+# eludir la verificación previa ni el bloqueo SIN_REVISOR (T-287).
+if [ "$UNATTENDED_REGIME" = "true" ] && [ "${SKIP_DIFF_REVIEW:-0}" = "1" ]; then
+  RED='\033[0;31m'; NC='\033[0m'
+  echo -e "${RED}❌ CIERRE BLOQUEADO (T-287): --skip-diff-review no aplica en Régimen Desatendido.${NC}" >&2
+  echo -e "${RED}   Sin verificación previa de juez PASS no se marca ✅ ni se archiva: parada a humano.${NC}" >&2
+  exit 1
+fi
+
+# Compuerta de evaluación de diff previa al commit (histórica §1c, T-253),
+# ahora ejecutada como verificación de juez ANTES de cualquier marcado (§1b).
+if [ "${SKIP_DIFF_REVIEW:-0}" != "1" ]; then
+  DELIBERATE_SCRIPT="$SCRIPT_DIR/deliberate-plan.sh"
+  if [ -f "$DELIBERATE_SCRIPT" ] && [ -x "$DELIBERATE_SCRIPT" ]; then
+    echo "🔍 [Compuerta Pre-Merge] Evaluando diff de $TASK_ID con deliberate-plan.sh --diff..."
+    MERGE_BASE="$(git -C "$ROOT" merge-base HEAD multi-agent 2>/dev/null || echo "")"
+    HEAD_COMMIT="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo "")"
+    if [ -n "$MERGE_BASE" ] && [ "$MERGE_BASE" != "$HEAD_COMMIT" ]; then
+      BASE_REF="$MERGE_BASE"
+    else
+      BASE_REF="HEAD"
+    fi
+
+    # Intent-to-add acotado a la caja + task file (T-287): nuevos ficheros de
+    # la caja visibles para el diff sin stagear ciegamente todo el árbol.
+    for _cf in $CAJA_FILES; do
+      git -C "$ROOT" add -N -- "$_cf" 2>/dev/null || true
+    done
+    git -C "$ROOT" add -N -- ".agents/tasks/task-${TASK_NUM}.md" 2>/dev/null || true
+
+    DIFF_ERR="$(mktemp)"
+    if ! DIFF_VERDICT_JSON="$(bash "$DELIBERATE_SCRIPT" --task-id "$TASK_ID" --diff "$BASE_REF" --json 2>"$DIFF_ERR")"; then
+      RED='\033[0;31m'; NC='\033[0m'
+      echo -e "${RED}❌ ERROR (Compuerta Pre-Merge): Falló la ejecución de deliberate-plan.sh (fail-closed).${NC}" >&2
+      [ -s "$DIFF_ERR" ] && cat "$DIFF_ERR" >&2
+      rm -f "$DIFF_ERR"
+      exit 1
+    fi
+    rm -f "$DIFF_ERR"
+
+    DIFF_VERDICT="$(python3 -c 'import json, sys
+try:
+    d = json.loads(sys.argv[1])
+    print(d.get("verdict", "ERROR"))
+except Exception:
+    print("ERROR")' "$DIFF_VERDICT_JSON" 2>/dev/null || echo "ERROR")"
+
+    if [ "$DIFF_VERDICT" = "CONSENSO" ]; then
+      echo "✅ Compuerta Pre-Merge superada: Veredicto diff $DIFF_VERDICT (juez PASS)"
+    elif [ "$DIFF_VERDICT" = "SIN_REVISOR" ] && [ "$UNATTENDED_REGIME" = "false" ]; then
+      echo "⚠️  Compuerta Pre-Merge: Revisor offline (SIN_REVISOR), avanzando con verificación de centinelas."
+    elif [ "$DIFF_VERDICT" = "SIN_REVISOR" ]; then
+      RED='\033[0;31m'
+      NC='\033[0m'
+      echo -e "${RED}❌ CIERRE BLOQUEADO (T-287): juez SIN_REVISOR en régimen desatendido.${NC}" >&2
+      echo -e "${RED}   Deliberation ausente o sin veredicto: parada a humano, sin marcar ✅ ni archivar.${NC}" >&2
+      exit 1
+    else
+      RED='\033[0;31m'
+      YELLOW='\033[0;33m'
+      NC='\033[0m'
+      OBJECTIONS="$(python3 -c 'import json, sys
+try:
+    d = json.loads(sys.argv[1])
+    print("\n".join("  • " + str(o) for o in d.get("objections", [])))
+except Exception:
+    pass' "$DIFF_VERDICT_JSON" 2>/dev/null || true)"
+      CORRECTIONS="$(python3 -c 'import json, sys
+try:
+    d = json.loads(sys.argv[1])
+    print("\n".join("  • " + str(c) for c in d.get("corrections", [])))
+except Exception:
+    pass' "$DIFF_VERDICT_JSON" 2>/dev/null || true)"
+
+      echo -e "${RED}❌ CIERRE BLOQUEADO por compuerta de evaluación de diff (${DIFF_VERDICT}):${NC}"
+      [ -n "$OBJECTIONS" ] && echo -e "${RED}Objeciones del evaluador:${NC}\n$OBJECTIONS"
+      [ -n "$CORRECTIONS" ] && echo -e "${YELLOW}Correcciones requeridas:${NC}\n$CORRECTIONS"
+      if [ "$UNATTENDED_REGIME" = "true" ]; then
+        echo -e "${YELLOW}Guía: Corrige las desviaciones; en Régimen Desatendido no hay cierre sin juez PASS (--skip-diff-review no aplica).${NC}"
+      else
+        echo -e "${YELLOW}Guía: Corrige las desviaciones o ejecuta con --skip-diff-review si es una tarea documental excepcional.${NC}"
+      fi
+      exit 1
+    fi
+  fi
 fi
 
 # 1b. Guardia y auto-actualización determinista de estado en sprint file y task file ($0 tokens)
@@ -243,68 +388,8 @@ $_f"
   fi
 fi
 
-# 1c. Compuerta de Evaluación Pre-Merge de Diff (T-253)
-if [ "${SKIP_DIFF_REVIEW:-0}" != "1" ]; then
-  DELIBERATE_SCRIPT="$SCRIPT_DIR/deliberate-plan.sh"
-  if [ -f "$DELIBERATE_SCRIPT" ] && [ -x "$DELIBERATE_SCRIPT" ]; then
-    echo "🔍 [Compuerta Pre-Merge] Evaluando diff de $TASK_ID con deliberate-plan.sh --diff..."
-    MERGE_BASE="$(git -C "$ROOT" merge-base HEAD multi-agent 2>/dev/null || echo "")"
-    HEAD_COMMIT="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo "")"
-    if [ -n "$MERGE_BASE" ] && [ "$MERGE_BASE" != "$HEAD_COMMIT" ]; then
-      BASE_REF="$MERGE_BASE"
-    else
-      BASE_REF="HEAD"
-    fi
-
-    # Asegurar que nuevos ficheros aún no stageados sean visibles para git diff
-    git -C "$ROOT" add -N . 2>/dev/null || true
-
-    DIFF_ERR="$(mktemp)"
-    if ! DIFF_VERDICT_JSON="$(bash "$DELIBERATE_SCRIPT" --task-id "$TASK_ID" --diff "$BASE_REF" --json 2>"$DIFF_ERR")"; then
-      RED='\033[0;31m'; NC='\033[0m'
-      echo -e "${RED}❌ ERROR (Compuerta Pre-Merge): Falló la ejecución de deliberate-plan.sh (fail-closed).${NC}" >&2
-      [ -s "$DIFF_ERR" ] && cat "$DIFF_ERR" >&2
-      rm -f "$DIFF_ERR"
-      exit 1
-    fi
-    rm -f "$DIFF_ERR"
-
-    DIFF_VERDICT="$(python3 -c 'import json, sys
-try:
-    d = json.loads(sys.argv[1])
-    print(d.get("verdict", "ERROR"))
-except Exception:
-    print("ERROR")' "$DIFF_VERDICT_JSON" 2>/dev/null || echo "ERROR")"
-
-    if [ "$DIFF_VERDICT" = "CONSENSO" ]; then
-      echo "✅ Compuerta Pre-Merge superada: Veredicto diff $DIFF_VERDICT"
-    elif [ "$DIFF_VERDICT" = "SIN_REVISOR" ]; then
-      echo "⚠️  Compuerta Pre-Merge: Revisor offline (SIN_REVISOR), avanzando con verificación de centinelas."
-    else
-      RED='\033[0;31m'
-      YELLOW='\033[0;33m'
-      NC='\033[0m'
-      OBJECTIONS="$(python3 -c 'import json, sys
-try:
-    d = json.loads(sys.argv[1])
-    print("\n".join("  • " + str(o) for o in d.get("objections", [])))
-except Exception:
-    pass' "$DIFF_VERDICT_JSON" 2>/dev/null || true)"
-      CORRECTIONS="$(python3 -c 'import json, sys
-try:
-    d = json.loads(sys.argv[1])
-    print("\n".join("  • " + str(c) for c in d.get("corrections", [])))
-except Exception:
-    pass' "$DIFF_VERDICT_JSON" 2>/dev/null || true)"
-
-      echo -e "${RED}❌ CIERRE BLOQUEADO por compuerta de evaluación de diff (${DIFF_VERDICT}):${NC}"
-      [ -n "$OBJECTIONS" ] && echo -e "${RED}Objeciones del evaluador:${NC}\n$OBJECTIONS"
-      [ -n "$CORRECTIONS" ] && echo -e "${YELLOW}Correcciones requeridas:${NC}\n$CORRECTIONS"
-      echo -e "${YELLOW}Guía: Corrige las desviaciones o ejecuta con --skip-diff-review si es una tarea documental excepcional.${NC}"
-      exit 1
-    fi
-  fi
-fi
+# 1c. (T-287) La compuerta de diff/juez se ejecutó en §1a, antes de cualquier
+# marcado ✅ (§1b) y del auto-marcado del task file. Aquí no se repite.
 
 # 1d. Eliminar lock ANTES del stage (evita que quede incluido en el commit)
 if [ -f "$LOCK" ]; then
@@ -321,8 +406,34 @@ source "$SCRIPT_DIR/lib/verify-commit.sh" 2>/dev/null || {
     exit 1
 }
 
-# 2. Stage de todo lo modificado (código + docs ya editados por el agente)
-git -C "$ROOT" add -A
+# 2. Stage acotado a la caja (T-287): NUNCA un stage ciego de todo el árbol. Solo se stagean
+# los archivos declarados en la sección "Caja de archivos" del task file
+# (§1a) más el propio task file que se va a archivar; el sprint file, su
+# enlace a _archived/ y el design digest los stagea explícitamente el propio
+# script más abajo (§4b/§4c). Lo demás del working tree NO entra al commit.
+for _cf in $CAJA_FILES; do
+  if [ -e "$ROOT/$_cf" ] || git -C "$ROOT" ls-files --error-unmatch --cached -- "$_cf" >/dev/null 2>&1; then
+    git -C "$ROOT" add -- "$_cf"
+  fi
+done
+git -C "$ROOT" add -- ".agents/tasks/task-${TASK_NUM}.md"
+# Retirar cualquier intent-to-add previo fuera de la caja (dejado por la
+# compuerta §1a solo acota dentro de la caja, pero un add -N histórico podría
+# seguir vivo en el índice y colarse como fichero vacío en el commit).
+git -C "$ROOT" diff --cached --name-only 2>/dev/null | while IFS= read -r _staged; do
+  [ -n "$_staged" ] || continue
+  _blob=$(git -C "$ROOT" ls-files -s -- "$_staged" 2>/dev/null | awk '{print $2}')
+  [ "$_blob" = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391" ] || continue
+  case "
+$CAJA_FILES
+.agents/tasks/task-${TASK_NUM}.md
+" in
+    *"
+$_staged
+"*) ;;
+    *) git -C "$ROOT" reset -q -- "$_staged" 2>/dev/null || true ;;
+  esac
+done
 
 # 2b. Firewall anti-duplicación antes de cerrar (fail-soft)
 INVENTORY_CHECK="$SCRIPT_DIR/inventory-check.sh"
@@ -364,7 +475,12 @@ echo "📦 Task file archivado en _archived/"
 # Idempotente: si ya apunta al destino nuevo, no se toca nada.
 TASK_BASENAME="$(basename "$TASK_FILE")"
 LINK_UPDATED=false
-if [ -n "$SPRINT_ACTIVE" ] && [ -f "$SPRINT_ACTIVE" ]; then
+# El sprint file lo modifica este propio script (§1b: marca ✅/estado; §4b:
+# enlace a _archived/): se stagea explícitamente, nunca stage ciego (§2).
+if [ -n "${SPRINT_ACTIVE:-}" ] && [ -f "$SPRINT_ACTIVE" ]; then
+    git -C "$ROOT" add -- "$SPRINT_ACTIVE" 2>/dev/null || true
+fi
+if [ -n "${SPRINT_ACTIVE:-}" ] && [ -f "$SPRINT_ACTIVE" ]; then
     UPDATE_RESULT=$(python3 -c '
 import sys, re
 
