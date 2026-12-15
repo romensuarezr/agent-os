@@ -67,3 +67,27 @@ de tarea (documentación, código, tests, revisión) mide éxito y
 latencia de los modelos `tool_ok` del inventario y genera la tabla
 en `.agents/config/routing-policy.yaml` con fecha. Sin benchmark
 fresco, `--model auto` cae a parada a humano.
+
+## Planning y arranque deterministas (auditoría 2026-12-15)
+
+- `materialize-sprint.sh`: propuesta aprobada en JSON → sprint
+  file, task files y roadmap desde las plantillas existentes,
+  parseando el roadmap por secciones conocidas, insertando solo
+  donde toca y abortando si el formato no casa; valida completitud
+  (sprint+research+tasks+roadmap) antes de entregar.
+- Extractos por script: candidatas parseadas, changelog buscado
+  por keywords dentro del script, research recortado a la
+  subsección de la tarea.
+- `derive-lanes.py`: DAG y carriles desde dependencias y cajas.
+- `check-inbox.sh --json`: cruce determinista; el modelo clasifica
+  solo lo ambiguo.
+- Ventanas de decisión por plantilla generada; norma en un solo
+  sitio y referencia.
+- Plan-draft generado desde el task file; `check-sprint --next
+  --json`; spillover desde checkboxes; esqueleto de research por
+  `scout.sh`.
+- Telemetría: cada transición escribe en el ledger comando,
+  duración, resultado y tamaño de salida.
+- Prueba e2e antes de uso real: fixtures rojo→verde por script,
+  sprint de prueba en repo desechable con el flujo completo, y
+  solo entonces entra en el flujo real.
