@@ -1,7 +1,7 @@
 # Sprint 54 — Endurecimiento del core: juez fail-closed y merge condicional verificable
 
 ## Estado
-🟡 En curso
+✅ Completado
 
 ## Tareas
 | ID | Descripción | Tamaño | Estado | Dependencias | Task file |
@@ -10,7 +10,7 @@
 | T-281 | `--worktree` validado contra registro y gate plan-en-base + dependencias; test de comportamiento del gate | M | ✅ Hecho | — | `.agents/tasks/task-281.md` |
 | T-282 | `merge-conditional.sh`: las seis condiciones del Régimen A (§11.1) verificadas en código, fail-closed ante ausencia o evidencia insuficiente | L | ✅ Hecho | T-280 | `.agents/tasks/task-282.md` |
 | T-283 | Precedencia §8/§11.1 declarada en la skill orchestrator + flag fail-closed en `promote-to-main.sh` | S | ✅ Hecho | T-282 | `.agents/tasks/task-283.md` |
-| T-284 | CI que descubra y corra todas las suites de `tests/` y `tests/ops/` + test de comportamiento de `security-scan.sh` y del gate plan-en-base en CI | M | ⬜ Pendiente | T-281 | `.agents/tasks/task-284.md` |
+| T-284 | CI que descubra y corra todas las suites de `tests/` y `tests/ops/` + test de comportamiento de `security-scan.sh` y del gate plan-en-base en CI | M | ✅ Hecho | T-281 | `.agents/tasks/task-284.md` |
 
 ## Régimen Operativo del Sprint
 - **Régimen**: Desatendida (Régimen A)
