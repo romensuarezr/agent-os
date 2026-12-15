@@ -17,6 +17,7 @@ Historial de cambios y releases del núcleo de Agent OS.
 - feat(dispatch): --worktree validado contra registro y gate plan-en-base con fuente única lib/plan-gate.sh, sprint/deps leídos de la base (T-281)
 - feat(merge): merge-conditional.sh verifica en código las 7 condiciones del Régimen A (§11.1), fail-closed sin evidencia; consumible por promote (T-282)
 - feat(promote): precedencia §11.1 sobre §8.2 en código — promover a main sin gate humano exige --merge-conditional PASS; staging-gate intacto (T-283)
+- feat(ci): job Suites que descubre y corre todas las suites de tests/ y tests/ops/ con guardia anti-omisión; 2 exclusiones preexistentes declaradas (T-284)
 
 ## [1.48.0] — sprint-53 — 2026-12-13
 

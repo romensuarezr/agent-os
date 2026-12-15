@@ -76,13 +76,23 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd -P || pwd)"
 
 # Detección de versión canónica del core (solo si se ejecuta con --path o desde un clon del core)
+# El core canónico es el repo que CONTAINS this copy of audit-child.sh
+# ($SCRIPT_DIR/../..). Si se audita un satélite con la copia instalada DENTRO
+# del satélite (p. ej. tests de distribución ciega), esa copia "vive" en el
+# propio satélite: su VERSION (scaffold 0.1.0) NO es la canónica y compararla
+# contra el ledger (versión del core que instaló) deja el satélite en DRIFT
+# permanente. Por eso el core solo se declara canónico si además el destino
+# auditado NO es ese mismo repo (TARGET_DIR != CANDIDATE_CORE) o si el script
+# se ejecuta desde fuera del destino vía AGENT_OS_PATH.
 CANONICAL_CORE_DIR=""
 CANONICAL_VERSION=""
 if [[ "$EXPLICIT_PATH" == true ]]; then
     # Cuando se invoca explícitamente con --path, verificar si el script vive dentro de un core
     CANDIDATE_CORE="$(cd "$SCRIPT_DIR/../.." 2>/dev/null && pwd -P || true)"
     if [ -n "$CANDIDATE_CORE" ] && [ -f "$CANDIDATE_CORE/VERSION" ] && [ -f "$CANDIDATE_CORE/AGENTS.md" ]; then
-        CANONICAL_CORE_DIR="$CANDIDATE_CORE"
+        if [ "$TARGET_DIR" != "$CANDIDATE_CORE" ]; then
+            CANONICAL_CORE_DIR="$CANDIDATE_CORE"
+        fi
     fi
 elif [ -n "${AGENT_OS_PATH:-}" ] && [ -f "${AGENT_OS_PATH}/VERSION" ]; then
     CANONICAL_CORE_DIR="${AGENT_OS_PATH}"

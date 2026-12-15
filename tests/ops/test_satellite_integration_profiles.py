@@ -49,7 +49,7 @@ class TestSatelliteIntegrationProfiles(unittest.TestCase):
         self.repo_dir = os.path.join(tempfile.mkdtemp(), "test-repo")
         os.makedirs(self.repo_dir)
         os.chdir(self.repo_dir)
-        subprocess.run(["git", "init"], capture_output=True, check=True)
+        subprocess.run(["git", "init", "-b", "main"], capture_output=True, check=True)
         subprocess.run(
             ["git", "config", "user.email", "test@test.com"], capture_output=True
         )

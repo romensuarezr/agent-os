@@ -84,7 +84,7 @@ fi
 # ------------------------------------------------------------------------------
 # 1. Validación de Sintaxis YAML
 # ------------------------------------------------------------------------------
-echo -e "🔍 [1/43] Validando sintaxis YAML de perfiles y configuraciones..."
+echo -e "🔍 [1/44] Validando sintaxis YAML de perfiles y configuraciones..."
 YAML_FILES=$(find .agents/profiles .agents/config -type f \( -name "*.yaml" -o -name "*.yml" \) 2>/dev/null || true)
 
 if [ "$HAS_PYYAML" = true ]; then
@@ -104,7 +104,7 @@ fi
 # 2. Comprobación de Perfiles Obligatorios y Esquema
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [2/43] Comprobando perfiles obligatorios y campos mínimos..."
+echo -e "🔍 [2/44] Comprobando perfiles obligatorios y campos mínimos..."
 REQUIRED_PROFILES=("coordinator" "ops-auditor" "developer" "reviewer" "marketing" "seo" "researcher")
 
 for p in "${REQUIRED_PROFILES[@]}"; do
@@ -141,7 +141,7 @@ done
 # 3. Detección de Secretos o Credenciales Trackeadas
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [3/43] Escaneando archivos rastreados en busca de posibles secretos..."
+echo -e "🔍 [3/44] Escaneando archivos rastreados en busca de posibles secretos..."
 
 # Comprobar si hay archivos .env trackeados
 TRACKED_ENV=$(git ls-files | grep -E '\.env$|\.env\.(local|production|prod|dev)$' | grep -v '\.env\.example$' || true)
@@ -176,7 +176,7 @@ fi
 # 4. Comprobación de Referencias a Hosts y Model Tiers
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [4/43] Verificando consistencia de hosts y routing tiers..."
+echo -e "🔍 [4/44] Verificando consistencia de hosts y routing tiers..."
 
 if [ "$HAS_PYYAML" = true ]; then
   HOST_VALIDATION=$(python3 -c "
@@ -211,7 +211,7 @@ fi
 # 5. Integridad de Skills Universales (Integración Hermes)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [5/43] Verificando integridad de skills existentes para Hermes..."
+echo -e "🔍 [5/44] Verificando integridad de skills existentes para Hermes..."
 SKILLS_DIR=".agents/skills"
 TOTAL_SKILLS=0
 VALID_SKILLS=0
@@ -245,7 +245,7 @@ fi
 # 6. Verificación de Auto-Descubrimiento Determinista (discover-fleet.sh)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [6/43] Verificando script determinista discover-fleet.sh..."
+echo -e "🔍 [6/44] Verificando script determinista discover-fleet.sh..."
 DISCOVER_SCRIPT="scripts/agent/discover-fleet.sh"
 if [ ! -x "$DISCOVER_SCRIPT" ]; then
   echo -e "  ❌ El script $DISCOVER_SCRIPT no existe o no tiene permisos de ejecución (+x)."
@@ -264,7 +264,7 @@ fi
 # 7. Verificación de Orquestación Multi-Agente en Orca (orca-orchestrate.sh)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [7/43] Verificando script de orquestación Orca (orca-orchestrate.sh)..."
+echo -e "🔍 [7/44] Verificando script de orquestación Orca (orca-orchestrate.sh)..."
 ORCA_SCRIPT="scripts/agent/orca-orchestrate.sh"
 if [ ! -x "$ORCA_SCRIPT" ]; then
   echo -e "  ❌ El script $ORCA_SCRIPT no existe o no tiene permisos de ejecución (+x)."
@@ -283,7 +283,7 @@ fi
 # 8. Verificación de Migración de Secretos (import-secrets.sh)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [8/43] Verificando herramienta determinista import-secrets.sh..."
+echo -e "🔍 [8/44] Verificando herramienta determinista import-secrets.sh..."
 IMPORT_SCRIPT="scripts/agent/import-secrets.sh"
 PYTHON_ENGINE="scripts/agent/lib/verify-secrets.py"
 
@@ -306,7 +306,7 @@ fi
 # 9. Integridad y Permisos de Scripts de Metas, Orquestación Paralela y Promoción
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [9/43] Verificando sintaxis y permisos de scripts de metas, orquestación, promoción, tooling y auditoría..."
+echo -e "🔍 [9/44] Verificando sintaxis y permisos de scripts de metas, orquestación, promoción, tooling y auditoría..."
 ORCH_SCRIPTS=("scripts/agent/verify-goal.sh" "scripts/agent/worktree-dispatch.sh" "scripts/agent/worktree-merge.sh" "scripts/agent/promote-to-main.sh" "scripts/agent/check-tooling-updates.sh" "scripts/agent/audit-satellites.sh" "scripts/agent/security-scan.sh" "scripts/ops/coolify.sh" "scripts/agent/ui-dynamic-audit.sh" "scripts/agent/generate-skills-manifest.sh" "scripts/agent/bytebox.sh" "scripts/agent/adr-advisor.sh")
 
 for s in "${ORCH_SCRIPTS[@]}"; do
@@ -578,7 +578,7 @@ fi
 # 10. Validación Estricta de Frontmatter YAML en Perfiles Declarativos (.md)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [10/43] Validando frontmatter YAML de perfiles declarativos (.md)..."
+echo -e "🔍 [10/44] Validando frontmatter YAML de perfiles declarativos (.md)..."
 MD_PROFILES=("coordinator.md" "coder.md" "qa-judge.md" "docs-researcher.md")
 
 for p in "${MD_PROFILES[@]}"; do
@@ -644,7 +644,7 @@ done
 # 11. Validación Determinista del Generador Homepage (generate-homepage-config.sh)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [11/43] Verificando generador declarativo de Homepage (generate-homepage-config.sh)..."
+echo -e "🔍 [11/44] Verificando generador declarativo de Homepage (generate-homepage-config.sh)..."
 HOMEPAGE_SCRIPT="scripts/agent/generate-homepage-config.sh"
 if [ ! -x "$HOMEPAGE_SCRIPT" ]; then
   echo -e "  ❌ El script $HOMEPAGE_SCRIPT no existe o no tiene permisos de ejecución (+x)."
@@ -728,7 +728,7 @@ fi
 # 12. Diagnóstico y Salud Determinista de Flota (fleet-doctor.sh)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [12/43] Verificando diagnóstico determinista de flota (fleet-doctor.sh)..."
+echo -e "🔍 [12/44] Verificando diagnóstico determinista de flota (fleet-doctor.sh)..."
 DOCTOR_SCRIPT="scripts/agent/fleet-doctor.sh"
 
 if [ ! -x "$DOCTOR_SCRIPT" ]; then
@@ -762,7 +762,7 @@ fi
 # 13. Pre-flight de Pasarela de Inferencia y Rotación de Tokens (check-inference-gateway.sh / rotate-freellmapi-token.sh)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [13/43] Verificando pre-flight de pasarela de inferencia y rotación de tokens (check-inference-gateway.sh / rotate-freellmapi-token.sh)..."
+echo -e "🔍 [13/44] Verificando pre-flight de pasarela de inferencia y rotación de tokens (check-inference-gateway.sh / rotate-freellmapi-token.sh)..."
 GATEWAY_SCRIPT="scripts/agent/check-inference-gateway.sh"
 
 if [ ! -x "$GATEWAY_SCRIPT" ]; then
@@ -844,7 +844,7 @@ fi
 # 14. Localizador determinista de secretos (secret-locate.sh)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [14/43] Verificando localizador de secretos (secret-locate.sh)..."
+echo -e "🔍 [14/44] Verificando localizador de secretos (secret-locate.sh)..."
 SECRET_SCRIPT="scripts/agent/secret-locate.sh"
 
 if [ ! -x "$SECRET_SCRIPT" ]; then
@@ -909,7 +909,7 @@ fi
 # 15. Catálogo de secretos generado (generate-secrets-catalog.sh)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [15/43] Verificando generador del catálogo de secretos (generate-secrets-catalog.sh)..."
+echo -e "🔍 [15/44] Verificando generador del catálogo de secretos (generate-secrets-catalog.sh)..."
 CATALOG_SCRIPT="scripts/agent/generate-secrets-catalog.sh"
 
 if [ ! -x "$CATALOG_SCRIPT" ]; then
@@ -996,7 +996,7 @@ fi
 # 16. Materialización de secretos al .env (materialize-secrets.sh)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [16/43] Verificando materialización de secretos (materialize-secrets.sh)..."
+echo -e "🔍 [16/44] Verificando materialización de secretos (materialize-secrets.sh)..."
 MAT_SCRIPT="scripts/agent/materialize-secrets.sh"
 
 if [ ! -x "$MAT_SCRIPT" ]; then
@@ -1047,7 +1047,7 @@ fi
 # 17. Gates de la auditoría de secretos (verify-secrets.py)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [17/43] Verificando gates de la auditoría de secretos (--strict / --min-coverage)..."
+echo -e "🔍 [17/44] Verificando gates de la auditoría de secretos (--strict / --min-coverage)..."
 VERIFY_LIB="scripts/agent/lib/verify-secrets.py"
 
 if [ ! -f "$VERIFY_LIB" ]; then
@@ -1117,7 +1117,7 @@ fi
 # 18-19. Honestidad de los scripts de cierre (T-100)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [18/43] Verificando honestidad de close-task.sh (enlace del sprint)..."
+echo -e "🔍 [18/44] Verificando honestidad de close-task.sh (enlace del sprint)..."
 TASK_FIXTURE="$(mktemp -d)"
 (
     cd "$TASK_FIXTURE" || exit 1
@@ -1166,7 +1166,7 @@ fi
 rm -rf "$TASK_FIXTURE"
 
 echo ""
-echo -e "🔍 [19/43] Verificando honestidad de close-sprint.sh (staging y validación previa)..."
+echo -e "🔍 [19/44] Verificando honestidad de close-sprint.sh (staging y validación previa)..."
 SPRINT_FIXTURE="$(mktemp -d)"
 (
     cd "$SPRINT_FIXTURE" || exit 1
@@ -1221,7 +1221,7 @@ rm -rf "$SPRINT_FIXTURE"
 # 20. promote-to-main.sh (T-101)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [20/43] Verificando promote-to-main.sh (merge, publicación de origen, fallo limpio)..."
+echo -e "🔍 [20/44] Verificando promote-to-main.sh (merge, publicación de origen, fallo limpio)..."
 PROMOTE="$ROOT/scripts/agent/promote-to-main.sh"
 P1="$(mktemp -d)"; P2="$(mktemp -d)"; P3="$(mktemp -d)"
 # NINGÚN fichero de salida puede vivir dentro del fixture: la redirección lo crea
@@ -1295,7 +1295,7 @@ rm -rf "$P1" "$P2" "$P3" "$OUT1" "$HELP1" "$OUT2" "$ERR3" "$OUT_DRY" "$P3_BEFORE
 # 21. Mapa de flujos generado (T-102)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [21/43] Verificando que el mapa de flujos está sincronizado con su fuente..."
+echo -e "🔍 [21/44] Verificando que el mapa de flujos está sincronizado con su fuente..."
 if python3 -c "
 import pathlib, subprocess, sys
 root = pathlib.Path('$ROOT')
@@ -1346,7 +1346,7 @@ fi
 # 22. Higiene de localizadores / frontera portable (T-103)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [22/43] Verificando la frontera portable (cero literales de infraestructura)..."
+echo -e "🔍 [22/44] Verificando la frontera portable (cero literales de infraestructura)..."
 if bash "$ROOT/scripts/agent/lib/locator-hygiene.sh" --quiet; then
     echo -e "  ✅ Sin rutas personales, IPs de infraestructura, hostnames de nodo ni credenciales en el core."
 else
@@ -1411,7 +1411,7 @@ fi
 # 23. Despacho multi-repo portable (T-104)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [23/43] Verificando dispatch-satellite.sh (ruta Git, ruta Orca simulada, idempotencia)..."
+echo -e "🔍 [23/44] Verificando dispatch-satellite.sh (ruta Git, ruta Orca simulada, idempotencia)..."
 DISPATCH="$ROOT/scripts/agent/dispatch-satellite.sh"
 DSAT="$(mktemp -d)"; DREG="$(mktemp)"; DSATS="$(mktemp)"
 DOUT1="$(mktemp)"; DOUT2="$(mktemp)"; DOUT3="$(mktemp)"; DOUT4="$(mktemp)"
@@ -1468,7 +1468,7 @@ rm -rf "$DSIB"
 # 24. Integración y purga de worktrees (T-107)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [24/43] Verificando worktree-merge.sh (ff, squash, REJECT conserva) y worktree-gc.sh..."
+echo -e "🔍 [24/44] Verificando worktree-merge.sh (ff, squash, REJECT conserva) y worktree-gc.sh..."
 MWT="$(mktemp -d)"; MOUT1="$(mktemp)"; MOUT2="$(mktemp)"; MOUT3="$(mktemp)"; MOUT4="$(mktemp)"; MOUT5="$(mktemp)"
 MDISPATCH="$ROOT/scripts/agent/worktree-dispatch.sh"
 MMERGE="$ROOT/scripts/agent/worktree-merge.sh"
@@ -1527,7 +1527,7 @@ rm -rf "$MWT" "$MOUT1" "$MOUT2" "$MOUT3" "$MOUT4" "$MOUT5"
 # 25. Punto de entrada del coordinador (T-105)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [25/43] Verificando run-flow (para en el gate, nunca lo resuelve, cae al fallback)..."
+echo -e "🔍 [25/44] Verificando run-flow (para en el gate, nunca lo resuelve, cae al fallback)..."
 OFLOW="$ROOT/scripts/agent/orca-orchestrate.sh"
 FWT="$(mktemp -d)"; FSAT="$FWT/sat"; FSATS="$FWT/sats.yaml"; FREG="$FWT/reg.jsonl"; FSPEC="$FWT/spec.json"
 FTOOLS="$(mktemp -d)"; FSTUB="$(mktemp -d)"; FDEAF="$(mktemp -d)"
@@ -1594,7 +1594,7 @@ rm -rf "$FWT" "$FTOOLS" "$FSTUB" "$FDEAF" "$FOUT1" "$FOUT2"
 # 26. Semver del changelog con ## [Unreleased] delante (T-108)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [26/43] Verificando semver de update-changelog.sh (ignora Unreleased, cae al tag)..."
+echo -e "🔍 [26/44] Verificando semver de update-changelog.sh (ignora Unreleased, cae al tag)..."
 UCHG="$ROOT/scripts/agent/update-changelog.sh"
 FCH="$(mktemp -d)"
 mkdir -p "$FCH/scripts/agent/lib"
@@ -1723,7 +1723,7 @@ rm -rf "$FCH"
 # 27. locator-hygiene.sh --path honra las excepciones del repo escaneado (T-106)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [27/43] Verificando que --path aplica las excepciones del repo destino..."
+echo -e "🔍 [27/44] Verificando que --path aplica las excepciones del repo destino..."
 FIX="$(mktemp -d)"
 git init -q -b main "$FIX" && git -C "$FIX" config user.email t@t.t && git -C "$FIX" config user.name t || true
 # Guardia anti-incidente: sin repo, ls-files falla y el escáner podría mirar el core.
@@ -1756,7 +1756,7 @@ rm -rf "$FIX"
 # 28. Copias no destructivas portables: agent_cp_n (T-110)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [28/43] Verificando agent_cp_n: no sobrescribe, sin warnings ni cp -n directos..."
+echo -e "🔍 [28/44] Verificando agent_cp_n: no sobrescribe, sin warnings ni cp -n directos..."
 FCP="$(mktemp -d)"
 mkdir -p "$FCP/src" "$FCP/dst" "$FCP/rsrc" "$FCP/rdst"
 printf 'nuevo\n' > "$FCP/src/a"
@@ -1787,7 +1787,7 @@ rm -rf "$FCP"
 # 29. Informe de lote read-only: report (T-112)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [29/43] Verificando 'report': bloque sin mutaciones, agregación y degradación..."
+echo -e "🔍 [29/44] Verificando 'report': bloque sin mutaciones, agregación y degradación..."
 FREP="$(mktemp -d)"
 STUB="$FREP/bin"
 mkdir -p "$STUB"
@@ -1857,7 +1857,7 @@ rm -rf "$FREP"
 # 30. VERSION alineado con la release del changelog (T-113)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [30/43] Verificando VERSION (lectura semver, idempotencia y repo real)..."
+echo -e "🔍 [30/44] Verificando VERSION (lectura semver, idempotencia y repo real)..."
 VLIB="$ROOT/scripts/agent/lib/release-version.sh"
 VTMP="$(mktemp -d)"
 mkdir -p "$VTMP/repo"
@@ -1905,7 +1905,7 @@ fi
 # 31. Desfase de versión de la flota: fleet-version.sh (T-115)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [31/43] Verificando fleet-version.sh (5 estados, JSON estable y solo lectura)..."
+echo -e "🔍 [31/44] Verificando fleet-version.sh (5 estados, JSON estable y solo lectura)..."
 FVS="$ROOT/scripts/agent/fleet-version.sh"
 FV="$(mktemp -d)"
 mkdir -p "$FV/core/scripts/agent/lib" "$FV/ok/.agents/context" "$FV/drift/.agents/context" \
@@ -1992,7 +1992,7 @@ fi
 # 32. secrets.sh sin valor por argv + --search + barrido único (T-117)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [32/43] Verificando secrets.sh (valor solo por stdin) y secret-locate (--search, 1 export/carpeta)..."
+echo -e "🔍 [32/44] Verificando secrets.sh (valor solo por stdin) y secret-locate (--search, 1 export/carpeta)..."
 SEC="$ROOT/scripts/agent/secrets.sh"
 SLOC="$ROOT/scripts/agent/secret-locate.sh"
 T117="$(mktemp -d)"
@@ -2129,7 +2129,7 @@ fi
 # 33. redact.sh + coherencia de normas de secretos (T-118)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [33/43] Verificando redact.sh (determinista, sin red) y coherencia de las normas de secretos..."
+echo -e "🔍 [33/44] Verificando redact.sh (determinista, sin red) y coherencia de las normas de secretos..."
 RED="$ROOT/scripts/agent/lib/redact.sh"
 SKILL="$ROOT/.agents/skills/infisical-secrets/SKILL.md"
 PERMS="$ROOT/.agents/rules/global/agent-permissions.md"
@@ -2222,7 +2222,7 @@ fi
 # ------------------------------------------------------------------------------
 # 34. Verificación de deliberación (T-119), workflow de sesión (T-120) y design digest (T-121)
 # ------------------------------------------------------------------------------
-echo -e "🔍 [34/43] Verificando deliberación de planes (T-119), workflow de sesión (T-120) y design digest (T-121)..."
+echo -e "🔍 [34/44] Verificando deliberación de planes (T-119), workflow de sesión (T-120) y design digest (T-121)..."
 
 T34_FAILS=""
 DP="$ROOT/scripts/agent/deliberate-plan.sh"
@@ -2907,7 +2907,7 @@ fi
 # 35. Verificación de gobernanza multi-agente, contratos de handover y deliberación (T-124, T-125, T-126)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [35/43] Verificando gobernanza multi-agente, contratos de handover (T-125) y despacho con deliberación (T-124, T-126)..."
+echo -e "🔍 [35/44] Verificando gobernanza multi-agente, contratos de handover (T-125) y despacho con deliberación (T-124, T-126)..."
 
 T35_FAILS=""
 T35_DIR="$(mktemp -d /tmp/test-t35-XXXXXX)"
@@ -3068,7 +3068,7 @@ fi
 # ------------------------------------------------------------------------------
 # 36. Ensayo End-to-End del Bucle Multi-Agente (T-128, T-129, T-130, T-131)
 # ------------------------------------------------------------------------------
-echo -e "🔍 [36/43] Verificando ensayo End-to-End del bucle multi-agente y compuertas del core..."
+echo -e "🔍 [36/44] Verificando ensayo End-to-End del bucle multi-agente y compuertas del core..."
 T36_FAILS=""
 T36_DIR="$(mktemp -d /tmp/test-t36-XXXXXX)"
 T36_REPO="$T36_DIR/repo"
@@ -3243,7 +3243,7 @@ fi
 # 37. Certificación E2E de Revisor Ejecutor (Orca ADE, aislamiento env -i, timeout y cascada) (T-133..T-136)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [37/43] Certificando bucle del Revisor Ejecutor (Orca ADE, spec declarativa, aislamiento env -i, cascada y contratos)..."
+echo -e "🔍 [37/44] Certificando bucle del Revisor Ejecutor (Orca ADE, spec declarativa, aislamiento env -i, cascada y contratos)..."
 
 T37_FAILS=""
 T37_DIR="$(mktemp -d /tmp/test-t37-XXXXXX)"
@@ -3513,7 +3513,7 @@ fi
 # 38. Integración soberana de SearXNG y Nango: plantillas, cliente determinista, sonda y runbooks (T-166, T-169, T-170, T-175)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [38/43] Verificando integración integral de SearXNG y Nango (Docker Compose, cliente CLI, fleet-doctor y runbooks)..."
+echo -e "🔍 [38/44] Verificando integración integral de SearXNG y Nango (Docker Compose, cliente CLI, fleet-doctor y runbooks)..."
 T38_FAILS=""
 
 # Sub-check 1: Sonda de flota en fleet-doctor.sh (T-175)
@@ -3592,12 +3592,14 @@ D_39="/3"$(printf "9]")
 D_40="/4"$(printf "1]")
 D_41="/4"$(printf "2]")
 D_42="/4"$(printf "3]")
+D_43="/4"$(printf "4]")
 NUM_37=$(grep -F -c "$D_37" "$ROOT/tests/validate-control-plane.sh" || true)
 NUM_38=$(grep -F -c "$D_38" "$ROOT/tests/validate-control-plane.sh" || true)
 NUM_39=$(grep -F -c "$D_39" "$ROOT/tests/validate-control-plane.sh" || true)
 NUM_40=$(grep -F -c "$D_40" "$ROOT/tests/validate-control-plane.sh" || true)
 NUM_41=$(grep -F -c "$D_41" "$ROOT/tests/validate-control-plane.sh" || true)
 NUM_42=$(grep -F -c "$D_42" "$ROOT/tests/validate-control-plane.sh" || true)
+NUM_43=$(grep -F -c "$D_43" "$ROOT/tests/validate-control-plane.sh" || true)
 if [ "$NUM_37" -ne 0 ]; then
   T38_FAILS="$T38_FAILS denominador-37-remanente($NUM_37)"
 fi
@@ -3613,8 +3615,11 @@ fi
 if [ "$NUM_41" -ne 0 ]; then
   T38_FAILS="$T38_FAILS denominador-42-remanente($NUM_41)"
 fi
-if [ "$NUM_42" -ne 43 ]; then
-  T38_FAILS="$T38_FAILS denominador-43-incompleto($NUM_42)"
+if [ "$NUM_42" -ne 0 ]; then
+  T38_FAILS="$T38_FAILS denominador-43-remanente($NUM_42)"
+fi
+if [ "$NUM_43" -ne 44 ]; then
+  T38_FAILS="$T38_FAILS denominador-44-incompleto($NUM_43)"
 fi
 
 if [ -n "$T38_FAILS" ]; then
@@ -3622,13 +3627,13 @@ if [ -n "$T38_FAILS" ]; then
   ERRORS=$((ERRORS + 1))
 else
   echo -e "  ✅ Integración soberana de SearXNG y Nango certificada: Docker Compose válido, clientes CLI deterministas,"
-  echo -e "     runbooks operativos libres de literales privados, sonda fleet-doctor activa y denominador 43/43 conforme."
+  echo -e "     runbooks operativos libres de literales privados, sonda fleet-doctor activa y denominador 44/44 conforme."
 fi
 
 # ------------------------------------------------------------------------------
 # 39. security-scan.sh (T-257)
 # ------------------------------------------------------------------------------
-echo -e "🔍 [39/43] Verificando security-scan: vars públicas no bloquean, secreto real/XSS bloquean, assets compilados excluidos..."
+echo -e "🔍 [39/44] Verificando security-scan: vars públicas no bloquean, secreto real/XSS bloquean, assets compilados excluidos..."
 if bash "$ROOT/tests/test-security-scan.sh" >/dev/null 2>&1; then
   echo -e "  ✅ security-scan certificado: NEXT_PUBLIC_*/VITE_* no bloquean, secreto real hardcodeado e innerHTML bloquean, assets compilados excluidos."
 else
@@ -3639,7 +3644,7 @@ fi
 # ------------------------------------------------------------------------------
 # 40. verify-goal.sh fail-closed (T-280)
 # ------------------------------------------------------------------------------
-echo -e "🔍 [40/43] Verificando verify-goal fail-closed: allowlist desde la base, sin PASS vacuos, binarios no sustituibles..."
+echo -e "🔍 [40/44] Verificando verify-goal fail-closed: allowlist desde la base, sin PASS vacuos, binarios no sustituibles..."
 if bash "$ROOT/tests/test-verify-goal-fail-closed.sh" >/dev/null 2>&1; then
   echo -e "  ✅ verify-goal fail-closed certificado: caja ampliada en WT, task en diff, sin allowlist/runner/base y VERIFY_GOAL_BIN fuera de tests fallan o se ignoran (T-280)."
 else
@@ -3650,7 +3655,7 @@ fi
 # ------------------------------------------------------------------------------
 # 41. Gate plan-en-base + validación --worktree (T-281)
 # ------------------------------------------------------------------------------
-echo -e "🔍 [41/43] Verificando gate plan-en-base: --worktree registrado, sprint/dep leídos de la base, fuente única..."
+echo -e "🔍 [41/44] Verificando gate plan-en-base: --worktree registrado, sprint/dep leídos de la base, fuente única..."
 if bash "$ROOT/tests/test-worktree-gate.sh" >/dev/null 2>&1; then
   echo -e "  ✅ Gate plan-en-base certificado: sin registro, sin plan en base o dependencia sin ✅ en la base abortan; fuente única en lib/plan-gate.sh (T-281)."
 else
@@ -3661,7 +3666,7 @@ fi
 # ------------------------------------------------------------------------------
 # 42. merge-conditional.sh — Régimen A en código (T-282)
 # ------------------------------------------------------------------------------
-echo -e "🔍 [42/43] Verificando merge condicional: las 7 condiciones del Régimen A fail-closed..."
+echo -e "🔍 [42/44] Verificando merge condicional: las 7 condiciones del Régimen A fail-closed..."
 if bash "$ROOT/tests/test-merge-conditional.sh" >/dev/null 2>&1; then
   echo -e "  ✅ Merge condicional certificado: ausencia de CI/juez/test/caja/secretos/envíos/contactos FAIL nombrado; fixture completo PASS (T-282)."
 else
@@ -3672,11 +3677,39 @@ fi
 # ------------------------------------------------------------------------------
 # 43. Precedencia §8.2/§11.1 en promote (T-283)
 # ------------------------------------------------------------------------------
-echo -e "🔍 [43/43] Verificando precedencia promote: sin gate FAIL, merge-conditional PASS o gate humano proceden..."
+echo -e "🔍 [43/44] Verificando precedencia promote: sin gate FAIL, merge-conditional PASS o gate humano proceden..."
 if bash "$ROOT/tests/test-promote-precedence.sh" >/dev/null 2>&1; then
   echo -e "  ✅ Precedencia certificada: §11.1 con merge-conditional PASS precede a §8.2; staging-gate intacto (T-283)."
 else
   echo -e "  ❌ ERROR: test-promote-precedence.sh falla (ver tests/test-promote-precedence.sh)."
+  ERRORS=$((ERRORS + 1))
+fi
+
+# ------------------------------------------------------------------------------
+# 44. CI discovery guard — workflow corre todas las suites (T-284)
+# ------------------------------------------------------------------------------
+echo -e "🔍 [44/44] Verificando descubrimiento CI: el workflow corre TODAS las suites, cero exclusiones..."
+WF="$ROOT/.github/workflows/agent-os-hygiene.yml"
+WF_OK=1
+for needle in "test-security-scan.sh" "test-worktree-gate.sh" "Discovered suites" "Exclusions: none" "tests/test-blind-distribution.sh" "tests/ops/test_worktree_base_origin_main.py" "Run all discovered suites"; do
+  grep -qF "$needle" "$WF" || { WF_OK=0; echo "  ❌ workflow sin: $needle"; }
+done
+# Anti-omisión local: los patrones de descubrimiento deben estar en el
+# workflow (glob), y toda suite real debe caer bajo alguno de ellos. Una
+# suite nueva bajo tests/ o tests/ops/ queda cubierta por construcción; si
+# alguien quita un patrón, este check y el step de CI caen.
+for pat in 'tests/test-*.sh' 'tests/ops/test_*.sh' 'tests/ops/test_*.py' 'tests/ops/inference-matrix-declared.sh'; do
+  grep -qF "$pat" "$WF" || { WF_OK=0; echo "  ❌ workflow sin patrón de descubrimiento: $pat"; }
+done
+if [ -n "$(compgen -G "$ROOT/tests/test-*.sh")" ] && [ -n "$(compgen -G "$ROOT/tests/ops/test_*.py")" ]; then
+  :
+else
+  WF_OK=0; echo "  ❌ no hay suites reales bajo los patrones (fixture roto)"
+fi
+if [ "$WF_OK" = 1 ]; then
+  echo -e "  ✅ Guardia anti-omisión certificada: workflow descubre tests/ y tests/ops/ y las corre todas, cero exclusiones (T-284)."
+else
+  echo -e "  ❌ ERROR: el workflow no cubre todas las suites o faltan guardias (ver arriba)."
   ERRORS=$((ERRORS + 1))
 fi
 

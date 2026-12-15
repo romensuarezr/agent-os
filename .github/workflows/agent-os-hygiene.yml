@@ -98,3 +98,62 @@ jobs:
 
       - name: Run control plane validation
         run: bash tests/validate-control-plane.sh
+
+  suites:
+    name: Suites (discovery)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install pyyaml
+        run: python3 -m pip install --quiet pyyaml
+
+      # T-284: descubrimiento determinista de TODAS las suites de tests/ y
+      # tests/ops/ (antes CI corría solo 2 de ~20 — crítico 7 de la auditoría
+      # del PR #40). Cada suite corre en su propio paso, sin continue-on-error:
+      # un rojo tumba el job. CERO exclusiones por corrección de rumbo del
+      # humano (2026-12-15): las suites que fallaban solo en CI se arreglaron
+      # en la suite/el script bajo prueba (Bash 5.3, init.defaultBranch, gh
+      # en dry-run, config de opencode, ruta hardcodeada, detector de core);
+      # excluirlas repetiría el patrón auditado "ausencia como permiso".
+      - name: Discover suites (anti-omission guard)
+        run: |
+          python3 - <<'PY'
+          import glob, os, sys
+          discovered = sorted(
+              glob.glob("tests/test-*.sh")
+              + glob.glob("tests/ops/test_*.sh")
+              + glob.glob("tests/ops/test_*.py")
+              + ["tests/validate-control-plane.sh", "tests/ops/inference-matrix-declared.sh"]
+          )
+          required = {
+              "tests/test-security-scan.sh",       # comportamiento security-scan (T-257, crít. 8)
+              "tests/test-worktree-gate.sh",       # comportamiento gate plan-en-base (T-281)
+              "tests/test-opencode-dispatch.sh",
+              "tests/validate-control-plane.sh",
+              "tests/test-blind-distribution.sh",  # antes excluida; arreglada (T-284)
+              "tests/ops/test_worktree_base_origin_main.py",  # antes excluida; arreglada (T-284)
+          }
+          missing = sorted(required - set(discovered))
+          print("Discovered suites:")
+          for f in discovered: print(" -", f)
+          print("Exclusions: none (T-284: cero exclusiones; toda suite descubierta corre)")
+          if missing: print("::error::Required suites missing:", missing); sys.exit(1)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write("suites<<EOF\n" + "\n".join(discovered) + "\nEOF\n")
+          PY
+
+      - name: Run all discovered suites
+        run: |
+          set -uo pipefail
+          FAILED=0
+          for f in tests/test-*.sh tests/ops/test_*.sh tests/ops/inference-matrix-declared.sh; do
+            echo "== RUN $f"
+            if timeout 600 bash "$f"; then echo "PASS $f"; else echo "::error::FAIL $f"; FAILED=1; fi
+          done
+          for f in tests/ops/test_*.py; do
+            echo "== RUN python3 $f"
+            if timeout 600 python3 "$f"; then echo "PASS $f"; else echo "::error::FAIL $f"; FAILED=1; fi
+          done
+          exit $FAILED

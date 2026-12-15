@@ -342,7 +342,8 @@ touch "$CASE_ENV_OVERRIDE/index.html"
 
 ENV_OUT=$("$BASH" -c '
   source "'"$ROOT_DIR"'/scripts/agent/lib/detect-stack.sh"
-  AGENT_OS_STACK=python detect_stack "'"$CASE_ENV_OVERRIDE"'"
+  AGENT_OS_STACK=python; export AGENT_OS_STACK
+  detect_stack "'"$CASE_ENV_OVERRIDE"'"
   echo "STACK=$AGENT_OS_STACK"
 ')
 
@@ -356,7 +357,8 @@ fi
 # Override con stack no soportado debe ignorar y usar detección por marcador
 ENV_INVALID_OUT=$("$BASH" -c '
   source "'"$ROOT_DIR"'/scripts/agent/lib/detect-stack.sh"
-  AGENT_OS_STACK=unsupported_stack_xyz detect_stack "'"$CASE_ENV_OVERRIDE"'"
+  AGENT_OS_STACK=unsupported_stack_xyz; export AGENT_OS_STACK
+  detect_stack "'"$CASE_ENV_OVERRIDE"'"
   echo "STACK=$AGENT_OS_STACK"
 ')
 

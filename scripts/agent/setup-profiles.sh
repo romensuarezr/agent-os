@@ -135,7 +135,12 @@ if [ -n "$OVERRIDE_STACK" ]; then
     echo "Stacks soportados: $SUPPORTED_STACKS" >&2
     exit 1
   fi
-  AGENT_OS_STACK="$OVERRIDE_STACK" detect_stack "$TARGET_DIR" >/dev/null 2>&1 || true
+  # OJO Bash 5.3+: la asignación temporal antes de una función
+  # (`AGENT_OS_STACK=x detect_stack`) ya NO persiste tras el return
+  # (semántica POSIX endurecida); detect_stack lee el override de
+  # $AGENT_OS_STACK al entrar, así que se asigna y exporta ANTES de llamar.
+  AGENT_OS_STACK="$OVERRIDE_STACK"; export AGENT_OS_STACK
+  detect_stack "$TARGET_DIR" >/dev/null 2>&1 || true
 else
   unset AGENT_OS_STACK AGENT_OS_PACKAGE_MANAGER AGENT_OS_DETECTED_LOCKFILE
   detect_stack "$TARGET_DIR" >/dev/null 2>&1 || true
