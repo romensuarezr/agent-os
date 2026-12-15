@@ -22,6 +22,8 @@ for arg in "$@"; do
       "<nombre-sprint>          Nombre o archivo del sprint a archivar (ej: sprint-11 o docs/sprints/sprint-11-core.md)" \
       "--auto                   Busca y archiva automáticamente los sprints marcados como completados" \
       "--release                Tras archivar, publica la GitHub Release de la versión del changelog (requiere gh autenticado; fail-soft)" \
+      "--force-reason <TEXTO>   Justificación obligatoria y no vacía para FORCE=1 (o variable FORCE_REASON); queda asentada en el commit y en el sprint archivado (T-287)" \
+      "FORCE=1                  Archiva el sprint aunque falten tareas; sin justificación explícita, fallo (T-287)" \
       "-h, --help               Muestra este mensaje de ayuda" \
       "ejemplo: bash scripts/agent/close-sprint.sh sprint-11" \
       "ejemplo: bash scripts/agent/close-sprint.sh --auto"
@@ -38,8 +40,22 @@ for cmd in git grep mkdir basename wc; do
 done
 
 CREATE_RELEASE=false
-for arg in "$@"; do
-  if [ "$arg" = "--release" ]; then CREATE_RELEASE=true; fi
+FORCE_REASON="${FORCE_REASON:-}"
+FORCE_REASON_CLEAN=""
+POSITIONAL_ARGS=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --release) CREATE_RELEASE=true; shift ;;
+    --force) FORCE=1; shift ;;
+    --force-reason)
+      if [ $# -lt 2 ]; then
+        echo "❌ ERROR (T-287): --force-reason requiere un texto de justificación no vacío." >&2
+        exit 64
+      fi
+      FORCE_REASON="$2"; shift 2 ;;
+    --force-reason=*) FORCE_REASON="${1#--force-reason=}"; shift ;;
+    *) POSITIONAL_ARGS+=("$1"); shift ;;
+  esac
 done
 
 ROOT="$(git rev-parse --show-toplevel)"
@@ -53,7 +69,7 @@ fi
 
 
 # --- Validar argumento ---
-if [ -z "${1:-}" ]; then
+if [ -z "${POSITIONAL_ARGS[0]:-}" ]; then
   RED='\033[0;31m'
   NC='\033[0m'
   echo -e "${RED}❌ ERROR: Uso incorrecto: bash scripts/agent/close-sprint.sh <nombre-sprint> o --auto${NC}"
@@ -61,7 +77,7 @@ if [ -z "${1:-}" ]; then
   exit 1
 fi
 
-if [ "$1" = "--auto" ]; then
+if [ "${POSITIONAL_ARGS[0]:-}" = "--auto" ]; then
   echo "🔍 Buscando sprints completados en $SPRINTS_DIR..."
   FOUND_ANY=0
   shopt -s nullglob
@@ -74,7 +90,11 @@ if [ "$1" = "--auto" ]; then
     SPRINT_NAME_BASE=$(basename "$f" .md)
     if grep -q "✅ Completado" "$f"; then
       echo "🚀 Detectado sprint completado: $SPRINT_NAME_BASE. Archivando..."
-      bash "$0" "$SPRINT_NAME_BASE"
+      if [ -n "$FORCE_REASON" ]; then
+        bash "$0" "$SPRINT_NAME_BASE" --force-reason "$FORCE_REASON"
+      else
+        bash "$0" "$SPRINT_NAME_BASE"
+      fi
       FOUND_ANY=1
     fi
   done
@@ -87,7 +107,7 @@ if [ "$1" = "--auto" ]; then
 fi
 
 # Normalización del identificador y ruta del sprint (Precision 1 T-146)
-SPRINT_ARG="$1"
+SPRINT_ARG="${POSITIONAL_ARGS[0]}"
 SPRINT_NAME_INPUT="$(basename "$SPRINT_ARG" .md)"
 
 if [ -f "$SPRINT_ARG" ]; then
@@ -127,11 +147,21 @@ if [ "$DONE" -lt "$TOTAL" ]; then
   YELLOW='\033[0;33m'
   NC='\033[0m'
   echo -e "${YELLOW}⚠️  WARNING: Sprint incompleto: $DONE/$TOTAL tareas completadas.${NC}"
-  echo -e "${YELLOW}Guía: Asegúrate de completar todas las tareas pendientes del sprint. Si deseas archivar de todas formas, ejecuta: FORCE=1 bash scripts/agent/close-sprint.sh $SPRINT_FULL${NC}"
+  echo -e "${YELLOW}Guía: Asegúrate de completar todas las tareas pendientes del sprint. Si deseas archivar de todas formas: FORCE=1 bash scripts/agent/close-sprint.sh $SPRINT_FULL --force-reason \"<justificación>\"${NC}"
   if [ "${FORCE:-0}" != "1" ]; then
     exit 1
   fi
-  echo -e "${YELLOW}   ⚠️  FORCE=1 activo — archivando de todas formas.${NC}"
+  # T-287: FORCE=1 sin justificación explícita no archiva (fail-closed, antes
+  # de tocar changelog ni sprint). La justificación se asienta en el commit
+  # de cierre y en el propio sprint archivado.
+  FORCE_REASON_CLEAN="$(printf '%s' "$FORCE_REASON" | tr '\n\r\t' '   ')"
+  if [ -z "$(printf '%s' "$FORCE_REASON_CLEAN" | tr -d ' ')" ]; then
+    RED='\033[0;31m'; NC='\033[0m'
+    echo -e "${RED}❌ ERROR (T-287): FORCE=1 exige una justificación explícita no vacía (--force-reason \"<texto>\" o FORCE_REASON).${NC}" >&2
+    echo -e "${RED}Guía: Sin justificación no hay archivado forzado; completa las tareas o justifica el cierre parcial.${NC}" >&2
+    exit 1
+  fi
+  echo -e "${YELLOW}   ⚠️  FORCE=1 activo — archivando de todas formas. Justificación: $FORCE_REASON_CLEAN${NC}"
 fi
 
 # --- Detección y orquestación determinista de CHANGELOG (T-146) ---
@@ -190,7 +220,7 @@ if [ "$CHANGELOG_MODIFIED" = false ] && [ "$CHANGELOG_PREPARED" = false ]; then
 fi
 
 # --- Staging ACOTADO: solo los ficheros propios de este script ---
-# NO se usa `git add -A`: eso se traga cambios ajenos del working tree. Aquí se
+# NO se usa un stage ciego de todo el árbol: eso se traga cambios ajenos. Aquí se
 # stagean únicamente sprint + research + changelog (si cambió) + roadmap (si cambió).
 OWN_FILES=""
 add_own() {
@@ -210,6 +240,10 @@ if [ -n "$FOREIGN_BEFORE" ]; then
 fi
 
 # --- Archivar ---
+# T-287: la justificación de FORCE=1 queda asentada también en el sprint file.
+if [ "$DONE" -lt "$TOTAL" ] && [ "${FORCE:-0}" = "1" ]; then
+  printf '\n> ⚠️ Archivado con FORCE=1 (T-287): %s (tareas completadas: %s/%s).\n' "$FORCE_REASON_CLEAN" "$DONE" "$TOTAL" >> "$SPRINT_FILE"
+fi
 mkdir -p "$ARCHIVE_DIR"
 git -C "$ROOT" mv "$SPRINT_FILE" "$ARCHIVE_DIR/"
 add_own "$ARCHIVE_DIR/${SPRINT_FULL}.md"
@@ -302,6 +336,10 @@ if [ -n "$VERSION_TAG" ]; then
   COMMIT_MSG="chore: archive ${SPRINT_FULL} [v${VERSION_TAG}]"
 else
   COMMIT_MSG="chore: archive ${SPRINT_FULL}"
+fi
+# T-287: FORCE=1 deja su justificación en el mensaje del commit de cierre.
+if [ "$DONE" -lt "$TOTAL" ] && [ "${FORCE:-0}" = "1" ]; then
+  COMMIT_MSG="${COMMIT_MSG}"$'\n\n'"FORCE=1 (T-287): ${FORCE_REASON_CLEAN} (tareas completadas: ${DONE}/${TOTAL})"
 fi
 
 # Verificación post-condición del commit, compartida con close-task.sh (regla 8: no duplicar).

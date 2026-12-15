@@ -75,8 +75,9 @@ for arg in "$@"; do
       "--agy-timeout <SEG>  Timeout máximo para Antigravity CLI en segundos (defecto: 30s)." \
       "--no-agy             Omite la ejecución en Antigravity CLI (salta al siguiente nivel)." \
       "--no-orca            Omite la ejecución en Orca ADE (salta directamente a Nivel 3 / HTTP)." \
-      "--mock <JSON/TEXT>   Payload simulado exclusivo para pruebas automatizadas (ignorado si no se indica)." \
+      "--mock <JSON/TEXT>   Payload simulado exclusivo para pruebas automatizadas. Exige AGENT_OS_TEST_MODE=1 (T-287); sin él, fallo inmediato." \
       "--json               Emite el resultado final como JSON estructurado por stdout." \
+      "AGENT_OS_TEST_MODE=1 (Variable de entorno) Modo de test registrado: único contexto que honra --mock y los overrides *_BIN_OVERRIDE/*_MODEL_OVERRIDE (T-287)." \
       "AGY_ALLOW_DIRTY=1    (Variable de entorno) Omite centinela PRE solo para tests/dev. Nunca en producción." \
       "ejemplo: bash scripts/agent/deliberate-plan.sh --plan .agents/context/plan-draft.md --task-id T-135 --json"
   fi
@@ -107,6 +108,48 @@ while [[ $# -gt 0 ]]; do
     *) echo "❌ Argumento desconocido: $1" >&2; exit 64 ;;
   esac
 done
+
+# ==============================================================================
+# GUARDA T-287: mocks y overrides SOLO en test-mode registrado
+# ==============================================================================
+# --mock y las inyecciones de binario/modelo (AGY_BIN_OVERRIDE,
+# ORCA_BIN_OVERRIDE, AGY_MODEL_OVERRIDE, AGY_MOCK_PROBE) permiten fabricar un
+# veredicto CONSENSO sin revisor real: fuera de AGENT_OS_TEST_MODE=1 se
+# rechazan de inmediato (exit 1, sin emitir veredicto). Los modos *_CERT_MODE=1
+# preexistentes (flags explícitos de la suite de certificación agy/orca en
+# validate-control-plane.sh) cuentan como test-mode solo para *_BIN_OVERRIDE
+# y los knobs de certificación
+# (AGY_ALLOW_DIRTY / AGENT_OS_NO_PORTABLE_TIMEOUT) que usa la suite de
+# validación; --mock, AGY_MODEL_OVERRIDE y AGY_MOCK_PROBE exigen siempre
+# AGENT_OS_TEST_MODE=1. El comportamiento normal sin mock no cambia.
+_agent_os_test_mode() { [ "${AGENT_OS_TEST_MODE:-}" = "1" ]; }
+_agent_os_cert_mode() { [ "${AGY_CERT_MODE:-}" = "1" ] || [ "${ORCA_CERT_MODE:-}" = "1" ]; }
+_reject_unregistered_override() {
+  echo "❌ Error (T-287): $1 requiere el modo de test registrado AGENT_OS_TEST_MODE=1." >&2
+  echo "💡 Guía: Declara AGENT_OS_TEST_MODE=1 solo en tests deterministas locales; nunca uses mocks ni overrides para autoaprobar en producción." >&2
+  exit 1
+}
+if [ -n "$MOCK_RESPONSE" ] && ! _agent_os_test_mode; then
+  _reject_unregistered_override "--mock"
+fi
+if [ -n "${AGY_MODEL_OVERRIDE:-}" ] && ! _agent_os_test_mode; then
+  _reject_unregistered_override "AGY_MODEL_OVERRIDE"
+fi
+if [ -n "${AGY_MOCK_PROBE:-}" ] && ! _agent_os_test_mode; then
+  _reject_unregistered_override "AGY_MOCK_PROBE"
+fi
+if [ -n "${AGY_BIN_OVERRIDE:-}" ] && ! _agent_os_test_mode && ! _agent_os_cert_mode; then
+  _reject_unregistered_override "AGY_BIN_OVERRIDE"
+fi
+if [ -n "${ORCA_BIN_OVERRIDE:-}" ] && ! _agent_os_test_mode && ! _agent_os_cert_mode; then
+  _reject_unregistered_override "ORCA_BIN_OVERRIDE"
+fi
+if [ "${AGY_ALLOW_DIRTY:-0}" = "1" ] && ! _agent_os_test_mode && ! _agent_os_cert_mode; then
+  _reject_unregistered_override "AGY_ALLOW_DIRTY=1"
+fi
+if [ "${AGENT_OS_NO_PORTABLE_TIMEOUT:-0}" = "1" ] && ! _agent_os_test_mode && ! _agent_os_cert_mode; then
+  _reject_unregistered_override "AGENT_OS_NO_PORTABLE_TIMEOUT=1"
+fi
 
 [ -n "$TASK_ID" ] || TASK_ID="T-UNKNOWN"
 if [ "$TASK_ID" != "T-UNKNOWN" ] && [[ ! "$TASK_ID" =~ ^T- ]]; then
