@@ -11,20 +11,27 @@ ok(){ PASS=$((PASS+1)); echo "  ✅ PASS: $1"; }
 ko(){ FAIL=$((FAIL+1)); echo "  ❌ FAIL: $1"; }
 
 # --- stub gh: devuelve formato gh pr view --json headRefOid,baseRefName,statusCheckRollup ---
+# Real CheckRun: {"__typename":"CheckRun","status":"COMPLETED","conclusion":...} sin clave state.
+# MC_GH_MODE: SUCCESS (default, real) | FAILURE (real) | LEGACY_SUCCESS | LEGACY_FAILURE (forma state)
 mkdir -p "$TMP/bin"
 cat > "$TMP/bin/gh" <<'EOF'
 #!/usr/bin/env bash
-# MC_GH_MODE: SUCCESS (default) | FAILURE
 SHA=$(git rev-parse HEAD 2>/dev/null || echo "unknown")
-CONCLUSION="${MC_GH_MODE:-SUCCESS}"
-STATE="COMPLETED"
-if [ "$CONCLUSION" = "FAILURE" ]; then
-  STATE="COMPLETED"
-  CONCLUSION="FAILURE"
-fi
-cat <<JSON
-{"headRefOid":"$SHA","baseRefName":"main","statusCheckRollup":[{"name":"Suites (discovery)","state":"$STATE","conclusion":"$CONCLUSION"},{"name":"Control Plane","state":"$STATE","conclusion":"$CONCLUSION"},{"name":"Hygiene","state":"$STATE","conclusion":"$CONCLUSION"}]}
+MODE="${MC_GH_MODE:-SUCCESS}"
+CONCLUSION="SUCCESS"
+case "$MODE" in *FAILURE*) CONCLUSION="FAILURE";; esac
+case "$MODE" in
+LEGACY*|*LEGACY*)
+  cat <<JSON
+{"headRefOid":"$SHA","baseRefName":"main","statusCheckRollup":[{"name":"Suites (discovery)","state":"COMPLETED","conclusion":"$CONCLUSION"},{"name":"Control Plane","state":"COMPLETED","conclusion":"$CONCLUSION"},{"name":"Hygiene","state":"COMPLETED","conclusion":"$CONCLUSION"}]}
 JSON
+  ;;
+*)
+  cat <<JSON
+{"headRefOid":"$SHA","baseRefName":"main","statusCheckRollup":[{"__typename":"CheckRun","name":"Suites (discovery)","status":"COMPLETED","conclusion":"$CONCLUSION"},{"__typename":"CheckRun","name":"Control Plane","status":"COMPLETED","conclusion":"$CONCLUSION"},{"__typename":"CheckRun","name":"Hygiene","status":"COMPLETED","conclusion":"$CONCLUSION"}]}
+JSON
+  ;;
+esac
 EOF
 chmod +x "$TMP/bin/gh"
 
@@ -85,14 +92,21 @@ OUT="$(run_mc)"; RC=$?
 [ "$(cond "$OUT" ci)" = PASS ] && [ "$(cond "$OUT" judge)" = PASS ] \
   && ok "ci+judge PASS (rc=$RC): $OUT" || ko "rc=$RC OUT=$OUT"
 
+echo "== Legacy CheckRun (state) -> ci PASS (compatibilidad) =="
+GHMODE=LEGACY_SUCCESS; OUT="$(run_mc)"; GHMODE=SUCCESS
+[ "$(cond "$OUT" ci)" = PASS ] && ok "legacy state -> ci PASS" || ko "legacy OUT=$OUT"
+
 echo "== Sin test en diff -> behavior-test FAIL =="
 git checkout -q "$BASE_SHA" -- tests/test-x.sh 2>/dev/null || true
 git checkout -q -B feat/test2 "$BASE_SHA"; printf 'x\n' >> cambio.txt
 git add -A; git commit -qm change --allow-empty
 OUT="$(run_mc)"; [ "$(cond "$OUT" behavior-test)" = FAIL ] && ok "behavior-test FAIL nombrado" || ko "OUT=$OUT"
 
-echo "== CI roja -> ci FAIL =="
-GHMODE=FAILURE OUT="$(run_mc)" GHMODE=SUCCESS; [ "$(cond "$OUT" ci)" = FAIL ] && ok "ci FAIL" || ko "OUT=$OUT"
+echo "== CI roja (status real / FAILURE) -> ci FAIL =="
+GHMODE=FAILURE OUT="$(run_mc)"; [ "$(cond "$OUT" ci)" = FAIL ] && ok "ci FAIL (real FAILURE)" || ko "OUT=$OUT"
+
+echo "== CI roja legacy (state / FAILURE) -> ci FAIL =="
+GHMODE=LEGACY_FAILURE OUT="$(run_mc)"; [ "$(cond "$OUT" ci)" = FAIL ] && ok "ci FAIL (legacy FAILURE)" || ko "OUT=$OUT"
 
 echo "== Sin gh (GH_BIN a ruta inexistente, sin MC_TEST_MODE) -> ci FAIL fail-closed =="
 OUT="$(GH_BIN=/tmp/nonexistent-gh bash "$R/scripts/agent/merge-conditional.sh" --task-id T-900 --pr 1 --base "$BASE_SHA" --json 2>/dev/null)"
