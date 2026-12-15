@@ -25,3 +25,4 @@
 | T-294 | sprint-step.sh, benchmark y enrutamiento | M | — | ⬜ Pendiente | .agents/tasks/task-294.md |
 | T-295 | Planning y arranque deterministas | M | T-294 | ⬜ Pendiente | .agents/tasks/task-295.md |
 | T-296 | CI sin duplicidad y salidas con consumidor | M | T-295 | ⬜ Pendiente | .agents/tasks/task-296.md |
+| T-297 | Planificación única, arranque único y solapes | M | T-296 | ⬜ Pendiente | .agents/tasks/task-297.md |
