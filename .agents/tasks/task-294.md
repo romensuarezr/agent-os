@@ -112,3 +112,9 @@ Dependencias: tras T-287 (ambas tocan la skill orchestrator).
 Criterios con test: cada subcomando con fixture rojo→verde en
 tests/test-sprint-step.sh; benchmark genera routing-policy.yaml
 con fecha o --model auto para a humano.
+
+## Recibo por SHA (auditoría eficiencia 2026-12-15)
+
+Cada verificación emite recibo {head_sha, tree_sha, base, rc};
+si el SHA coincide, no se repite suite ni escáner. Fail-fast:
+caja en FAIL no paga suite entera.
