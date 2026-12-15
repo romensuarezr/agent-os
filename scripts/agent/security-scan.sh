@@ -108,8 +108,22 @@ CODE_EXTENSIONS = {
 
 IGNORED_DIRS = {
     "node_modules", ".git", ".next", "dist", "build", "coverage",
-    ".turbo", ".cache", "vendor", "__pycache__"
+    ".turbo", ".cache", "vendor", "__pycache__", "public"
 }
+
+# Patrones de archivos a excluir por completo (assets compilados, bundles, etc.)
+# Justificación: archivos no-fuente, generados automáticamente, no auditables linea por linea
+IGNORED_FILE_PATTERNS = [
+    r"\.min\.js$",      # Archivos JS minificados
+    r"\.min\.css$",     # Archivos CSS minificados
+    r"\.bundle\.js$",   # Bundles JS
+    r"/assets/built/",  # Directorio de assets compilados
+    r"/built/",         # built/ en cualquier ruta (Next.js static builds)
+    r"/build/",         # build/ en cualquier ruta (Next.js static builds)
+    r"/public/build/",  # Builds en public (Next.js)
+    r"\.map$",          # Source maps
+    r"/generated/",     # Código generado (ej: protobuf, GraphQL)
+]
 
 files_to_scan = []
 
