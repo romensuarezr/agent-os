@@ -49,3 +49,13 @@ y estados corruptos de worktrees.
 
 - [x] APROBADO_EN_PLANNING (Sprint 55, 2026-12-15)
 - [ ] Deliberación técnica (`deliberate-plan.sh`)
+
+## Ampliación (2026-12-15, operador): compuerta de materialización
+
+La planificación del Sprint 55 llegó al PR sin `sprint-55-research.md`
+y el CI pasó igual: el gate plan-en-base comprueba el research al
+despachar, no al planificar. Añadir un validador determinista de
+planificación que falle si falta el sprint file, el research, algún
+task file declarado o la entrada en roadmap, ejecutado en CI sobre
+PRs que toquen `docs/sprints/` o `.agents/tasks/`, con test
+rojo→verde que reproduzca esta omisión.
