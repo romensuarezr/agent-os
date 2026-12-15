@@ -118,3 +118,5 @@ con fecha o --model auto para a humano.
 Cada verificación emite recibo {head_sha, tree_sha, base, rc};
 si el SHA coincide, no se repite suite ni escáner. Fail-fast:
 caja en FAIL no paga suite entera.
+
+## Caja: tests/test-model-benchmark.sh incluido; dependencia T-287 declarada. La sección de planning es de T-295.
