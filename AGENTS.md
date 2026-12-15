@@ -151,6 +151,7 @@ Tabla canónica de utilidades operativas y diagnóstico determinista:
 | `scripts/agent/secret-locate.sh` | Localizador y auditoría de referencias a secretos sin filtrar valores | $0 |
 | `scripts/agent/inventory-check.sh` | Firewall anti-duplicación de código antes de nuevas implementaciones | $0 |
 | `scripts/agent/verify-goal.sh` | Validador desacoplado de metas de orquestación | $0 |
+| `scripts/agent/merge-conditional.sh` | Verificador determinista del merge condicional del Régimen A: las 7 condiciones de §11.1 en código, fail-closed sin evidencia (CI, juez, test del comportamiento, caja, secretos, envíos, contactos) | $0 |
 | `scripts/agent/security-scan.sh` | Escáner heurístico de seguridad estática para UIs públicas y satélites | $0 |
 | `scripts/agent/ui-dynamic-audit.sh` | Auditoría dinámica headless de accesibilidad WCAG y excepciones de renderizado UI | $0 |
 | `scripts/agent/promote-to-main.sh` | Promoción controlada de ramas de trabajo hacia `main` | $0 |
