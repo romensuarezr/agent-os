@@ -41,6 +41,7 @@
 #  36. Ensayo End-to-End del bucle multi-agente: despacho, deliberación, rescate en merge, enforcement scout y cascada (T-128..T-131).
 #  37. Certificación E2E de Revisor Ejecutor (Orca ADE, spec declarativa, aislamiento env -i, timeout y cascada) (T-133..T-136).
 #  38. Integración soberana de SearXNG y Nango: Compose, cliente CLI determinista, sonda y runbooks (T-166, T-169, T-170, T-175).
+#  39. security-scan.sh: vars públicas no bloquean, secreto real/XSS bloquean, assets compilados excluidos (T-257).
 # ==============================================================================
 
 set -euo pipefail
@@ -82,7 +83,7 @@ fi
 # ------------------------------------------------------------------------------
 # 1. Validación de Sintaxis YAML
 # ------------------------------------------------------------------------------
-echo -e "🔍 [1/38] Validando sintaxis YAML de perfiles y configuraciones..."
+echo -e "🔍 [1/39] Validando sintaxis YAML de perfiles y configuraciones..."
 YAML_FILES=$(find .agents/profiles .agents/config -type f \( -name "*.yaml" -o -name "*.yml" \) 2>/dev/null || true)
 
 if [ "$HAS_PYYAML" = true ]; then
@@ -102,7 +103,7 @@ fi
 # 2. Comprobación de Perfiles Obligatorios y Esquema
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [2/38] Comprobando perfiles obligatorios y campos mínimos..."
+echo -e "🔍 [2/39] Comprobando perfiles obligatorios y campos mínimos..."
 REQUIRED_PROFILES=("coordinator" "ops-auditor" "developer" "reviewer" "marketing" "seo" "researcher")
 
 for p in "${REQUIRED_PROFILES[@]}"; do
@@ -139,7 +140,7 @@ done
 # 3. Detección de Secretos o Credenciales Trackeadas
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [3/38] Escaneando archivos rastreados en busca de posibles secretos..."
+echo -e "🔍 [3/39] Escaneando archivos rastreados en busca de posibles secretos..."
 
 # Comprobar si hay archivos .env trackeados
 TRACKED_ENV=$(git ls-files | grep -E '\.env$|\.env\.(local|production|prod|dev)$' | grep -v '\.env\.example$' || true)
@@ -174,7 +175,7 @@ fi
 # 4. Comprobación de Referencias a Hosts y Model Tiers
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [4/38] Verificando consistencia de hosts y routing tiers..."
+echo -e "🔍 [4/39] Verificando consistencia de hosts y routing tiers..."
 
 if [ "$HAS_PYYAML" = true ]; then
   HOST_VALIDATION=$(python3 -c "
@@ -209,7 +210,7 @@ fi
 # 5. Integridad de Skills Universales (Integración Hermes)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [5/38] Verificando integridad de skills existentes para Hermes..."
+echo -e "🔍 [5/39] Verificando integridad de skills existentes para Hermes..."
 SKILLS_DIR=".agents/skills"
 TOTAL_SKILLS=0
 VALID_SKILLS=0
@@ -243,7 +244,7 @@ fi
 # 6. Verificación de Auto-Descubrimiento Determinista (discover-fleet.sh)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [6/38] Verificando script determinista discover-fleet.sh..."
+echo -e "🔍 [6/39] Verificando script determinista discover-fleet.sh..."
 DISCOVER_SCRIPT="scripts/agent/discover-fleet.sh"
 if [ ! -x "$DISCOVER_SCRIPT" ]; then
   echo -e "  ❌ El script $DISCOVER_SCRIPT no existe o no tiene permisos de ejecución (+x)."
@@ -262,7 +263,7 @@ fi
 # 7. Verificación de Orquestación Multi-Agente en Orca (orca-orchestrate.sh)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [7/38] Verificando script de orquestación Orca (orca-orchestrate.sh)..."
+echo -e "🔍 [7/39] Verificando script de orquestación Orca (orca-orchestrate.sh)..."
 ORCA_SCRIPT="scripts/agent/orca-orchestrate.sh"
 if [ ! -x "$ORCA_SCRIPT" ]; then
   echo -e "  ❌ El script $ORCA_SCRIPT no existe o no tiene permisos de ejecución (+x)."
@@ -281,7 +282,7 @@ fi
 # 8. Verificación de Migración de Secretos (import-secrets.sh)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [8/38] Verificando herramienta determinista import-secrets.sh..."
+echo -e "🔍 [8/39] Verificando herramienta determinista import-secrets.sh..."
 IMPORT_SCRIPT="scripts/agent/import-secrets.sh"
 PYTHON_ENGINE="scripts/agent/lib/verify-secrets.py"
 
@@ -304,7 +305,7 @@ fi
 # 9. Integridad y Permisos de Scripts de Metas, Orquestación Paralela y Promoción
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [9/38] Verificando sintaxis y permisos de scripts de metas, orquestación, promoción, tooling y auditoría..."
+echo -e "🔍 [9/39] Verificando sintaxis y permisos de scripts de metas, orquestación, promoción, tooling y auditoría..."
 ORCH_SCRIPTS=("scripts/agent/verify-goal.sh" "scripts/agent/worktree-dispatch.sh" "scripts/agent/worktree-merge.sh" "scripts/agent/promote-to-main.sh" "scripts/agent/check-tooling-updates.sh" "scripts/agent/audit-satellites.sh" "scripts/agent/security-scan.sh" "scripts/ops/coolify.sh" "scripts/agent/ui-dynamic-audit.sh" "scripts/agent/generate-skills-manifest.sh" "scripts/agent/bytebox.sh" "scripts/agent/adr-advisor.sh")
 
 for s in "${ORCH_SCRIPTS[@]}"; do
@@ -576,7 +577,7 @@ fi
 # 10. Validación Estricta de Frontmatter YAML en Perfiles Declarativos (.md)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [10/38] Validando frontmatter YAML de perfiles declarativos (.md)..."
+echo -e "🔍 [10/39] Validando frontmatter YAML de perfiles declarativos (.md)..."
 MD_PROFILES=("coordinator.md" "coder.md" "qa-judge.md" "docs-researcher.md")
 
 for p in "${MD_PROFILES[@]}"; do
@@ -642,7 +643,7 @@ done
 # 11. Validación Determinista del Generador Homepage (generate-homepage-config.sh)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [11/38] Verificando generador declarativo de Homepage (generate-homepage-config.sh)..."
+echo -e "🔍 [11/39] Verificando generador declarativo de Homepage (generate-homepage-config.sh)..."
 HOMEPAGE_SCRIPT="scripts/agent/generate-homepage-config.sh"
 if [ ! -x "$HOMEPAGE_SCRIPT" ]; then
   echo -e "  ❌ El script $HOMEPAGE_SCRIPT no existe o no tiene permisos de ejecución (+x)."
@@ -726,7 +727,7 @@ fi
 # 12. Diagnóstico y Salud Determinista de Flota (fleet-doctor.sh)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [12/38] Verificando diagnóstico determinista de flota (fleet-doctor.sh)..."
+echo -e "🔍 [12/39] Verificando diagnóstico determinista de flota (fleet-doctor.sh)..."
 DOCTOR_SCRIPT="scripts/agent/fleet-doctor.sh"
 
 if [ ! -x "$DOCTOR_SCRIPT" ]; then
@@ -760,7 +761,7 @@ fi
 # 13. Pre-flight de Pasarela de Inferencia y Rotación de Tokens (check-inference-gateway.sh / rotate-freellmapi-token.sh)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [13/38] Verificando pre-flight de pasarela de inferencia y rotación de tokens (check-inference-gateway.sh / rotate-freellmapi-token.sh)..."
+echo -e "🔍 [13/39] Verificando pre-flight de pasarela de inferencia y rotación de tokens (check-inference-gateway.sh / rotate-freellmapi-token.sh)..."
 GATEWAY_SCRIPT="scripts/agent/check-inference-gateway.sh"
 
 if [ ! -x "$GATEWAY_SCRIPT" ]; then
@@ -842,7 +843,7 @@ fi
 # 14. Localizador determinista de secretos (secret-locate.sh)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [14/38] Verificando localizador de secretos (secret-locate.sh)..."
+echo -e "🔍 [14/39] Verificando localizador de secretos (secret-locate.sh)..."
 SECRET_SCRIPT="scripts/agent/secret-locate.sh"
 
 if [ ! -x "$SECRET_SCRIPT" ]; then
@@ -907,7 +908,7 @@ fi
 # 15. Catálogo de secretos generado (generate-secrets-catalog.sh)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [15/38] Verificando generador del catálogo de secretos (generate-secrets-catalog.sh)..."
+echo -e "🔍 [15/39] Verificando generador del catálogo de secretos (generate-secrets-catalog.sh)..."
 CATALOG_SCRIPT="scripts/agent/generate-secrets-catalog.sh"
 
 if [ ! -x "$CATALOG_SCRIPT" ]; then
@@ -994,7 +995,7 @@ fi
 # 16. Materialización de secretos al .env (materialize-secrets.sh)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [16/38] Verificando materialización de secretos (materialize-secrets.sh)..."
+echo -e "🔍 [16/39] Verificando materialización de secretos (materialize-secrets.sh)..."
 MAT_SCRIPT="scripts/agent/materialize-secrets.sh"
 
 if [ ! -x "$MAT_SCRIPT" ]; then
@@ -1045,7 +1046,7 @@ fi
 # 17. Gates de la auditoría de secretos (verify-secrets.py)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [17/38] Verificando gates de la auditoría de secretos (--strict / --min-coverage)..."
+echo -e "🔍 [17/39] Verificando gates de la auditoría de secretos (--strict / --min-coverage)..."
 VERIFY_LIB="scripts/agent/lib/verify-secrets.py"
 
 if [ ! -f "$VERIFY_LIB" ]; then
@@ -1115,7 +1116,7 @@ fi
 # 18-19. Honestidad de los scripts de cierre (T-100)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [18/38] Verificando honestidad de close-task.sh (enlace del sprint)..."
+echo -e "🔍 [18/39] Verificando honestidad de close-task.sh (enlace del sprint)..."
 TASK_FIXTURE="$(mktemp -d)"
 (
     cd "$TASK_FIXTURE" || exit 1
@@ -1164,7 +1165,7 @@ fi
 rm -rf "$TASK_FIXTURE"
 
 echo ""
-echo -e "🔍 [19/38] Verificando honestidad de close-sprint.sh (staging y validación previa)..."
+echo -e "🔍 [19/39] Verificando honestidad de close-sprint.sh (staging y validación previa)..."
 SPRINT_FIXTURE="$(mktemp -d)"
 (
     cd "$SPRINT_FIXTURE" || exit 1
@@ -1219,7 +1220,7 @@ rm -rf "$SPRINT_FIXTURE"
 # 20. promote-to-main.sh (T-101)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [20/38] Verificando promote-to-main.sh (merge, publicación de origen, fallo limpio)..."
+echo -e "🔍 [20/39] Verificando promote-to-main.sh (merge, publicación de origen, fallo limpio)..."
 PROMOTE="$ROOT/scripts/agent/promote-to-main.sh"
 P1="$(mktemp -d)"; P2="$(mktemp -d)"; P3="$(mktemp -d)"
 # NINGÚN fichero de salida puede vivir dentro del fixture: la redirección lo crea
@@ -1293,7 +1294,7 @@ rm -rf "$P1" "$P2" "$P3" "$OUT1" "$HELP1" "$OUT2" "$ERR3" "$OUT_DRY" "$P3_BEFORE
 # 21. Mapa de flujos generado (T-102)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [21/38] Verificando que el mapa de flujos está sincronizado con su fuente..."
+echo -e "🔍 [21/39] Verificando que el mapa de flujos está sincronizado con su fuente..."
 if python3 -c "
 import pathlib, subprocess, sys
 root = pathlib.Path('$ROOT')
@@ -1344,7 +1345,7 @@ fi
 # 22. Higiene de localizadores / frontera portable (T-103)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [22/38] Verificando la frontera portable (cero literales de infraestructura)..."
+echo -e "🔍 [22/39] Verificando la frontera portable (cero literales de infraestructura)..."
 if bash "$ROOT/scripts/agent/lib/locator-hygiene.sh" --quiet; then
     echo -e "  ✅ Sin rutas personales, IPs de infraestructura, hostnames de nodo ni credenciales en el core."
 else
@@ -1409,7 +1410,7 @@ fi
 # 23. Despacho multi-repo portable (T-104)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [23/38] Verificando dispatch-satellite.sh (ruta Git, ruta Orca simulada, idempotencia)..."
+echo -e "🔍 [23/39] Verificando dispatch-satellite.sh (ruta Git, ruta Orca simulada, idempotencia)..."
 DISPATCH="$ROOT/scripts/agent/dispatch-satellite.sh"
 DSAT="$(mktemp -d)"; DREG="$(mktemp)"; DSATS="$(mktemp)"
 DOUT1="$(mktemp)"; DOUT2="$(mktemp)"; DOUT3="$(mktemp)"; DOUT4="$(mktemp)"
@@ -1466,7 +1467,7 @@ rm -rf "$DSIB"
 # 24. Integración y purga de worktrees (T-107)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [24/38] Verificando worktree-merge.sh (ff, squash, REJECT conserva) y worktree-gc.sh..."
+echo -e "🔍 [24/39] Verificando worktree-merge.sh (ff, squash, REJECT conserva) y worktree-gc.sh..."
 MWT="$(mktemp -d)"; MOUT1="$(mktemp)"; MOUT2="$(mktemp)"; MOUT3="$(mktemp)"; MOUT4="$(mktemp)"; MOUT5="$(mktemp)"
 MDISPATCH="$ROOT/scripts/agent/worktree-dispatch.sh"
 MMERGE="$ROOT/scripts/agent/worktree-merge.sh"
@@ -1525,7 +1526,7 @@ rm -rf "$MWT" "$MOUT1" "$MOUT2" "$MOUT3" "$MOUT4" "$MOUT5"
 # 25. Punto de entrada del coordinador (T-105)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [25/38] Verificando run-flow (para en el gate, nunca lo resuelve, cae al fallback)..."
+echo -e "🔍 [25/39] Verificando run-flow (para en el gate, nunca lo resuelve, cae al fallback)..."
 OFLOW="$ROOT/scripts/agent/orca-orchestrate.sh"
 FWT="$(mktemp -d)"; FSAT="$FWT/sat"; FSATS="$FWT/sats.yaml"; FREG="$FWT/reg.jsonl"; FSPEC="$FWT/spec.json"
 FTOOLS="$(mktemp -d)"; FSTUB="$(mktemp -d)"; FDEAF="$(mktemp -d)"
@@ -1592,7 +1593,7 @@ rm -rf "$FWT" "$FTOOLS" "$FSTUB" "$FDEAF" "$FOUT1" "$FOUT2"
 # 26. Semver del changelog con ## [Unreleased] delante (T-108)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [26/38] Verificando semver de update-changelog.sh (ignora Unreleased, cae al tag)..."
+echo -e "🔍 [26/39] Verificando semver de update-changelog.sh (ignora Unreleased, cae al tag)..."
 UCHG="$ROOT/scripts/agent/update-changelog.sh"
 FCH="$(mktemp -d)"
 mkdir -p "$FCH/scripts/agent/lib"
@@ -1721,7 +1722,7 @@ rm -rf "$FCH"
 # 27. locator-hygiene.sh --path honra las excepciones del repo escaneado (T-106)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [27/38] Verificando que --path aplica las excepciones del repo destino..."
+echo -e "🔍 [27/39] Verificando que --path aplica las excepciones del repo destino..."
 FIX="$(mktemp -d)"
 git init -q -b main "$FIX" && git -C "$FIX" config user.email t@t.t && git -C "$FIX" config user.name t || true
 # Guardia anti-incidente: sin repo, ls-files falla y el escáner podría mirar el core.
@@ -1754,7 +1755,7 @@ rm -rf "$FIX"
 # 28. Copias no destructivas portables: agent_cp_n (T-110)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [28/38] Verificando agent_cp_n: no sobrescribe, sin warnings ni cp -n directos..."
+echo -e "🔍 [28/39] Verificando agent_cp_n: no sobrescribe, sin warnings ni cp -n directos..."
 FCP="$(mktemp -d)"
 mkdir -p "$FCP/src" "$FCP/dst" "$FCP/rsrc" "$FCP/rdst"
 printf 'nuevo\n' > "$FCP/src/a"
@@ -1785,7 +1786,7 @@ rm -rf "$FCP"
 # 29. Informe de lote read-only: report (T-112)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [29/38] Verificando 'report': bloque sin mutaciones, agregación y degradación..."
+echo -e "🔍 [29/39] Verificando 'report': bloque sin mutaciones, agregación y degradación..."
 FREP="$(mktemp -d)"
 STUB="$FREP/bin"
 mkdir -p "$STUB"
@@ -1855,7 +1856,7 @@ rm -rf "$FREP"
 # 30. VERSION alineado con la release del changelog (T-113)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [30/38] Verificando VERSION (lectura semver, idempotencia y repo real)..."
+echo -e "🔍 [30/39] Verificando VERSION (lectura semver, idempotencia y repo real)..."
 VLIB="$ROOT/scripts/agent/lib/release-version.sh"
 VTMP="$(mktemp -d)"
 mkdir -p "$VTMP/repo"
@@ -1903,7 +1904,7 @@ fi
 # 31. Desfase de versión de la flota: fleet-version.sh (T-115)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [31/38] Verificando fleet-version.sh (5 estados, JSON estable y solo lectura)..."
+echo -e "🔍 [31/39] Verificando fleet-version.sh (5 estados, JSON estable y solo lectura)..."
 FVS="$ROOT/scripts/agent/fleet-version.sh"
 FV="$(mktemp -d)"
 mkdir -p "$FV/core/scripts/agent/lib" "$FV/ok/.agents/context" "$FV/drift/.agents/context" \
@@ -1990,7 +1991,7 @@ fi
 # 32. secrets.sh sin valor por argv + --search + barrido único (T-117)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [32/38] Verificando secrets.sh (valor solo por stdin) y secret-locate (--search, 1 export/carpeta)..."
+echo -e "🔍 [32/39] Verificando secrets.sh (valor solo por stdin) y secret-locate (--search, 1 export/carpeta)..."
 SEC="$ROOT/scripts/agent/secrets.sh"
 SLOC="$ROOT/scripts/agent/secret-locate.sh"
 T117="$(mktemp -d)"
@@ -2127,7 +2128,7 @@ fi
 # 33. redact.sh + coherencia de normas de secretos (T-118)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [33/38] Verificando redact.sh (determinista, sin red) y coherencia de las normas de secretos..."
+echo -e "🔍 [33/39] Verificando redact.sh (determinista, sin red) y coherencia de las normas de secretos..."
 RED="$ROOT/scripts/agent/lib/redact.sh"
 SKILL="$ROOT/.agents/skills/infisical-secrets/SKILL.md"
 PERMS="$ROOT/.agents/rules/global/agent-permissions.md"
@@ -2220,7 +2221,7 @@ fi
 # ------------------------------------------------------------------------------
 # 34. Verificación de deliberación (T-119), workflow de sesión (T-120) y design digest (T-121)
 # ------------------------------------------------------------------------------
-echo -e "🔍 [34/38] Verificando deliberación de planes (T-119), workflow de sesión (T-120) y design digest (T-121)..."
+echo -e "🔍 [34/39] Verificando deliberación de planes (T-119), workflow de sesión (T-120) y design digest (T-121)..."
 
 T34_FAILS=""
 DP="$ROOT/scripts/agent/deliberate-plan.sh"
@@ -2905,7 +2906,7 @@ fi
 # 35. Verificación de gobernanza multi-agente, contratos de handover y deliberación (T-124, T-125, T-126)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [35/38] Verificando gobernanza multi-agente, contratos de handover (T-125) y despacho con deliberación (T-124, T-126)..."
+echo -e "🔍 [35/39] Verificando gobernanza multi-agente, contratos de handover (T-125) y despacho con deliberación (T-124, T-126)..."
 
 T35_FAILS=""
 T35_DIR="$(mktemp -d /tmp/test-t35-XXXXXX)"
@@ -3066,7 +3067,7 @@ fi
 # ------------------------------------------------------------------------------
 # 36. Ensayo End-to-End del Bucle Multi-Agente (T-128, T-129, T-130, T-131)
 # ------------------------------------------------------------------------------
-echo -e "🔍 [36/38] Verificando ensayo End-to-End del bucle multi-agente y compuertas del core..."
+echo -e "🔍 [36/39] Verificando ensayo End-to-End del bucle multi-agente y compuertas del core..."
 T36_FAILS=""
 T36_DIR="$(mktemp -d /tmp/test-t36-XXXXXX)"
 T36_REPO="$T36_DIR/repo"
@@ -3241,7 +3242,7 @@ fi
 # 37. Certificación E2E de Revisor Ejecutor (Orca ADE, aislamiento env -i, timeout y cascada) (T-133..T-136)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [37/38] Certificando bucle del Revisor Ejecutor (Orca ADE, spec declarativa, aislamiento env -i, cascada y contratos)..."
+echo -e "🔍 [37/39] Certificando bucle del Revisor Ejecutor (Orca ADE, spec declarativa, aislamiento env -i, cascada y contratos)..."
 
 T37_FAILS=""
 T37_DIR="$(mktemp -d /tmp/test-t37-XXXXXX)"
@@ -3511,7 +3512,7 @@ fi
 # 38. Integración soberana de SearXNG y Nango: plantillas, cliente determinista, sonda y runbooks (T-166, T-169, T-170, T-175)
 # ------------------------------------------------------------------------------
 echo ""
-echo -e "🔍 [38/38] Verificando integración integral de SearXNG y Nango (Docker Compose, cliente CLI, fleet-doctor y runbooks)..."
+echo -e "🔍 [38/39] Verificando integración integral de SearXNG y Nango (Docker Compose, cliente CLI, fleet-doctor y runbooks)..."
 T38_FAILS=""
 
 # Sub-check 1: Sonda de flota en fleet-doctor.sh (T-175)
@@ -3586,13 +3587,18 @@ fi
 # Sub-check 7: Aserción de denominador exhaustivo (0 remanentes de 37 y 38 activos)
 D_37="/3"$(printf "7]")
 D_38="/3"$(printf "8]")
+D_39="/3"$(printf "9]")
 NUM_37=$(grep -F -c "$D_37" "$ROOT/tests/validate-control-plane.sh" || true)
 NUM_38=$(grep -F -c "$D_38" "$ROOT/tests/validate-control-plane.sh" || true)
+NUM_39=$(grep -F -c "$D_39" "$ROOT/tests/validate-control-plane.sh" || true)
 if [ "$NUM_37" -ne 0 ]; then
   T38_FAILS="$T38_FAILS denominador-37-remanente($NUM_37)"
 fi
-if [ "$NUM_38" -ne 38 ]; then
-  T38_FAILS="$T38_FAILS denominador-38-incompleto($NUM_38)"
+if [ "$NUM_38" -ne 0 ]; then
+  T38_FAILS="$T38_FAILS denominador-38-remanente($NUM_38)"
+fi
+if [ "$NUM_39" -ne 39 ]; then
+  T38_FAILS="$T38_FAILS denominador-39-incompleto($NUM_39)"
 fi
 
 if [ -n "$T38_FAILS" ]; then
@@ -3600,7 +3606,18 @@ if [ -n "$T38_FAILS" ]; then
   ERRORS=$((ERRORS + 1))
 else
   echo -e "  ✅ Integración soberana de SearXNG y Nango certificada: Docker Compose válido, clientes CLI deterministas,"
-  echo -e "     runbooks operativos libres de literales privados, sonda fleet-doctor activa y denominador 38/38 conforme."
+  echo -e "     runbooks operativos libres de literales privados, sonda fleet-doctor activa y denominador 39/39 conforme."
+fi
+
+# ------------------------------------------------------------------------------
+# 39. security-scan.sh (T-257)
+# ------------------------------------------------------------------------------
+echo -e "🔍 [39/39] Verificando security-scan: vars públicas no bloquean, secreto real/XSS bloquean, assets compilados excluidos..."
+if bash "$ROOT/tests/test-security-scan.sh" >/dev/null 2>&1; then
+  echo -e "  ✅ security-scan certificado: NEXT_PUBLIC_*/VITE_* no bloquean, secreto real hardcodeado e innerHTML bloquean, assets compilados excluidos."
+else
+  echo -e "  ❌ ERROR: test-security-scan.sh falla (ver tests/test-security-scan.sh)."
+  ERRORS=$((ERRORS + 1))
 fi
 
 # ------------------------------------------------------------------------------

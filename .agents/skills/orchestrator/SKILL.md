@@ -337,7 +337,8 @@ Esto garantiza que el ciclo de vida completo (desarrollo → merge → promoció
 El coordinador puede mergear el PR de una tarea **sin OK caso a caso** solo si se cumplen **todas** estas condiciones:
 
 - CI verde.
-- Juez `PASS`.
+- Juez `PASS`, que además verifica que existe un test que afirma el comportamiento cambiado (no solo CI verde).
+- Test del comportamiento cambiado presente y en verde.
 - Diff dentro de la caja/allowlist declarada en el contrato de la tarea.
 - Sin secretos en el diff.
 - Sin envíos (correo, mensajes, publicaciones ni acciones con efecto externo).

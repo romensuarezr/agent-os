@@ -17,6 +17,11 @@ Registro de reglas nacidas de errores reales. Cada entrada: fecha, error, regla 
 - Regla: tras mergear código que corre en otro nodo, sincronizar y verificar con hash en el destino antes de darlo por desplegado; releer el estado último antes de actuar.
 - Aplicada en: skill orchestrator §13.1.
 
+## 2026-12-15 — Cambio de comportamiento sin test
+- Error: se aplicó un cambio de comportamiento (completar `security-scan.sh`, T-257) sin una prueba que lo afirmara; el verde de CI no lo cubría.
+- Regla: cambio de comportamiento sin test que lo afirme no se mergea, aunque el CI dé verde.
+- Aplicada en: `tests/test-security-scan.sh` (check 39 de `validate-control-plane.sh`) y skill orchestrator §11.1.
+
 ## Permanente — Secretos nunca en informes
 - Error: valores de claves impresos en informes de agentes en varias ocasiones.
 - Regla: en informes solo nombres de variables y presencia/ausencia; nunca valores, ni placeholders con formato de token.
