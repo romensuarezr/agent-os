@@ -8,7 +8,7 @@
 |---|---|:---:|---|---|---|
 | T-285 | Delegación vía arnés `opencode-dispatch.sh` con modelo del inventario (`tool_ok` ≤7d ∧ fuera de denylist); subagente de sesión fuera de la vía; modo `direct` solo tras parada a humano con autorización registrada; sin modelo `tool_ok` → fail-closed, sin fallback | M | ✅ Hecho | — | `.agents/tasks/task-285.md` |
 | T-286 | Una sola ruta a main: `worktree-merge.sh` y `promote-to-main.sh` con `merge-conditional.sh` ligado por SHA (`headRefOid == HEAD`), sin bypasses en staging-gate y `--dry-run` real | L | ✅ Hecho | T-285 | `.agents/tasks/task-286.md` |
-| T-286b | Fixture de merge-conditional con `status` real de CheckRun (regresión del parser de T-286) | S | ⬜ Pendiente | T-286 | `.agents/tasks/task-286b.md` |
+| T-286b | Fixture de merge-conditional con `status` real de CheckRun (regresión del parser de T-286) | S | ✅ Hecho | T-286 | `.agents/tasks/task-286b.md` |
 | T-287 | Revisor y cierre no autoaprobables: `--mock` y overrides solo en test-mode registrado; `close-task.sh` con verificación previa de juez, sin `git add -A` ciego y `SIN_REVISOR` bloqueante | M | ⬜ Pendiente | T-286 | `.agents/tasks/task-287.md` |
 | T-288 | Juez desacoplado desde la base protegida (`origin/main`) y `--strict` real en `verify-goal.sh` (rechazo de omisiones, diff vacío = FAIL, escáner ausente = FAIL) | M | ⬜ Pendiente | T-287 | `.agents/tasks/task-288.md` |
 | T-289 | Registro obligatorio de bypasses en `bypass-ledger.jsonl`, despacho con sprint obligatorio y `rm -rf` acotado exclusivamente a subdirectorios de `.worktrees/` | M | ⬜ Pendiente | T-288 | `.agents/tasks/task-289.md` |
