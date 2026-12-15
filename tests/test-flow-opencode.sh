@@ -28,6 +28,13 @@ git config user.name "OpenCode Worker"
 git config user.email "opencode@local.test"
 git branch -M multi-agent
 
+# Crear .gitignore para excluir docs/llm-context/* (igual que el .gitignore raíz del core)
+cat << 'EOF_GITIGNORE' > .gitignore
+docs/llm-context/*
+!docs/llm-context/.gitkeep
+!docs/llm-context/README.md
+EOF_GITIGNORE
+
 # 3. Replicar estructura mínima y scripts de agent-os
 mkdir -p scripts/agent/lib .agents/config .agents/profiles .agents/tasks docs/sprints docs/sprints/design-decisions src
 cp -r "$ROOT_DIR/scripts/agent"/* scripts/agent/
