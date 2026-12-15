@@ -60,6 +60,7 @@ DIRECT_MODE=false
 FF_ONLY_MODE=false
 SQUASH_MODE=false
 STRATEGY_MODE=""
+MERGE_CONDITIONAL=false
 DECISION_GATE_APPROVED="${DECISION_GATE_APPROVED:-}"
 if [ "$DECISION_GATE_APPROVED" = "1" ]; then DECISION_GATE_APPROVED=true; fi
 if [ "$DECISION_GATE_APPROVED" != "true" ]; then DECISION_GATE_APPROVED=false; fi
@@ -152,6 +153,10 @@ while [[ $# -gt 0 ]]; do
       DECISION_GATE_APPROVED=true
       shift
       ;;
+    --merge-conditional)
+      MERGE_CONDITIONAL=true
+      shift
+      ;;
     -h|--help)
       cat <<'USAGE'
 Uso: bash scripts/agent/promote-to-main.sh [flags]
@@ -173,6 +178,12 @@ Uso: bash scripts/agent/promote-to-main.sh [flags]
   --pr                Abre un pull request de --source hacia --target con la CLI gh.
                       Implica publicar la rama origen en origin si no lo está ya.
                       Requiere gh instalado y autenticado (se comprueba antes de actuar).
+
+  --task-id <ID>      Tarea implicada (para la compuerta de merge condicional).
+  --merge-conditional Acepta la evidencia de merge-conditional.sh (T-283): sin
+                      --decision-gate-approved, promover a main exige PASS de
+                      merge-conditional para --task-id/--pr. Fail-closed sin
+                      evidencia. --dry-run muestra la compuerta aplicada.
 
   --direct            Integración directa sin PR (gana a merge: pr del perfil).
   --ff-only           Estrategia fast-forward only (gana al perfil).
@@ -305,6 +316,39 @@ if [ -n "$STRATEGY_MODE" ]; then
     *) echo "ERROR: estrategia no soportada: $STRATEGY_MODE (usa ff-only|squash|merge-commit)" >&2; exit 1 ;;
   esac
   if [ "$STRATEGY_MODE" = "merge-commit" ]; then MERGE_COMMIT=true; fi
+fi
+
+# Compuerta merge condicional (T-283, precedencia §11.1 sobre §8.2): promover
+# a main SIN --decision-gate-approved exige evidencia PASS de
+# merge-conditional.sh para la tarea/PR implicado. staging-gate conserva su
+# --decision-gate-approved obligatorio igual que hasta ahora.
+PROMOTE_GATE="decision-gate-approved"
+if [ "$TARGET" = "main" ] && [ "$DECISION_GATE_APPROVED" != true ] && [ "$PROFILE_NAME" != "staging-gate" ]; then
+  if [ "$MERGE_CONDITIONAL" != true ]; then
+    echo "ERROR: promover a main sin --decision-gate-approved exige --merge-conditional con veredicto PASS de merge-conditional.sh (o aprobación humana explícita). Abortar fail-closed." >&2
+    echo "  target=${TARGET} gate=decision-gate-or-merge-conditional task_id=${TASK_ID:-<sin-id>}" >&2
+    exit 1
+  fi
+  MC_BIN="$SCRIPT_DIR/merge-conditional.sh"
+  if [ ! -f "$MC_BIN" ] || [ -z "$TASK_ID" ]; then
+    echo "ERROR: --merge-conditional exige scripts/agent/merge-conditional.sh y --task-id. Abortar fail-closed." >&2
+    exit 1
+  fi
+  PROMOTE_GATE="merge-conditional"
+  if [ "$DRY_RUN" != true ]; then
+    MC_OUT="$(bash "$MC_BIN" --task-id "$TASK_ID" --json 2>/dev/null || true)"
+    MC_STATUS="$(printf '%s' "$MC_OUT" | python3 -c 'import json,sys
+try: print(json.load(sys.stdin).get("status",""))
+except Exception: print("")' 2>/dev/null || echo "")"
+    if [ "$MC_STATUS" != "PASS" ]; then
+      echo "ERROR: merge-conditional no acredita PASS para ${TASK_ID} (status=${MC_STATUS:-sin-evidencia}). Abortar fail-closed y escalar a humano (§11.1)." >&2
+      exit 1
+    fi
+    echo "[promote] compuerta aplicada: merge-conditional PASS para ${TASK_ID}" >&2
+  fi
+fi
+if [ "$DRY_RUN" = true ]; then
+  echo "[dry-run] compuerta aplicada: ${PROMOTE_GATE} target=${TARGET} task_id=${TASK_ID:-<sin-id>}" >&2
 fi
 
 # Compuerta staging-gate: segunda promoción staging -> target exige aprobación.

@@ -195,6 +195,8 @@ El comando `/promote` consolida la rama de trabajo hacia `main` (o la rama princ
 ### 8.2 Decision Gate Mandatorio (Human-in-the-loop)
 El agente **nunca debe ejecutar `/promote` de manera silenciosa ni desatendida**. Antes de invocar el comando o script, está obligado a presentar un Decision Gate al usuario con la siguiente estructura:
 
+> **Precedencia declarada §8.2 vs §11.1 (T-283):** §11.1 tiene precedencia SOLO para merges a `main` cubiertos por un veredicto PASS de `scripts/agent/merge-conditional.sh` dentro de un sprint con Régimen A sellado (autorización macro de planning). Fuera de ese camino —sin script, sin PASS, sin sprint en Régimen A— manda este §8.2: Decision Gate humano previo, sin excepción. `promote-to-main.sh` lo hace cumplir: promover a `main` sin `--decision-gate-approved` exige `--merge-conditional` con evidencia; `staging-gate` sigue exigiendo siempre `--decision-gate-approved`.
+
 ```markdown
 ### 🛑 Decision Gate: Autorización de Promoción a Main (/promote)
 
@@ -347,6 +349,8 @@ El coordinador puede mergear el PR de una tarea **sin OK caso a caso** solo si s
 La autorización macro sellada en sprint planning cubre este merge condicional; no sustituye la verificación de ninguna condición. Cualquier desviación —condición no cumplida, no comprobable o evidencia insuficiente— obliga a **parar y escalar a humano (fail-closed)**, sin mergear ni encadenar la siguiente tarea.
 
 Las siete condiciones se verifican en código con `scripts/agent/merge-conditional.sh --task-id <ID> --pr <N> --json` (T-282): devuelve PASS (exit 0) solo con evidencia comprobable de CI verde, juez PASS, test del comportamiento en el diff, caja desde la base, sin secretos, sin envíos y sin contactos reales; cualquier ausencia es FAIL nombrando la condición. Es la compuerta que consume `promote-to-main.sh` (T-283).
+
+**Precedencia (T-283):** cuando este §11.1 se cumple con PASS del script, tiene precedencia sobre la prohibición desatendida de §8.2 para ese merge concreto a `main`, cubierto por la autorización macro. En cualquier otro caso manda §8.2 (Decision Gate humano). Las puertas nunca delegadas (envíos/contactos reales) quedan intactas en ambos regímenes.
 
 Puertas nunca delegadas:
 
