@@ -3,8 +3,10 @@
 # scripts/agent/worktree-merge.sh — Verificación, merge y desmantelamiento atómico
 # ==============================================================================
 # 1. Ejecuta verify-goal.sh dentro del worktree efímero.
-# 2. Si las compuertas pasan, realiza merge controlado hacia la rama destino.
-# 3. Desmantela el worktree de forma atómica (remove --force + prune) según ADR 004.
+# 2. Aplica merge-conditional.sh como compuerta antes de cualquier merge a main.
+# 3. Si las compuertas pasan, realiza merge controlado hacia la rama destino.
+# 4. Desmantela el worktree de forma atómica (remove --force + prune) según ADR 004.
+#    --dry-run es puramente simulado: nunca cambia de rama ni ejecuta git merge.
 #
 # Salida JSON compatible con orquestadores:
 #   {"task_id": "...", "status": "MERGED|REJECTED", "merged": bool, "worktree_removed": bool, "deliberation_rescued": bool, "exit_code": int}
@@ -371,6 +373,54 @@ print(json.dumps({
   fi
 else
   log "⏩ Quality Gate omitido (--skip-verify)."
+fi
+
+# ------------------------------------------------------------------------------
+# Merge gate: merge-conditional.sh verifica SHA, PR, checks CI antes de fusionar a main
+# Se omite si --skip-verify (modo prueba/fixture sintética). Solo pasa --pr cuándo hay
+# número de PR real; sin PR el gate falla fail-closed, que es el comportamiento
+# esperado cuando no hay pull request efectivo.
+# ------------------------------------------------------------------------------
+if [ "$TARGET_BRANCH" = "main" ] || [ "$TARGET_BRANCH" = "master" ]; then
+  if [ "$SKIP_VERIFY" = true ]; then
+    log "⏩ Compuerta merge-conditional omitida (--skip-verify activo)."
+  else
+    log "🛡️  Aplicando compuerta merge-conditional para target main..."
+    # --pr requiere número; en flujo real el PR viene del registro o el evento GitHub.
+    # En fixture sin PR (PR_NUM vacío) el gate falla FAIL, que es el comportamiento
+    # fail-closed esperado: sin PR real no se puede merge a main.
+    PR_NUM="${PR_NUM:-}"
+    if [ -n "$PR_NUM" ]; then
+      MERGE_COND_OUTPUT="$(bash "$SCRIPT_DIR/merge-conditional.sh" --task-id "$TASK_ID" --pr "$PR_NUM" --base "$TARGET_BRANCH" --json 2>/dev/null || true)"
+    else
+      MERGE_COND_OUTPUT="$(bash "$SCRIPT_DIR/merge-conditional.sh" --task-id "$TASK_ID" --base "$TARGET_BRANCH" --json 2>/dev/null || true)"
+    fi
+    MC_STATUS="$(printf '%s' "$MERGE_COND_OUTPUT" | python3 -c 'import json,sys
+try:
+    d=json.load(sys.stdin); print(d.get("status",""))
+except Exception: print("")' 2>/dev/null || echo "")"
+    if [ "$MC_STATUS" != "PASS" ]; then
+      log "❌ GATE RECHAZADO: merge-conditional devolvió $MC_STATUS para tarea $TASK_ID."
+      log "   El merge a main está bloqueado para mantener una sola ruta coherente."
+      if [ "$JSON_MODE" = true ]; then
+        python3 -c "
+import json, sys
+print(json.dumps({
+    'task_id': sys.argv[1],
+    'status': 'GATE_REJECTED',
+    'merged': False,
+    'worktree_removed': False,
+    'gate_status': sys.argv[2],
+    'exit_code': 1
+}))
+" "$TASK_ID" "$MC_STATUS"
+        fi
+      log "   (Gate status: $MC_STATUS) - merge abortado."
+      exit 1
+    else
+      log "✅ Compuerta merge-conditional PASS: se permite merge a main."
+    fi
+  fi
 fi
 
 # ------------------------------------------------------------------------------
