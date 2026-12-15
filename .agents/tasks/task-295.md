@@ -17,3 +17,30 @@ repo desechable antes de uso real.
 - tests/test-materialize-sprint.sh
 - .agents/workflows/sprint-planning.md
 - .agents/tasks/task-295.md
+
+## Ampliación: contradicciones y estado (auditoría 2026-12-15)
+
+- Norma única: cada norma vive en un archivo canónico (régimen A y
+  modo direct en la skill orchestrator); el resto solo referencia.
+  Test de consistencia en CI que falla si una copia reexplica la
+  norma o si las referencias se rompen. Resolver la contradicción
+  direct entre session-start y la skill orchestrator, y SIN_REVISOR
+  dejando pasar en desatendido.
+- Cada transición de estado actualiza sprint file y roadmap en el
+  mismo script determinista, con el estado acreditado en el JSON.
+- Heartbeat solo ante bloqueo o cambio de estado, generado desde
+  registros: el bloqueo lo detecta el ledger de transiciones y el
+  estado de workers, no un latido periódico redactado.
+- Plantilla de tarea: cada criterio con su comando o test.
+- Tabla de rendición generada desde dispatched.jsonl.
+
+## Caja ampliada
+- scripts/agent/materialize-sprint.sh
+- scripts/agent/derive-lanes.py
+- scripts/agent/check-inbox.sh
+- tests/test-materialize-sprint.sh
+- tests/test-norm-consistency.sh
+- .agents/workflows/sprint-planning.md
+- .agents/workflows/session-start.md
+- .agents/skills/orchestrator/SKILL.md
+- .agents/tasks/task-295.md
