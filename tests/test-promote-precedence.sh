@@ -43,11 +43,12 @@ printf '%s' "$OUT" | grep -qi 'compuerta aplicada: decision-gate' && ok "vía hu
 
 echo "== (4) staging-gate sin aprobación -> sigue FAIL =="
 mkdir -p "$R/.agents/config"
-cat > "$R/.agents/config/satellites.yaml" <<'EOF'
+FIXTURE_NAME="$(basename "$R")"
+cat > "$R/.agents/config/satellites.yaml" <<EOF
 version: "1.0"
 satellites:
-  fixture-sat:
-    path: ~/Proyectos/fixture-sat
+  $FIXTURE_NAME:
+    path: ~/Proyectos/$FIXTURE_NAME
     route: auto
     integration:
       profile: staging-gate
