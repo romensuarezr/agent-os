@@ -48,3 +48,11 @@ informes generados desde registros, suites con `--json/--quiet`,
 plan-draft generado desde el task file, espera de CI encapsulada y
 sin relecturas de estado: el JSON de cada transición acredita el
 estado resultante.
+
+## Enrutamiento por tipo de tarea (2026-12-15)
+
+`--model auto` resuelve por tipo de tarea —documentación, código,
+tests, revisión— a modelo concreto `tool_ok` del inventario con
+fallback declarado por tipo, en tabla de enrutamiento versionada
+decidida con benchmark e2e, no a ojo. Nada de combo genérico lento
+para todo; el coordinador no elige ni lee el inventario.
