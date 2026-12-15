@@ -136,7 +136,6 @@ jobs:
               "tests/ops/test_worktree_base_origin_main.py",  # antes excluida; arreglada (T-284)
           }
           missing = sorted(required - set(discovered))
-          absent_excluded = [p for p in excluded_declared if p not in discovered]
           print("Discovered suites:")
           for f in discovered: print(" -", f)
           print("Exclusions: none (T-284: cero exclusiones; toda suite descubierta corre)")
