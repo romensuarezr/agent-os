@@ -1,14 +1,19 @@
 # Roadmap — agent-os
 
 ## En curso
-- **Sprint 54**: Endurecimiento del core — juez fail-closed y merge condicional verificable (T-280 a T-284). 🟡 En curso. Ver `docs/sprints/sprint-54.md`. Régimen Desatendida (A) sellado 2026-12-15 («A, aprobado»); fuente: auditoría de puntos ciegos del PR #40. Carril 1: T-280 → T-282 → T-283; Carril 2: T-281 → T-284. Sin despliegue a satélites hasta cerrar el sprint.
-  - [T-280] Juez fail-closed: allowlist desde la base, task file en diff = violación, caja vacía = FAIL, sin PASS vacuos, binarios no sustituibles por entorno fuera de tests (M). ⬜ Pendiente.
-  - [T-281] `--worktree` validado contra registro y gate plan-en-base + dependencias; test de comportamiento del gate (M). ⬜ Pendiente.
-  - [T-282] `merge-conditional.sh` con las condiciones del Régimen A (§11.1) en código, fail-closed sin evidencia (L). ⬜ Pendiente.
-  - [T-283] Precedencia §8/§11.1 en la skill orchestrator + flag fail-closed en `promote-to-main.sh` (S). ⬜ Pendiente.
-  - [T-284] CI que descubra y corra todas las suites de `tests/` y `tests/ops/` + tests de comportamiento de security-scan y del gate plan-en-base (M). ⬜ Pendiente.
+- **Sprint 55**: Endurecimiento del Core — Compuertas, CI, Auditoría y Delegación (T-285 a T-293). 🟡 En curso. Ver `docs/sprints/sprint-55.md`. Régimen Desatendido A aprobado por el operador 2026-12-15; fuente: auditoría de puntos ciegos nº 2 (Issue #52). Carril 1: T-285 → T-286 → T-287 → T-288 → T-289; Carril 2: T-290 → T-291 → T-292 → T-293. Sin despliegue a satélites hasta cerrar el sprint.
+  - [T-285] Delegación vía arnés `opencode-dispatch.sh` con modelo del inventario (`tool_ok` ≤7d ∧ fuera de denylist); subagente de sesión fuera de la vía; modo `direct` solo tras parada a humano con autorización registrada; sin modelo `tool_ok` → fail-closed, sin fallback (M). ⬜ Pendiente.
+  - [T-286] Una sola ruta a main: `worktree-merge.sh` y `promote-to-main.sh` con `merge-conditional.sh` ligado por SHA (`headRefOid == HEAD`), sin bypasses en staging-gate y `--dry-run` real (L). ⬜ Pendiente.
+  - [T-287] Revisor y cierre no autoaprobables: `--mock` y overrides solo en test-mode registrado; `close-task.sh` con verificación previa de juez, sin `git add -A` ciego y `SIN_REVISOR` bloqueante (M). ⬜ Pendiente.
+  - [T-288] Juez desacoplado desde la base protegida (`origin/main`) y `--strict` real en `verify-goal.sh` (rechazo de omisiones, diff vacío = FAIL, escáner ausente = FAIL) (M). ⬜ Pendiente.
+  - [T-289] Registro obligatorio de bypasses en `bypass-ledger.jsonl`, despacho con sprint obligatorio y `rm -rf` acotado exclusivamente a subdirectorios de `.worktrees/` (M). ⬜ Pendiente.
+  - [T-290] Runner Python con conteo de tests >0 e inventario único de suites; corregir `test_web_compliance_geo.py` sin punto de entrada (S). ⬜ Pendiente.
+  - [T-291] Escáner de seguridad con redacción estricta (`lib/redact.sh`), detección de secretos sin exenciones ciegas de prefijo e ignores estructurados con motivo y caducidad (M). ⬜ Pendiente.
+  - [T-292] Sincronización honesta: `sync.sh` con exit parcial honesto, ledger no adelantado falsamente y backup preventivo de configuraciones locales (M). ⬜ Pendiente.
+  - [T-293] Release determinista: rango validado contra tags anteriores, deduplicación de notas de commit y `gh release create` ligado obligatoriamente a `--target <SHA>` de origin/main (M). ⬜ Pendiente.
 
-- **Sprint 52**: Actualización determinista del stack (T-268 a T-272). 🟡 En curso. Ver `docs/sprints/sprint-52.md`. Régimen Tarea a tarea (Clásico) aprobado 2026-12-12; ejecución tras aprobación macro.
+## Próximo
+- **Sprint 52**: Actualización determinista del stack (T-268 a T-272). 🟡 En pausa. Ver `docs/sprints/sprint-52.md`. Régimen Tarea a tarea (Clásico) aprobado 2026-12-12; ejecución tras aprobación macro.
   - [T-268] Inventario y clasificación del stack; política por clase y declaración completa en `tooling-registry.yaml`; cerrar excepción Coolify (desactivar auto-update, tag fijado) (M). ⬜ Pendiente.
   - [T-269] Adaptadores deterministas por clase (`coolify-service`, `docker-service`, `local-package`) con `--check`/`--apply`/`--json`, precondiciones, post-verificación y rollback; checker registry-driven (L). ⬜ Pendiente.
   - [T-270] Ronda 1: Infisical CLI `0.45.14 → 0.45.21` y servidor `v0.154.6 → v0.167.26` con backup R2 ≤24 h verificado, tag fijado, verificar tablas en esquema public y health checks (M). ⬜ Pendiente.
