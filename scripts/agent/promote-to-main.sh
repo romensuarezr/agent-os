@@ -424,8 +424,11 @@ EOF
 
 # Pre-flight de --pr: si falta gh o la autenticación, se aborta ANTES de publicar
 # o fusionar nada. Nunca dejamos la rama a medio camino por una dependencia ausente.
+# OJO: en --dry-run NO se ejecuta este pre-flight (línea ~617 sale antes en modo
+# simulación): un dry-run no toca red ni requiere auth, y exigir gh aquí rompía
+# cualquier simulación en entornos sin credenciales (CI) antes de simular.
 PR_URL=""
-if [ "$CREATE_PR" = true ]; then
+if [ "$CREATE_PR" = true ] && [ "$DRY_RUN" != true ]; then
   if ! command -v gh >/dev/null 2>&1; then
     err "${RED}❌ ERROR: se pidió --pr pero la CLI 'gh' no está instalada.${NC}"
     err "  Instálala (https://cli.github.com) o quita --pr para promover en local."

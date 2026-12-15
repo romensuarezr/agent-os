@@ -3688,10 +3688,10 @@ fi
 # ------------------------------------------------------------------------------
 # 44. CI discovery guard — workflow corre todas las suites (T-284)
 # ------------------------------------------------------------------------------
-echo -e "🔍 [44/44] Verificando descubrimiento CI: el workflow enumera todas las suites con exclusiones declaradas..."
+echo -e "🔍 [44/44] Verificando descubrimiento CI: el workflow corre TODAS las suites, cero exclusiones..."
 WF="$ROOT/.github/workflows/agent-os-hygiene.yml"
 WF_OK=1
-for needle in "test-security-scan.sh" "test-worktree-gate.sh" "Discovered suites" "EXCLUDED (declared)" "tests/test-blind-distribution.sh" "tests/ops/test_worktree_base_origin_main.py" "Run all discovered suites"; do
+for needle in "test-security-scan.sh" "test-worktree-gate.sh" "Discovered suites" "Exclusions: none" "tests/test-blind-distribution.sh" "tests/ops/test_worktree_base_origin_main.py" "Run all discovered suites"; do
   grep -qF "$needle" "$WF" || { WF_OK=0; echo "  ❌ workflow sin: $needle"; }
 done
 # Anti-omisión local: los patrones de descubrimiento deben estar en el
@@ -3707,7 +3707,7 @@ else
   WF_OK=0; echo "  ❌ no hay suites reales bajo los patrones (fixture roto)"
 fi
 if [ "$WF_OK" = 1 ]; then
-  echo -e "  ✅ Guardia anti-omisión certificada: workflow descubre tests/ y tests/ops/; exclusiones declaradas con motivo (T-284)."
+  echo -e "  ✅ Guardia anti-omisión certificada: workflow descubre tests/ y tests/ops/ y las corre todas, cero exclusiones (T-284)."
 else
   echo -e "  ❌ ERROR: el workflow no cubre todas las suites o faltan guardias (ver arriba)."
   ERRORS=$((ERRORS + 1))

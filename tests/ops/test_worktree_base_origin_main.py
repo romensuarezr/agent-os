@@ -48,7 +48,7 @@ class TestWorktreeBaseOriginMain(unittest.TestCase):
         os.makedirs(repo_dir, exist_ok=True)
 
         # Initialize git repo
-        self._run_git(repo_dir, "init")
+        self._run_git(repo_dir, "init", "-b", "main")
         self._run_git(repo_dir, "config", "user.email", "test@test.com")
         self._run_git(repo_dir, "config", "user.name", "Test User")
 
@@ -62,7 +62,7 @@ class TestWorktreeBaseOriginMain(unittest.TestCase):
         # Set up origin repo (non-bare, simpler)
         origin_dir = os.path.join(self.tmpdir, "origin_repo")
         os.makedirs(origin_dir, exist_ok=True)
-        self._run_git(origin_dir, "init")
+        self._run_git(origin_dir, "init", "-b", "main")
         self._run_git(origin_dir, "config", "user.email", "test@test.com")
         self._run_git(origin_dir, "config", "user.name", "Test User")
         self._run_git(origin_dir, "commit", "--allow-empty", "-m", "origin initial")
@@ -96,7 +96,7 @@ class TestWorktreeBaseOriginMain(unittest.TestCase):
         os.makedirs(repo_dir, exist_ok=True)
 
         # Initialize git repo
-        self._run_git(repo_dir, "init")
+        self._run_git(repo_dir, "init", "-b", "main")
         self._run_git(repo_dir, "config", "user.email", "test@test.com")
         self._run_git(repo_dir, "config", "user.name", "Test User")
 
@@ -192,9 +192,10 @@ class TestWorktreeBaseOriginMain(unittest.TestCase):
         os.chdir(repo_dir)
 
         try:
+            # REPO_ROOT (no ruta hardcodeada /tmp/wt-base-main, inexistente en CI)
             result = subprocess.run(
-                ["bash", "/tmp/wt-base-main/scripts/agent/check-session.sh"],
-                capture_output=True, text=True, timeout=30
+                ["bash", str(REPO_ROOT / "scripts" / "agent" / "check-session.sh")],
+                capture_output=True, text=True, timeout=30, cwd=repo_dir
             )
 
             output = result.stdout + result.stderr

@@ -74,10 +74,16 @@ check "config ausente JSON con error" "grep -q 'no existe' '$TMP/miss.json'"
 bash "$SCRIPT" --nope >"$TMP/bad.out" 2>&1; rc=$?
 check "arg desconocido exit 64" "[ $rc -eq 64 ]"
 
-# 7) Test sin red por defecto: stub contra config real (solo --declared)
-bash "$SCRIPT" --declared > "$TMP/real.json" 2>&1; rc=$?
+# 7) Test sin red por defecto: lectura de la config DECLARADA por defecto
+# (OPENCODE_CONFIG) sin tocar la máquina. Antes dependía de que existiera
+# ~/.config/opencode/opencode.jsonc en el HOME del runner (roja en CI).
+cp "$TMP/stub.jsonc" "$TMP/declared-default.jsonc"
+OPENCODE_CONFIG="$TMP/declared-default.jsonc" bash "$SCRIPT" --declared > "$TMP/real.json" 2>&1; rc=$?
 check "--declared real exit 0 (solo lectura)" "[ $rc -eq 0 ]"
 check "--declared real no filtra apiKey" "! grep -qi 'apiKey' '$TMP/real.json'"
+# 7b) Sin config declarada legible -> exit 20 (fail-closed, sin red)
+OPENCODE_CONFIG="$TMP/no-existe.jsonc" bash "$SCRIPT" --declared > "$TMP/miss2.json" 2>&1; rc=$?
+check "--declared sin config exit 20" "[ $rc -eq 20 ]"
 
 if [ "$FAILED" -eq 0 ]; then echo "✅ Todos los tests T-273 pasaron."; exit 0;
 else echo "❌ $FAILED tests T-273 fallaron."; exit 1; fi
