@@ -44,3 +44,12 @@ repo desechable antes de uso real.
 - .agents/workflows/session-start.md
 - .agents/skills/orchestrator/SKILL.md
 - .agents/tasks/task-295.md
+
+## Corrección de huecos (repaso PR #60, 2026-12-15)
+
+check-inbox.sh ya existe: ampliarlo a --json, no crearlo. Caja
+completa además: scripts/agent/check-sprint.sh, scripts/agent/scout.sh,
+plantilla de tarea y generación de tabla desde dispatched.jsonl.
+Criterios con test: materialize-sprint valida completitud o aborta
+(fixture sin research en rojo); test de consistencia de normas en
+verde; derive-lanes con fixture de dependencias y cajas.
