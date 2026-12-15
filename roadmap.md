@@ -115,3 +115,12 @@
   sus literales están sustituidos por marcadores genéricos. El mapa ya no podía propagarlos
   porque se genera desde `critical-flows.md` y nunca leyó ese fichero.
   ~~Sanear el documento existente~~ → hecho.
+
+## Idea (2026-12-15): onboarding de inferencia para satélites
+
+Al detectar el stack de un satélite sin pasarela de inferencia ni
+arnés de despacho, ofrecer —nunca imponer ni instalar automático—
+OmniRoute, FreeLLMAPI u OpenCode vía tooling-advisor, con decisión
+del operador. El enrutamiento por tipo de tarea (T-294) es
+agnóstico: mecanismo en el core, tabla de modelos en la
+configuración local del satélite.
