@@ -35,3 +35,11 @@
   antes de despachar la siguiente tarea del carril.
 - Puertas nunca delegadas: envíos y contactos reales siempre exigen OK humano
   explícito caso a caso (§11.1). Este sprint no toca envíos ni contactos.
+
+## Acta de cierre — Sprint 54 (2026-12-15)
+
+- **Resultado**: 5/5 tareas completadas (T-280 → T-284), CI en verde en los tres jobs (`Hygiene`, `Control Plane`, `Suites (discovery)`), juez `verify-goal.sh --strict` PASS en cada PR.
+- **Críticos cerrados (auditoría PR #40)**: 1–8, incluido el test de comportamiento del gate plan-en-base (T-281) corriendo en CI.
+- **Corrección de rumbo aplicada en T-284**: cero exclusiones en el job Suites. Las 6 suites rojas solo-en-CI y las 2 preexistentes se diagnosticaron (entorno CI-like: HOME vacío, sin `init.defaultBranch`, sin `gh` autenticado, sin config de opencode; Bash 5.3/imagen ubuntu-26.04) y se arreglaron en la suite, el workflow o el script bajo prueba, con la caja ampliada y sellada en la base (PRs #50 y #51).
+- **Deuda registrada antes de cerrar**: mejora de delegación como T-285 del Sprint 55 — arnés con modelo del inventario, no subagente de sesión; modo `direct` solo tras parada a humano (`.agents/tasks/task-285.md`, `docs/sprints/sprint-55.md`).
+- **Release**: 1.49.0 (ver `changelog.md` y GitHub Release).

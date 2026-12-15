@@ -9,6 +9,131 @@ Historial de cambios y releases del núcleo de Agent OS.
 4. **Única fuente de verdad**: `changelog.md` es la única fuente canónica de versiones; no se duplica la versión estática en ningún otro archivo.
 5. **Breaking Changes**: Los cambios breaking incrementan `MAJOR` (ej. `2.0.0`), documentándose con su correspondiente ADR en `docs/adrs/`.
 
+## [1.49.0] — sprint-54 — 2026-12-15
+
+### ✨ Features
+
+- feat(ci): job Suites — descubrimiento completo de tests/ y tests/ops/ (T-284) (#49)
+- feat(ci): job Suites — descubrimiento completo de tests/ y tests/ops/ (T-284) (#49)
+- feat(promote): precedencia §11.1 en código — merge-conditional o gate humano (T-283) (#48)
+- feat(promote): precedencia §11.1 en código — merge-conditional o gate humano (T-283) (#48)
+- feat(merge): merge-conditional.sh verifica el Régimen A en código (T-282) (#46)
+- feat(merge): merge-conditional.sh verifica el Régimen A en código (T-282) (#46)
+- feat(dispatch): --worktree validado contra registro y gate plan-en-base (T-281) (#45)
+- feat(dispatch): --worktree validado contra registro y gate plan-en-base (T-281) (#45)
+- feat(verify-goal): juez fail-closed — allowlist desde la base, sin PASS vacuos (T-280) (#43)
+- feat(verify-goal): juez fail-closed — allowlist desde la base, sin PASS vacuos (T-280) (#43)
+- feat(security): completar security-scan — vars públicas no bloquean, assets excluidos (T-257) (#40)
+- feat(orchestrator): formalizar Régimen Desatendido A — merge condicional y cierre obligatorio (#39)
+- feat(security): improve security-scan.sh - reduce false positives, add compiled asset exclusions, use .security-scan-ignore (#37)
+- feat(compliance): promote .security-scan-ignore and agnostic Shift-Left/GEO checks (#29)
+- feat(dispatch): gate plan-en-base y dependencias en worktree-dispatch (#35)
+- feat(release): close-sprint --release publica la GitHub Release del sprint y §14 en orchestrator (#34)
+- feat(git): default worktree-dispatch base to origin/main and warn on stale branch (#31)
+- feat(integration): standardize satellite integration profiles in orchestrator, promote-to-main and worktree-merge (#30)
+- feat(sync): add bidirectional satellite-core signals, --skip-customized and manifest preservation (#28)
+- feat(lifecycle): add sprint task guardrails, auto-tracking, post-merge close and --context-file (#27)
+- feat(ui): add optional --vision critique via vision-describe.py (#26)
+- feat(search): add FreeLLMAPI /v1/search automatic fallback to searxng-client.sh (#25)
+- feat(ops): include modalities and reasoning in model-inventory.yaml (#24)
+- feat(ops): add --probe-missing to opencode-models-cleanup.py with offline tests (#22)
+- feat(ops): add read-only git-branch-audit.sh and lightweight close-sprint/close-task hooks (#21)
+- feat(delegation): wire proactive inventory alert, rule links, workflows and dispatch JSONL report (#17)
+- feat(ops): sonda read-only deployed-inventory.py y dedup T-247 (T-279, BORRADOR) (#14)
+- feat(dispatch): add --auto-fallback with --max-fallbacks cap and explicit --skill injection (#12)
+- feat(sprint-53): delegación Antigravity → OpenCode con inventario vivo (BORRADOR) (#9)
+- feat(ops): inventario local de modelos gratuitos y evidencia e2e estricta
+- feat(ops): T-273 capa declared inference-matrix
+- feat(inference): T-271 cierra T-265 — Universal Auth shell, FreeLLMAPI 220/auto tools OK, OpenRouter 1000 RPD, reimporte GUI documentado
+- feat(ops): disparo post-merge al VPS de Hermes (sync-core-vps)
+- feat(ops): selector de OpenCode solo gratuitos verificados
+- feat(sprint-52): materializar planning — task files T-268..T-273, sprint-52 y research
+- feat(T-270): cierra tarea — CLI 0.45.21, servidor v0.167.26, lección de volúmenes en adaptador coolify-service
+- feat(templates): actualizador seguro de stacks Docker Compose
+- feat(templates): puente FreeLLMAPI reset-code a Brevo SMTP
+- feat(sprint-50): plantilla SPRINT_TEMPLATE, cierre automatico y guardarrailes (T-259..T-261)
+- feat(sprint-49): handoff directo desatendido (T-256) y limpieza inbox + orca-cli (T-257)
+- feat(T-255): validacion e2e del flujo completo con workers opencode y minisprint demo
+- feat(T-254): heuristica y rol evaluador de memoria arquitectonica con adr-advisor
+- feat(T-253): compuerta pre-merge de diff con deliberate-plan en close-task
+- feat(T-252): auditoria de gobernanza, roles y paralelismo en orchestration-report
+- feat(T-251): endurecimiento y verificacion de promote-to-main con dry-run y suite completa
+- feat(T-250): cliente cli bytebox.sh y skill bytebox-curator
+- feat(T-249): generacion automatica de skills-manifest en close-sprint
+- feat(T-248): homologacion y actualizacion de herramientas de flota hermes e infisical
+- feat(T-247): deduplicacion de inbox, validacion integral control plane y cierre de sprint
+- feat(T-246): aislamiento de workers en contenedor no-root y bloque f
+- feat(T-245): auditoria dinamica de uis publicas con playwright y axe-core
+- feat(T-244): remediacion de hallazgos del revisor adversarial en scripts core
+- feat(T-243): activacion operativa de paralelismo C=2 y merge multi-carril
+
+### 🐛 Bug Fixes
+
+- fix(test): ignore docs/llm-context in test-flow-opencode sandbox (#36)
+- fix(sync): sync lib/*.py, use PREV_SYNC_SHA in --skip-customized and print actionable summary (#32)
+- fix(ops): classify rate_limit and cooldown in probe_e2e and emit MODEL_PROBES_RETRY_READY in digest (#23)
+- fix(verify-goal): run compound TEST_CMD with bash -c, resolve T-prefix task files, and forward --allowlist (#19)
+- fix(dispatch): handle worktree-dispatch errors cleanly without KeyError and retry git .lock (#18)
+- fix(sync): propagate ops/*.py, model-denylist.yaml and core delegation skills to satellites (#16)
+- fix(sprint-53): self-derive REPO_ROOT, pass --instruction literally, check probe.date and expand denylist (#11)
+- fix(hygiene): saneamiento de frontera portable — scanner 0 hallazgos (T-103)
+- fix(sprint): ignorar reportes demo y trial en resolucion de sprint activo
+- fix(tasks): remover skills reservadas de evaluacion en definicion de tareas
+- fix(research): sanitizar referencia a URL de SearXNG para higiene de frontera
+
+### 📚 Documentación
+
+- docs(tasks): caja de T-284 en formato una-ruta-por-línea (juez fail-closed) (#51)
+- docs(tasks): sellar en la base la ampliación de caja de T-284 (fixes CI) (#50)
+- docs(tasks): sellar en la base la ampliacion de caja de T-283 (validate-control-plane) (#47)
+- docs(tasks): precisar en la base la caja de T-281 (lib/plan-gate.sh) (#44)
+- docs(tasks): sellar en la base la ampliacion de caja de T-280 (test-opencode-dispatch) (#42)
+- docs(sprint-54): materializar planning de endurecimiento (T-280..T-284) (#41)
+- docs: licencia MIT (#38)
+- docs(orchestrator): informes con marcas [H]/[I]/[S], relevo y reglas nacidas de errores (#33)
+- docs(session-start): make OpenCode delegation guardrail explicit in implementation phase (#20)
+- docs(rules): regla global opencode-delegation + onboarding satélites + CI estricto (#15)
+- docs(T-269): cierra tarea — adaptadores por clase y checker registry-driven reconciliados
+- docs(T-268): cierra tarea — inventario y politica por clase reconciliados (29 entradas, Coolify sin auto-update)
+- docs(T-268/T-269): reconciliacion documental y cierre formal
+- docs(T-272): cierra tarea — Nemotron OK, Zhipu no disponible, Groq 1000 RPD, Kiro fuera de combos (confirmado en panel)
+- docs(T-272): decision del operador — Kiro fuera de combos (inc. 2027-01-01, caso AWS, ToS)
+- docs(T-272): registro Nemotron OK, Zhipu no disponible, Groq 1000 RPD confirmado, propuesta Kiro
+- docs(tooling): declarar el adaptador Hermes existente y su adaptación al contrato
+- docs(kanban): cerrar propuesta de max_in_progress con evidencia de aplicación
+- docs(sprint-51): registrar merges y propuestas de concurrencia kanban y adaptador Hermes
+- docs(tooling): manifiesto tooling-registry y propuesta de adaptador infisical-update (#8)
+- docs(sprint-51): integrar E2E de inferencia y corregir probe Ollama (#7)
+- docs(tooling-advisor): contrato de actualización vía adaptadores declarados (#6)
+- docs(inferencia): sprint E2E de verificación, script matriz y habilidad (#5)
+- docs(sprint-51): materializar planning — task files T-263..T-267, regimen Desatendida, roadmap e inbox
+- docs(freellmapi): configuración, inventario YAML y script de revisión (#4)
+- docs(omniroute): configuración del 2026-12-11 y script de revisión (#3)
+- docs(planning): materializar sprint-46 y tareas T-243 a T-247
+
+### 🔧 Mantenimiento
+
+- chore(hygiene): archivar sprint-51/sprint-53 y eliminar e2e-matrix.json (#10)
+- chore(homepage): actualizar config generada de la flota
+- chore: archive sprint-50 [v1.46.0]
+- chore(sprint-50): limpiar ruta personal en task-262 y marcar sprint-50 completado
+- chore: archive sprint-49 [v1.45.0]
+- chore(sprint-50): sellar regimen desatendido y aprobacion macro T-259..T-262
+- chore(config): separar satellites.example.yaml y añadir satellites.yaml a .gitignore
+- chore(sprint-49): sellar regimen desatendido y aprobacion macro T-256..T-258
+- chore: archive sprint-48 [v1.44.0]
+- chore(T-254): preparar task-254 y branch de trabajo
+- chore(sprint-48): sellar regimen desatendido y aprobacion macro de tareas T-252..T-255
+- chore(sprint-48): actualizar T-255 a prueba E2E con workers OpenCode y evaluador en mini-sprint demo
+- chore(sprint-48): planificar sprint 48 y tareas T-252..T-255 con investigacion SearXNG
+- chore: archive sprint-47 [v1.43.0]
+- chore(sprint-47): planificar sprint 47 y tareas T-248..T-251
+- chore: archive sprint-46 [v1.42.0]
+
+### 📦 Otros
+
+- ci: workflow de higiene, secretos y control plane (BORRADOR) (#13)
+
 ## [Unreleased]
 
 ### ✨ Features
@@ -17,7 +142,8 @@ Historial de cambios y releases del núcleo de Agent OS.
 - feat(dispatch): --worktree validado contra registro y gate plan-en-base con fuente única lib/plan-gate.sh, sprint/deps leídos de la base (T-281)
 - feat(merge): merge-conditional.sh verifica en código las 7 condiciones del Régimen A (§11.1), fail-closed sin evidencia; consumible por promote (T-282)
 - feat(promote): precedencia §11.1 sobre §8.2 en código — promover a main sin gate humano exige --merge-conditional PASS; staging-gate intacto (T-283)
-- feat(ci): job Suites que descubre y corre todas las suites de tests/ y tests/ops/ con guardia anti-omisión; 2 exclusiones preexistentes declaradas (T-284)
+- feat(ci): job Suites que descubre y corre todas las suites de tests/ y tests/ops/ con guardia anti-omisión; cero exclusiones — las 6 suites rojas solo-en-CI y las 2 preexistentes se arreglaron en la suite/el script bajo prueba (T-284)
+- fix(ci): Bash 5.3 / imagen ubuntu-26.04 — asignación temporal antes de función ya no persiste; detect-stack/setup-profiles asignan+exportan antes de llamar; promote --dry-run sin pre-flight gh; audit-child resuelve el core real (no el propio satélite); fixtures sin dependencia de init.defaultBranch/config real/ruta /tmp hardcodeada (T-284)
 
 ## [1.48.0] — sprint-53 — 2026-12-13
 
@@ -2392,6 +2518,7 @@ Historial de cambios y releases del núcleo de Agent OS.
   - `inventory-check.sh` y `update-mvp-tracker.sh`.
 - **Workflows Base**: `session-start.md`, `session-close.md`, `sprint-planning.md`, `changelog.md`, `honesto.md`.
 
+[1.49.0]: https://github.com/romensuarezr/agent-os/compare/v1.41.0...v1.49.0
 [1.48.0]: https://github.com/romensuarezr/agent-os/compare/v1.41.0...v1.48.0
 [1.47.0]: https://github.com/romensuarezr/agent-os/compare/v1.41.0...v1.47.0
 [1.46.0]: https://github.com/romensuarezr/agent-os/compare/v1.41.0...v1.46.0
