@@ -91,3 +91,13 @@ fresco, `--model auto` cae a parada a humano.
 - Prueba e2e antes de uso real: fixtures rojo→verde por script,
   sprint de prueba en repo desechable con el flujo completo, y
   solo entonces entra en el flujo real.
+
+## Caja corregida (2026-12-15)
+
+- scripts/agent/sprint-step.sh
+- scripts/ops/model-benchmark.py
+- .agents/config/routing-policy.yaml
+- tests/test-sprint-step.sh
+- tests/validate-control-plane.sh
+- .agents/skills/orchestrator/SKILL.md
+- .agents/tasks/task-294.md
