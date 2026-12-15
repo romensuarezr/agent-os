@@ -439,6 +439,35 @@ if [[ $validation_exit -ne 0 ]]; then
     exit $validation_exit
 fi
 
+# Si se proporciona --worktree, el dry-run también pasa la validación
+# (T-281): dry-run simula el despacho real, no lo salta. Se ejecuta antes
+# del atajo DRY_RUN_OK y, si es válido, el flujo sigue hasta ese atajo.
+if [[ -n "$WORKTREE" && "${FORCE_ADHOC:-}" != "1" && "${AGENT_OS_TEST_MODE:-}" != "1" ]]; then
+    WT_RESOLVED="$(cd "$WORKTREE" 2>/dev/null && pwd -P || echo "$WORKTREE")"
+    DISPATCH_REGISTRY="${WORKTREE_REGISTRY:-$REPO_ROOT/.agents/context/dispatched.jsonl}"
+    WT_TASK_ID="$TASK_ID" WT_RESOLVED="$WT_RESOLVED" WT_REGISTRY="$DISPATCH_REGISTRY" python3 - <<'PYEOF' || { echo "❌ --worktree no registrado para $TASK_ID (registro: $DISPATCH_REGISTRY)" >&2; exit 26; }
+import json, os, sys
+task_id, resolved, registry = os.environ["WT_TASK_ID"], os.environ["WT_RESOLVED"], os.environ["WT_REGISTRY"]
+try: lines = open(registry, encoding="utf-8").read().splitlines()
+except OSError: lines = []
+for line in lines:
+    try: e = json.loads(line)
+    except Exception: continue
+    if e.get("task_id") == task_id and e.get("worktree_path") == resolved: sys.exit(0)
+print(json.dumps({"task_id": task_id, "status": "WORKTREE_NOT_REGISTERED",
+  "error": f"--worktree {resolved} no registrado para {task_id} en {registry}; despacha primero con worktree-dispatch.sh o usa --force-adhoc", "exit_code": 26}))
+sys.exit(26)
+PYEOF
+    # shellcheck source=lib/plan-gate.sh
+    . "$REPO_ROOT/scripts/agent/lib/plan-gate.sh"
+    WT_BASE="${PLAN_GATE_BASE:-origin/main}"
+    WT_SPRINT_REL="$(plan_gate_find_sprint_rel "$REPO_ROOT" "$WT_BASE")"
+    if [[ -n "$WT_SPRINT_REL" ]]; then
+        PLAN_GATE_JSON=false
+        plan_gate_check "$TASK_ID" "$WT_BASE" "$WT_SPRINT_REL" || exit 27
+    fi
+fi
+
 # Modo dry-run
 if [[ $DRY_RUN ]]; then
     echo "{\"task_id\": \"$TASK_ID\", \"model\": \"$MODEL\", \"status\": \"DRY_RUN_OK\", \"exit_code\": 0}"
@@ -447,6 +476,51 @@ fi
 
 # Crear directorio de logs
 mkdir -p "$LOG_DIR"
+
+# Si se proporciona --worktree, validarlo (T-281): un worktree dado a mano ya
+# no salta las guardias de despacho. Debe estar en el registro de despachos
+# (task_id + ruta resuelta) y pasar el gate plan-en-base leído de la base.
+# --force-adhoc conserva el escape declarado previo (aviso, sin registro).
+if [[ -n "$WORKTREE" ]]; then
+    WT_RESOLVED="$(cd "$WORKTREE" 2>/dev/null && pwd -P || echo "$WORKTREE")"
+    DISPATCH_REGISTRY="${WORKTREE_REGISTRY:-$REPO_ROOT/.agents/context/dispatched.jsonl}"
+    if [[ "${FORCE_ADHOC:-}" != "1" && "${AGENT_OS_TEST_MODE:-}" != "1" ]]; then
+        WT_TASK_ID="$TASK_ID" WT_RESOLVED="$WT_RESOLVED" WT_REGISTRY="$DISPATCH_REGISTRY" python3 - <<'PYEOF'
+import json, os, sys
+task_id, resolved, registry = os.environ["WT_TASK_ID"], os.environ["WT_RESOLVED"], os.environ["WT_REGISTRY"]
+try:
+    lines = open(registry, encoding="utf-8").read().splitlines()
+except OSError:
+    lines = []
+for line in lines:
+    try:
+        e = json.loads(line)
+    except Exception:
+        continue
+    if e.get("task_id") == task_id and e.get("worktree_path") == resolved:
+        sys.exit(0)
+print(json.dumps({"task_id": task_id, "status": "WORKTREE_NOT_REGISTERED",
+  "error": f"--worktree {resolved} no registrado para {task_id} en {registry}; despacha primero con worktree-dispatch.sh o usa --force-adhoc",
+  "exit_code": 26}))
+sys.exit(26)
+PYEOF
+        WT_REG_RC=$?
+        if [[ $WT_REG_RC -ne 0 ]]; then exit $WT_REG_RC; fi
+        # Gate plan-en-base desde la base (fuente única lib/plan-gate.sh).
+        # shellcheck source=lib/plan-gate.sh
+        . "$REPO_ROOT/scripts/agent/lib/plan-gate.sh"
+        WT_BASE="${PLAN_GATE_BASE:-origin/main}"
+        WT_SPRINT_REL="$(plan_gate_find_sprint_rel "$REPO_ROOT" "$WT_BASE")"
+        if [[ -n "$WT_SPRINT_REL" ]]; then
+            PLAN_GATE_JSON=false
+            if ! plan_gate_check "$TASK_ID" "$WT_BASE" "$WT_SPRINT_REL"; then
+                exit 27
+            fi
+        fi
+    else
+        echo "[force-adhoc] --worktree dado sin validar contra registro ni gate (escape declarado T-281)" >&2
+    fi
+fi
 
 # Si no se proporciona worktree, crear uno con reintentos y manejo robusto de errores
 if [[ -z "$WORKTREE" ]]; then

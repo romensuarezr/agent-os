@@ -14,6 +14,7 @@ Historial de cambios y releases del núcleo de Agent OS.
 ### ✨ Features
 
 - feat(verify-goal): juez fail-closed — allowlist desde la base, sin PASS vacuos (T-280)
+- feat(dispatch): --worktree validado contra registro y gate plan-en-base con fuente única lib/plan-gate.sh, sprint/deps leídos de la base (T-281)
 
 ## [1.48.0] — sprint-53 — 2026-12-13
 
