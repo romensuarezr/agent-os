@@ -14,7 +14,23 @@ LOG_DIR=${LOG_DIR:-/tmp/opencode-dispatch}
 AUTO_FALLBACK=${AUTO_FALLBACK:-false}
 SKILL_NAME=""
 ALLOWLIST_ARG=""
-CONTEXT_FILES=()""
+CONTEXT_FILES=()
+
+# Guardia de binarios sustituibles (T-280): solo se honra *_BIN bajo
+# AGENT_OS_TEST_MODE=1 o si la ruta resuelta vive bajo tests/ (del worktree
+# o del repo). Fuera de tests se usa el script del repo y se deja constancia.
+resolve_guarded_bin() {
+    local _requested="${1:-}" _default="${2:-}"
+    if [ -z "$_requested" ]; then printf '%s' "$_default"; return 0; fi
+    if [ "${AGENT_OS_TEST_MODE:-}" = "1" ]; then printf '%s' "$_requested"; return 0; fi
+    local _cand="$_requested"
+    case "$_cand" in /*) ;; *) _cand="$PWD/$_requested" ;; esac
+    case "$_cand" in
+        */tests/*) printf '%s' "$_requested"; return 0 ;;
+    esac
+    echo "[guard] Binario solicitado '$_requested' ignorado fuera de tests (sin AGENT_OS_TEST_MODE=1 ni ruta bajo tests/); usando el script del repo: $_default" >&2
+    printf '%s' "$_default"
+}
 
 # Función Python para validar modelo (reemplaza la función validate_model anterior)
 validate_model() {
@@ -434,7 +450,7 @@ mkdir -p "$LOG_DIR"
 
 # Si no se proporciona worktree, crear uno con reintentos y manejo robusto de errores
 if [[ -z "$WORKTREE" ]]; then
-    WORKTREE_DISPATCH_BIN="${WORKTREE_DISPATCH_BIN:-$REPO_ROOT/scripts/agent/worktree-dispatch.sh}"
+    WORKTREE_DISPATCH_BIN="$(resolve_guarded_bin "${WORKTREE_DISPATCH_BIN:-}" "$REPO_ROOT/scripts/agent/worktree-dispatch.sh")"
     WT_MAX_ATTEMPTS=3
     WT_ATTEMPT=1
     while [[ $WT_ATTEMPT -le $WT_MAX_ATTEMPTS ]]; do
@@ -698,11 +714,13 @@ while true; do
     
     # Ejecutar el juez (capturando el código real con set +e)
     set +e
-    VERIFY_GOAL_ARGS=("--task-id" "$TASK_ID" "--fast" "--allow-dirty" "--json")
+    VERIFY_GOAL_ARGS=("--task-id" "$TASK_ID" "--fast" "--allow-dirty" "--strict" "--json")
     if [[ -n "$ALLOWLIST_ARG" ]]; then
         VERIFY_GOAL_ARGS+=("--allowlist" "$ALLOWLIST_ARG")
     fi
-    (cd "$WORKTREE" && bash "${VERIFY_GOAL_BIN:-$REPO_ROOT/scripts/agent/verify-goal.sh}" "${VERIFY_GOAL_ARGS[@]}") > "$judge_log_file" 2>&1
+    VERIFY_GOAL_BIN_USED="$(resolve_guarded_bin "${VERIFY_GOAL_BIN:-}" "$REPO_ROOT/scripts/agent/verify-goal.sh")"
+    echo "[guard] Juez: $VERIFY_GOAL_BIN_USED ${VERIFY_GOAL_ARGS[*]}" >&2
+    (cd "$WORKTREE" && bash "$VERIFY_GOAL_BIN_USED" "${VERIFY_GOAL_ARGS[@]}") > "$judge_log_file" 2>&1
     judge_exit_code=$?
     set -e
     
