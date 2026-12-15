@@ -101,3 +101,14 @@ fresco, `--model auto` cae a parada a humano.
 - tests/validate-control-plane.sh
 - .agents/skills/orchestrator/SKILL.md
 - .agents/tasks/task-294.md
+
+## Corrección de huecos (repaso PR #60, 2026-12-15)
+
+La sección «Planning y arranque deterministas» es de T-295, no de
+esta tarea. Caja completa además: scripts/agent/opencode-dispatch.sh,
+scripts/agent/check-session.sh, scripts/agent/check-sprint.sh,
+tests/validate-control-plane.sh y el ledger de telemetría.
+Dependencias: tras T-287 (ambas tocan la skill orchestrator).
+Criterios con test: cada subcomando con fixture rojo→verde en
+tests/test-sprint-step.sh; benchmark genera routing-policy.yaml
+con fecha o --model auto para a humano.
