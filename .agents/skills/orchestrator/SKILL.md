@@ -332,6 +332,34 @@ El cierre automático invoca `close-task.sh <ID>` para:
 
 Esto garantiza que el ciclo de vida completo (desarrollo → merge → promoción → cierre) se complete de forma atómica sin intervención manual del usuario para la mayoría de las tareas estándar.
 
+### 11.1 Régimen Desatendido A — merge condicional
+
+El coordinador puede mergear el PR de una tarea **sin OK caso a caso** solo si se cumplen **todas** estas condiciones:
+
+- CI verde.
+- Juez `PASS`.
+- Diff dentro de la caja/allowlist declarada en el contrato de la tarea.
+- Sin secretos en el diff.
+- Sin envíos (correo, mensajes, publicaciones ni acciones con efecto externo).
+- Sin contactos reales (ni personas, direcciones, dominios o datos de terceros reales fuera de la allowlist).
+
+La autorización macro sellada en sprint planning cubre este merge condicional; no sustituye la verificación de ninguna condición. Cualquier desviación —condición no cumplida, no comprobable o evidencia insuficiente— obliga a **parar y escalar a humano (fail-closed)**, sin mergear ni encadenar la siguiente tarea.
+
+Puertas nunca delegadas:
+
+- **Envíos y contactos reales**: siempre requieren OK humano explícito y caso a caso, además de las condiciones anteriores.
+- Cualquier acción irreversible o con efecto externo no declarada en la allowlist.
+
+Tras el merge, el **cierre formal es obligatorio antes de despachar la siguiente tarea**:
+
+```bash
+bash scripts/agent/close-task.sh <ID>
+```
+
+`close-task.sh` marca ✅ en el sprint file y archiva el task file (gate de dependencias lee ese estado). No se despacha la siguiente tarea hasta completar el cierre. El commit/PR de cierre —limitado al acta del sprint y al task file/archivado— queda cubierto por la misma autorización condicional.
+
+Informe por tarea al operador (ver §13.1): veredicto primero, enlace al PR, evidencia literal y marcas `[H]`/`[I]`/`[S]`; acta final consolidada al cerrar el sprint.
+
 ## 12. Flujo Bidireccional Satélite ↔ Core (Señales)
 
 ### 12.1 En Satélites (Proyectos Hijos)
