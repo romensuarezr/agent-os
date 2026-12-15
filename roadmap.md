@@ -1,6 +1,13 @@
 # Roadmap — agent-os
 
 ## En curso
+- **Sprint 54**: Endurecimiento del core — juez fail-closed y merge condicional verificable (T-280 a T-284). 🟡 En curso. Ver `docs/sprints/sprint-54.md`. Régimen Desatendida (A) sellado 2026-12-15 («A, aprobado»); fuente: auditoría de puntos ciegos del PR #40. Carril 1: T-280 → T-282 → T-283; Carril 2: T-281 → T-284. Sin despliegue a satélites hasta cerrar el sprint.
+  - [T-280] Juez fail-closed: allowlist desde la base, task file en diff = violación, caja vacía = FAIL, sin PASS vacuos, binarios no sustituibles por entorno fuera de tests (M). ⬜ Pendiente.
+  - [T-281] `--worktree` validado contra registro y gate plan-en-base + dependencias; test de comportamiento del gate (M). ⬜ Pendiente.
+  - [T-282] `merge-conditional.sh` con las condiciones del Régimen A (§11.1) en código, fail-closed sin evidencia (L). ⬜ Pendiente.
+  - [T-283] Precedencia §8/§11.1 en la skill orchestrator + flag fail-closed en `promote-to-main.sh` (S). ⬜ Pendiente.
+  - [T-284] CI que descubra y corra todas las suites de `tests/` y `tests/ops/` + tests de comportamiento de security-scan y del gate plan-en-base (M). ⬜ Pendiente.
+
 - **Sprint 52**: Actualización determinista del stack (T-268 a T-272). 🟡 En curso. Ver `docs/sprints/sprint-52.md`. Régimen Tarea a tarea (Clásico) aprobado 2026-12-12; ejecución tras aprobación macro.
   - [T-268] Inventario y clasificación del stack; política por clase y declaración completa en `tooling-registry.yaml`; cerrar excepción Coolify (desactivar auto-update, tag fijado) (M). ⬜ Pendiente.
   - [T-269] Adaptadores deterministas por clase (`coolify-service`, `docker-service`, `local-package`) con `--check`/`--apply`/`--json`, precondiciones, post-verificación y rollback; checker registry-driven (L). ⬜ Pendiente.
