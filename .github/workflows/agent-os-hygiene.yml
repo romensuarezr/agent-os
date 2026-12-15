@@ -98,3 +98,73 @@ jobs:
 
       - name: Run control plane validation
         run: bash tests/validate-control-plane.sh
+
+  suites:
+    name: Suites (discovery)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install pyyaml
+        run: python3 -m pip install --quiet pyyaml
+
+      # T-284: descubrimiento determinista de TODAS las suites de tests/ y
+      # tests/ops/ (antes CI corría solo 2 de ~20 — crítico 7 de la auditoría
+      # del PR #40). Cada suite corre en su propio paso, sin continue-on-error:
+      # un rojo tumba el job. Exclusiones DECLARADAS (nunca silenciosas):
+      #  - tests/test-blind-distribution.sh: ROJA preexistente hoy (auditoría
+      #    de onboarding T-090 no devuelve CONFORME tras personalizar);
+      #    se arregla en su propia tarea, no aquí. Se audita su presencia.
+      #  - tests/ops/test_worktree_base_origin_main.py: ROJA preexistente hoy
+      #    (invoca /tmp/wt-base-main/... hardcodeado, inexistente en CI).
+      # Ambas deben retirarse de esta lista al arreglarlas; hasta entonces su
+      # existencia se verifica explícitamente para no perderlas de vista.
+      - name: Discover suites (anti-omission guard)
+        run: |
+          python3 - <<'PY'
+          import glob, os, sys
+          discovered = sorted(
+              glob.glob("tests/test-*.sh")
+              + glob.glob("tests/ops/test_*.sh")
+              + glob.glob("tests/ops/test_*.py")
+              + ["tests/validate-control-plane.sh", "tests/ops/inference-matrix-declared.sh"]
+          )
+          required = {
+              "tests/test-security-scan.sh",       # comportamiento security-scan (T-257, crít. 8)
+              "tests/test-worktree-gate.sh",       # comportamiento gate plan-en-base (T-281)
+              "tests/test-opencode-dispatch.sh",
+              "tests/validate-control-plane.sh",
+          }
+          excluded_declared = {
+              "tests/test-blind-distribution.sh": "preexistente roja T-090 (auditoría onboarding)",
+              "tests/ops/test_worktree_base_origin_main.py": "preexistente roja (ruta /tmp hardcodeada)",
+          }
+          missing = sorted(required - set(discovered))
+          absent_excluded = [p for p in excluded_declared if p not in discovered]
+          print("Discovered suites:")
+          for f in discovered: print(" -", f)
+          for p, why in excluded_declared.items():
+              print(f"EXCLUDED (declared): {p} — {why}")
+          if missing: print("::error::Required suites missing:", missing); sys.exit(1)
+          if absent_excluded: print("::error::Declared exclusions vanished (arregladas? retira la exclusión):", absent_excluded); sys.exit(1)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write("suites<<EOF\n" + "\n".join(discovered) + "\nEOF\n")
+          PY
+
+      - name: Run all discovered suites
+        run: |
+          set -uo pipefail
+          FAILED=0
+          EXCLUDED="tests/test-blind-distribution.sh tests/ops/test_worktree_base_origin_main.py"
+          for f in tests/test-*.sh tests/ops/test_*.sh tests/ops/inference-matrix-declared.sh; do
+            case " $EXCLUDED " in *" $f "*) echo "SKIP (declared exclusion): $f"; continue;; esac
+            echo "== RUN $f"
+            if timeout 600 bash "$f"; then echo "PASS $f"; else echo "::error::FAIL $f"; FAILED=1; fi
+          done
+          for f in tests/ops/test_*.py; do
+            case " $EXCLUDED " in *" $f "*) echo "SKIP (declared exclusion): $f"; continue;; esac
+            echo "== RUN python3 $f"
+            if timeout 600 python3 "$f"; then echo "PASS $f"; else echo "::error::FAIL $f"; FAILED=1; fi
+          done
+          exit $FAILED
