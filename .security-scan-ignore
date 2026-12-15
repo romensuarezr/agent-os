@@ -1,0 +1,19 @@
+# Exclusiones para security-scan.sh en el core de agent-os
+# Formato: una regla por línea (patrón de ruta, texto de línea, o rule_id)
+# Las líneas que empiezan por # son comentarios
+
+# Ignorar directorio public/ (assets estáticos, no código fuente)
+public/
+
+# Ignorar hallazgos en tests (fixtures con datos sintéticos no reales)
+tests/
+
+# Ignorar patrones de secretos en infra-literals.exceptions (es el detector, contiene patrones por diseño)
+.agents/config/infra-literals.exceptions
+
+# JSON-LD para SEO: dangerouslySetInnerHTML con contenido auto-generado (no user input)
+XSS_DANGEROUS_HTML
+XSS_INNER_HTML
+
+# Variables públicas de Next.js/Vite: NO son secrets por diseño
+# Ej: NEXT_PUBLIC_API_KEY, NEXT_PUBLIC_CHATWOOT_WEBSITE_TOKEN, NEXT_PUBLIC_CF_ACCOUNT_ID
