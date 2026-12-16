@@ -30,7 +30,18 @@ y estados corruptos de worktrees.
 - `scripts/agent/opencode-dispatch.sh`
 - `scripts/agent/lib/log-bypass.sh`
 - `tests/test-worktree-dispatch.sh`
+- `scripts/agent/validate-sprint-planning.sh`
+- `tests/test-validate-sprint-planning.sh`
+- `.github/workflows/ci.yml`
+- `tests/validate-control-plane.sh`
+- `scripts/agent/close-task.sh`
+- `tests/test-close-task-override.sh`
 - `.agents/tasks/task-289.md`
+
+> El task file figura en la caja solo como contrato: no se modifica durante la
+> implementación. Los tests deben usar un ledger temporal vía
+> `BYPASS_LEDGER_FILE` y no escribir el ledger real
+> `.agents/context/bypass-ledger.jsonl`.
 
 ## Dependencias
 
@@ -40,10 +51,16 @@ y estados corruptos de worktrees.
 
 - [ ] `scripts/agent/lib/log-bypass.sh` creado y probado.
 - [ ] Todo bypass (`--force-adhoc`, `--skip-verify`, etc.) asienta registro en `bypass-ledger.jsonl`.
-- [ ] `worktree-dispatch.sh` rechaza despacho sin sprint salvo bypass registrado.
+- [ ] `worktree-dispatch.sh` rechaza despacho sin sprint salvo bypass registrado con `--reason` no vacío.
 - [ ] Rutas de borrado restringidas a subdirectorios canónicos de `.worktrees/`.
-- [ ] `opencode-dispatch.sh` valida worktrees activos y denylist.
+- [ ] `opencode-dispatch.sh` valida worktrees activos y denylist de la base.
 - [ ] Test determinista en `tests/test-worktree-dispatch.sh` verifica el ledger de bypass.
+- [ ] Corte por intentos fail-closed: al agotar `--max-attempts` devuelve `GATE_REQUIRED` con diagnóstico y opciones numeradas (1. redespachar con otro modelo, 2. inspeccionar log, 3. parar y escalar), sin seguir reintentando.
+- [ ] Estado de cauce en un solo JSON: tarea, carril, compuerta actual y siguiente paso esperado.
+- [ ] `close-task.sh` admite `--override-reason "<motivo>"` solo para deliberación `SIN_REVISOR`: exige motivo no vacío, asienta el bypass en el ledger vía `lib/log-bypass.sh` y lo incluye en el commit; sin el flag, `SIN_REVISOR` sigue bloqueando.
+- [ ] Ampliación: `validate-sprint-planning.sh` falla si falta sprint file, research, task file declarado o entrada en roadmap; `tests/test-validate-sprint-planning.sh` lo reproduce en rojo→verde; CI lo ejecuta en PRs que toquen `docs/sprints/` o `.agents/tasks/`.
+- [ ] `tests/test-worktree-dispatch.sh` cubre ledger, rechazo sin sprint, `rm -rf` fuera de `.worktrees/`, worktree no registrado y denylist.
+- [ ] `tests/test-close-task-override.sh` cubre el bloqueo sin flag y el cierre con flag+motivo registrado en ledger (fixture de repo desechable).
 
 ## Estado de aprobación y deliberación
 
@@ -62,12 +79,8 @@ rojo→verde que reproduzca esta omisión.
 
 ## Caja y criterios de la ampliación de materialización
 
-Archivos autorizados además de la caja original:
-
-- scripts/agent/validate-sprint-planning.sh
-- tests/test-validate-sprint-planning.sh
-- .github/workflows/ci.yml
-- tests/validate-control-plane.sh
+La caja canónica de la sección «Caja de archivos» ya incorpora los archivos de
+esta ampliación; esa sección es la única allowlist que lee el juez.
 
 Criterios: el validador falla si falta sprint file, research, algún
 task file declarado o la entrada en roadmap; corre en CI sobre PRs
@@ -82,6 +95,10 @@ por el operador— es mecanismo declarado: flag con motivo
 obligatorio, registrado en el ledger de bypasses y en el commit.
 Nada de descubrir el mecanismo leyendo el script.
 
+Implementación: `close-task.sh --override-reason "<motivo>"` (solo para
+`SIN_REVISOR`, motivo no vacío, entrada en ledger y nota en el commit) y
+`worktree-dispatch.sh --force-adhoc --reason "<motivo>"`.
+
 
 ## Herramientas de cauce (2026-12-16)
 
@@ -90,3 +107,7 @@ Nada de descubrir el mecanismo leyendo el script.
 - Estado de cauce visible: un solo comando que diga tarea,
   carril, compuerta actual y siguiente paso esperado.
 - Toda parada a humano con opciones numeradas y recomendación.
+
+Implementación en el JSON de `opencode-dispatch.sh`: `lane`, `gate`,
+`next_step` y `options` numeradas cuando el estado es `GATE_REQUIRED`;
+`--max-attempts` corta en seco y no reintenta tras el límite.
