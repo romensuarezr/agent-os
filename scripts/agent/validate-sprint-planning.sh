@@ -101,12 +101,15 @@ if [ -z "$SPRINT_ARG" ]; then
   exit 2
 fi
 
-# Resolución del sprint file: absoluto, relativo a cwd o relativo a --root.
+# Resolución del sprint file: absoluto, relativo a --root, o relativo a cwd.
+# Cuando se proporciona --root, tiene prioridad sobre cwd.
 SPRINT_ABS=""
 case "$SPRINT_ARG" in
   /*) SPRINT_ABS="$SPRINT_ARG" ;;
   *)
-    if [ -f "$PWD/$SPRINT_ARG" ]; then
+    if [ -n "$ROOT_ARG" ] && [ -f "$ROOT_DIR/$SPRINT_ARG" ]; then
+      SPRINT_ABS="$(cd "$(dirname "$ROOT_DIR/$SPRINT_ARG")" 2>/dev/null && pwd -P)/$(basename "$SPRINT_ARG")"
+    elif [ -f "$PWD/$SPRINT_ARG" ]; then
       SPRINT_ABS="$(cd "$(dirname "$PWD/$SPRINT_ARG")" 2>/dev/null && pwd -P)/$(basename "$SPRINT_ARG")"
     else
       SPRINT_ABS="$ROOT_DIR/$SPRINT_ARG"
