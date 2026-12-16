@@ -27,6 +27,6 @@ NO aplica en:
 
 Cuando el usuario lance una idea fuera del foco durante la ejecución activa:
 1. No debatas ni analices.
-2. Escribe la idea en el destino canónico único: `docs/idea-inbox/YYYY-MM-DD.md` (ver `mvp-focus-redirect.md` para la política canónica de reconducción de foco).
+2. Lee la skill `idea-capture` y captura con `scripts/agent/capture-idea.sh` (template `templates/workflows/idea.md`, destino `docs/idea-inbox/`). Ver `mvp-focus-redirect.md` para la política de reconducción de foco.
 3. Responde: "💡 Capturado en idea-inbox. Seguimos."
 4. Continúa con la tarea activa.
