@@ -35,9 +35,9 @@ del 2026-12-12 (`docs/sprints/sprint-51.md`).
 ## Herramienta canónica: limpieza y descubrimiento del selector
 
 `scripts/ops/opencode-models-cleanup.py` es la vía para mantener el selector
-de OpenCode con solo gratuitos usables (71 modelos tras la corrida del
-2026-12-12). Las otras dos herramientas de abajo quedan para diagnosis de
-pasarela/combos; el inventario y las altas pasan por esta.
+de OpenCode con solo gratuitos usables (78 modelos visibles / 65 gratuitos
+tras la corrida del 2026-12-16). Las otras dos herramientas de abajo quedan
+para diagnosis de pasarela/combos; el inventario y las altas pasan por esta.
 
 ```bash
 # Informe (no toca config): clasificación, límites models.dev/OpenRouter,
