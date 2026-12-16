@@ -15,6 +15,10 @@ AUTO_FALLBACK=${AUTO_FALLBACK:-false}
 SKILL_NAME=""
 ALLOWLIST_ARG=""
 CONTEXT_FILES=()
+DENYLIST_EXPLICIT=false
+DENYLIST_BASE_TMP=""
+REASON_ARG=""
+OPENDISPATCH_LANE="${AGENT_OS_LANE:-${LANE:-coder}}"
 
 # Guardia de binarios sustituibles (T-280): solo se honra *_BIN bajo
 # AGENT_OS_TEST_MODE=1 o si la ruta resuelta vive bajo tests/ (del worktree

@@ -19,11 +19,13 @@ for arg in "$@"; do
       "[mensaje]                Mensaje opcional de commit (por defecto: 'tipo(TASK_ID): descripcion')" \
       "-m, --message            Flag alternativo para especificar el mensaje de commit" \
       "--skip-diff-review       Omite la compuerta de evaluación de diff previa al commit (no aplica en Régimen Desatendido A sellado en el sprint: el juez es obligatorio, T-287)" \
+      "--override-reason <txt>  Permite cerrar con SIN_REVISOR (solo en Régimen Desatendido) registrando bypass en ledger; exige motivo no vacío" \
       "-h, --help               Muestra este mensaje de ayuda" \
       "ejemplo: bash scripts/agent/close-task.sh" \
       "ejemplo: bash scripts/agent/close-task.sh \"feat(scope): descripcion\"" \
       "ejemplo: bash scripts/agent/close-task.sh T-026 \"feat(marketplace): acuerdo detail\"" \
-      "ejemplo: SKIP_SPRINT_CHECK=1 bash scripts/agent/close-task.sh"
+      "ejemplo: SKIP_SPRINT_CHECK=1 bash scripts/agent/close-task.sh" \
+      "ejemplo: bash scripts/agent/close-task.sh --override-reason \"operador autoriza cierre sin revisor\""
   fi
 done
 
@@ -32,6 +34,7 @@ BRANCH=$(git -C "$ROOT" branch --show-current)
 
 CUSTOM_MSG=""
 EXPLICIT_TASK_ID=""
+OVERRIDE_REASON=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -46,6 +49,15 @@ while [ $# -gt 0 ]; do
       ;;
     --skip-diff-review)
       SKIP_DIFF_REVIEW=1
+      shift
+      ;;
+    --override-reason)
+      shift
+      OVERRIDE_REASON="${1:-}"
+      shift
+      ;;
+    --override-reason=*)
+      OVERRIDE_REASON="${1#--override-reason=}"
       shift
       ;;
     T-[0-9]*|[0-9]*)
@@ -224,11 +236,41 @@ except Exception:
     elif [ "$DIFF_VERDICT" = "SIN_REVISOR" ] && [ "$UNATTENDED_REGIME" = "false" ]; then
       echo "⚠️  Compuerta Pre-Merge: Revisor offline (SIN_REVISOR), avanzando con verificación de centinelas."
     elif [ "$DIFF_VERDICT" = "SIN_REVISOR" ]; then
-      RED='\033[0;31m'
-      NC='\033[0m'
-      echo -e "${RED}❌ CIERRE BLOQUEADO (T-287): juez SIN_REVISOR en régimen desatendido.${NC}" >&2
-      echo -e "${RED}   Deliberation ausente o sin veredicto: parada a humano, sin marcar ✅ ni archivar.${NC}" >&2
-      exit 1
+      # --override-reason permite el cierre con SIN_REVISOR registrando bypass en ledger
+      if [ -n "$OVERRIDE_REASON" ]; then
+        # Validar que el motivo no esté vacío tras trim
+        _trimmed="$(printf '%s' "$OVERRIDE_REASON" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+        if [ -z "$_trimmed" ]; then
+          RED='\033[0;31m'
+          NC='\033[0m'
+          echo -e "${RED}❌ ERROR: --override-reason requiere un motivo no vacío.${NC}" >&2
+          exit 1
+        fi
+        # Registrar bypass en ledger
+        source "$SCRIPT_DIR/lib/log-bypass.sh" 2>/dev/null || {
+          RED='\033[0;31m'
+          NC='\033[0m'
+          echo -e "${RED}❌ ERROR: no se encuentra lib/log-bypass.sh; no se puede registrar bypass.${NC}" >&2
+          exit 1
+        }
+        BYPASS_ID=$(log_bypass --id "${TASK_ID}-override-$(date -u +%Y%m%dT%H%M%SZ)" --task "$TASK_ID" --source "close-task-override" --reason "$_trimmed" --description "Override SIN_REVISOR en régimen desatendido" --operator "operador" --commit "$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo 'unknown')" --notes "Override declarado para permitir cierre con deliberación SIN_REVISOR")
+        if [ $? -ne 0 ]; then
+          RED='\033[0;31m'
+          NC='\033[0m'
+          echo -e "${RED}❌ ERROR: falló el registro del bypass en ledger.${NC}" >&2
+          exit 1
+        fi
+        echo "📒 Bypass registrado: $BYPASS_ID (override-reason, ver bypass-ledger.jsonl)"
+        # Añadir motivo al mensaje de commit
+        MESSAGE="${MESSAGE} [override: ${_trimmed}]"
+      else
+        RED='\033[0;31m'
+        NC='\033[0m'
+        echo -e "${RED}❌ CIERRE BLOQUEADO (T-287): juez SIN_REVISOR en régimen desatendido.${NC}" >&2
+        echo -e "${RED}   Deliberation ausente o sin veredicto: parada a humano, sin marcar ✅ ni archivar.${NC}" >&2
+        echo -e "${RED}   Usa --override-reason \"<motivo>\" para autorizar el cierre (queda en bypass-ledger.jsonl).${NC}" >&2
+        exit 1
+      fi
     else
       RED='\033[0;31m'
       YELLOW='\033[0;33m'
