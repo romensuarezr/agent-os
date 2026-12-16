@@ -18,7 +18,11 @@ SLUG="$(printf '%s' "$TITLE" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+
 DEST="$ROOT/docs/idea-inbox/$FECHA-$SLUG.md"
 [ ! -e "$DEST" ] || { echo "ya existe: $DEST" >&2; exit 1; }
 mkdir -p "$ROOT/docs/idea-inbox"
-sed -e "s|{{TITULO}}|$TITLE|g" -e "s|{{FECHA}}|$FECHA|g" -e "s|{{ORIGEN}}|$ORIGIN|g" \
-    -e "s|{{CONTEXTO}}|$CONTEXT|g" -e "s|{{COMPLEJIDAD}}|$COMPLEXITY|g" -e "s|{{RIESGO}}|$RISK|g" \
-    "$ROOT/templates/workflows/idea.md" > "$DEST"
+python3 - "$ROOT/templates/workflows/idea.md" "$DEST" "$TITLE" "$FECHA" "$ORIGIN" "$CONTEXT" "$COMPLEXITY" "$RISK" <<'PYEOF'
+import sys
+tpl=open(sys.argv[1]).read()
+vals=dict(zip(["{{TITULO}}","{{FECHA}}","{{ORIGEN}}","{{CONTEXTO}}","{{COMPLEJIDAD}}","{{RIESGO}}"],sys.argv[3:]))
+for k,v in vals.items(): tpl=tpl.replace(k,v)
+open(sys.argv[2],"w").write(tpl)
+PYEOF
 echo "$DEST"

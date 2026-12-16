@@ -1,3 +1,8 @@
+---
+name: idea-capture
+description: Captura ideas fuera de foco a docs/idea-inbox/ con capture-idea.sh y sigue con la tarea activa.
+---
+
 # Skill: idea-capture
 
 Cuando el operador lance una idea fuera del foco (rule caveman,

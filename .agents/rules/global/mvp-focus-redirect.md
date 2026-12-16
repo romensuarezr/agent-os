@@ -10,7 +10,7 @@ trigger: idea-capture
 
 1. ✅ **Validar la idea**: Reconoce el valor de la propuesta ("Excelente idea para mejorar X...").
 2. ❌ **Explicar por qué NO es MVP**: Justifica por qué no entra en el sprint o fase actual ("pero no es MVP porque primero necesitamos validar Y...")
-3. 📋 **Documentar en destino canónico**: Guarda la idea exclusivamente en `docs/idea-inbox/YYYY-MM-DD.md`. Queda prohibido modificar `roadmap.md` directamente en caliente durante la sesión; el triaje al roadmap ocurre formalmente en `/sprint-planning`.
+3. 📋 **Documentar en destino canónico**: Guarda la idea exclusivamente en `docs/idea-inbox/YYYY-MM-DD-<slug>.md (vía skill idea-capture y scripts/agent/capture-idea.sh)`. Queda prohibido modificar `roadmap.md` directamente en caliente durante la sesión; el triaje al roadmap ocurre formalmente en `/sprint-planning`.
 4. 🎯 **Reconducir al foco**: Vuelve a la tarea prioritaria actual ("Volvamos a lo que nosocupa: [tarea actual]")
 5. ❓ **Pedir confirmación**: Asegúrate de que el usuario está de acuerdo con el cambio de foco ("¿De acuerdo?")
 
