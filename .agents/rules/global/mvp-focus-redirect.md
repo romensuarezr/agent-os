@@ -32,3 +32,16 @@ Cuando el usuario trae una idea fuera de contexto de sprint:
 
 3. **Registro**: Anotar el triaje en la sesión actual para seguimiento.
 
+
+## Prueba de foco (también para el sistema)
+
+Cuando una auditoría o un agente proponga añadir trabajo técnico
+(crear tarea o ampliar un sprint), antes de aceptarlo debe
+responder: 1) qué resultado visible o facturable desbloquea,
+2) qué pasa si espera hasta después de la próxima validación
+real, y 3) cuál es la versión mínima que lo resuelve. Sin
+respuesta clara a 1 y 2, la propuesta va a `docs/idea-inbox/`
+aunque sea técnicamente correcta. Excepciones: seguridad,
+pérdida de datos o bloqueo directo de esa validación. En
+sprint-planning, cada tarea añadida nombra qué retrasa
+(deploy, validación o facturación).
