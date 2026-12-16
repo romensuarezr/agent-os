@@ -118,32 +118,63 @@ DIFF_FILES="$(git -C "$REPO_ROOT" diff --name-only "$BASE_REF...HEAD" 2>/dev/nul
 DIFF_TEXT="$(git -C "$REPO_ROOT" diff "$BASE_REF...HEAD" 2>/dev/null || true)"
 TASK_REL=".agents/tasks/task-${TASK_ID}.md"
 git -C "$REPO_ROOT" cat-file -e "$BASE_REF:$TASK_REL" 2>/dev/null || TASK_REL=".agents/tasks/task-${TASK_ID#T-}.md"
-# --- (2) Juez PASS ---
-JUDGE_OUT="$(cd "$REPO_ROOT" && bash scripts/agent/verify-goal.sh --task-id "$TASK_ID" --base "$BASE_REF" --strict --json 2>/dev/null || true)"
+# --- (2) Juez PASS y (5) Sin secretos mediante scripts extraídos de la base protegida ---
+TMP_GATE_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_GATE_DIR"' EXIT
+
+# Extraer verify-goal.sh de la base protegida
+EXTRACTED_VG="$TMP_GATE_DIR/verify-goal.sh"
+if git -C "$REPO_ROOT" show "$BASE_REF:scripts/agent/verify-goal.sh" > "$EXTRACTED_VG" 2>/dev/null && [ -s "$EXTRACTED_VG" ]; then
+  chmod +x "$EXTRACTED_VG"
+  if JUDGE_OUT="$(cd "$REPO_ROOT" && bash "$EXTRACTED_VG" --task-id "$TASK_ID" --base "$BASE_REF" --strict --json 2>/dev/null)"; then
+    JUDGE_RC=0
+  else
+    JUDGE_RC=$?
+  fi
+else
+  JUDGE_OUT=""
+  JUDGE_RC=1
+fi
+
 JST="$(printf '%s' "$JUDGE_OUT" | jqget status)"
-[ "$JST" = "PASS" ] && add_cond PASS "verify-goal --strict PASS" || add_cond FAIL "verify-goal status=${JST:-sin-salida}"
+if [ $JUDGE_RC -eq 0 ] && [ "$JST" = "PASS" ]; then
+  add_cond PASS "verify-goal extraído de $BASE_REF (--strict) PASS (exit 0, status PASS)"
+else
+  add_cond FAIL "verify-goal de $BASE_REF no superado (exit=$JUDGE_RC, status=${JST:-sin-salida})"
+fi
+
 # --- (3) Test del comportamiento en el diff ---
 TEST_IN_DIFF="$(printf '%s\n' "$DIFF_FILES" | grep -E '^tests/' | head -1 || true)"
 if [ -n "$TEST_IN_DIFF" ]; then
   RUNNER="$(printf '%s' "$JUDGE_OUT" | jqget tests_pass)"
   [ "$RUNNER" = "True" ] && add_cond PASS "test en diff: $TEST_IN_DIFF (juez tests_pass)" || add_cond FAIL "test en diff ($TEST_IN_DIFF) pero juez sin tests_pass"
 else add_cond FAIL "sin fichero tests/ en el diff (test del comportamiento ausente)"; fi
+
 # --- (4) Diff dentro de la caja (leída de la base) ---
-if [ "$JST" = "PASS" ]; then add_cond PASS "allowlist_pass del juez sobre diff leído de $BASE_REF"
-else add_cond FAIL "juez no PASS: caja no acreditada (allowlist_pass=$(printf '%s' "$JUDGE_OUT" | jqget allowlist_pass))"; fi
-# --- (5) Sin secretos: security-scan sin bloqueantes ---
-SEC_BIN="$REPO_ROOT/scripts/agent/security-scan.sh"
-if [ -x "$SEC_BIN" ] || [ -f "$SEC_BIN" ]; then
-  SEC_OUT="$(cd "$REPO_ROOT" && bash "$SEC_BIN" --help >/dev/null 2>&1; echo probe-ok)"
-  SEC_RUN="$(cd "$REPO_ROOT" && MC_SCAN_DIFF=1 bash "$SEC_BIN" --diff "$BASE_REF...HEAD" --json 2>/dev/null || true)"
-  if [ -n "$SEC_RUN" ]; then
-    SEC_ST="$(printf '%s' "$SEC_RUN" | jqget status)"
-    [ "$SEC_ST" = "PASS" ] && add_cond PASS "security-scan sin bloqueantes" || add_cond FAIL "security-scan status=${SEC_ST:-?}: $(printf '%s' "$SEC_RUN" | jqget violations | head -c 200)"
+if [ $JUDGE_RC -eq 0 ] && [ "$JST" = "PASS" ]; then
+  add_cond PASS "allowlist_pass del juez sobre diff leído de $BASE_REF"
+else
+  add_cond FAIL "juez no PASS: caja no acreditada (allowlist_pass=$(printf '%s' "$JUDGE_OUT" | jqget allowlist_pass))"
+fi
+
+# --- (5) Sin secretos: security-scan extraído de la base protegida ---
+EXTRACTED_SEC="$TMP_GATE_DIR/security-scan.sh"
+if git -C "$REPO_ROOT" show "$BASE_REF:scripts/agent/security-scan.sh" > "$EXTRACTED_SEC" 2>/dev/null && [ -s "$EXTRACTED_SEC" ]; then
+  chmod +x "$EXTRACTED_SEC"
+  if SEC_RUN="$(cd "$REPO_ROOT" && bash "$EXTRACTED_SEC" --diff "$BASE_REF...HEAD" --json 2>/dev/null)"; then
+    SEC_RC=0
   else
-    (cd "$REPO_ROOT" && bash "$SEC_BIN" >/dev/null 2>&1); SEC_RC=$?
-    [ $SEC_RC -eq 0 ] && add_cond PASS "security-scan exit 0 (sin modo diff)" || add_cond FAIL "security-scan exit $SEC_RC"
+    SEC_RC=$?
   fi
-else add_cond FAIL "security-scan.sh no encontrado"; fi
+  SEC_ST="$(printf '%s' "$SEC_RUN" | jqget status)"
+  if [ $SEC_RC -eq 0 ] && [ "$SEC_ST" = "PASS" ]; then
+    add_cond PASS "security-scan extraído de $BASE_REF sin bloqueantes"
+  else
+    add_cond FAIL "security-scan de $BASE_REF falló (exit=$SEC_RC, status=${SEC_ST:-?})"
+  fi
+else
+  add_cond FAIL "security-scan.sh ausente en la base protegida $BASE_REF"
+fi
 # --- (6) Sin envíos: heurística declarada de comandos con efecto externo ---
 SEND_HITS="$(printf '%s' "$DIFF_TEXT" | grep -nE '^\+[^+].*\b(sendmail|msmtp|mailx|\bmail\b[^a-z]|curl[^|]*(--data|-d|-F|--form)|wget[^|]*(--post-data|--body)|gh\s+(pr\s+)?(comment|review|release\s+create)|gh\s+api[^|]*(-X\s+POST|-f|--input)|twitter|telegram|slack\s+api|whatsapp|twilio|sendgrid|ses:|resend\.com|api\.telegram\.org)' | head -3 || true)"
 [ -z "$SEND_HITS" ] && add_cond PASS "sin patrones de envío en el diff añadido" || add_cond FAIL "posible envío en diff: $(printf '%s' "$SEND_HITS" | head -1)"

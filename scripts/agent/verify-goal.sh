@@ -52,7 +52,7 @@ Opciones:
   --skip-tests            Omite la ejecución de tests.
   --skip-security         Omite el escaneo heurístico de seguridad (security-scan.sh).
   --allow-dirty           Permite working tree con cambios sin commitear (modo WIP).
-  --strict                Compat: sin allowlist ya es FAIL siempre (T-280); no degrada la caja.
+  --strict                Modo estricto (T-288): prohíbe --skip-tests/--skip-security; diff vacío o security-scan.sh ausente = FAIL.
   --json                  Emite únicamente JSON plano a stdout.
   -h, --help              Muestra esta ayuda.
 EOF
@@ -187,6 +187,31 @@ log "   Base ref:    $BASE_REF"
 # ------------------------------------------------------------------------------
 # 1. Comprobación de Working Tree Limpio
 # ------------------------------------------------------------------------------
+if [ "$STRICT_MODE" = true ] && ([ "$SKIP_TESTS" = true ] || [ "$SKIP_SECURITY" = true ]); then
+  log "❌ [verify-goal] --strict prohíbe omisiones (--skip-tests o --skip-security)."
+  if [ "$JSON_MODE" = true ]; then
+    python3 -c "
+import json, sys
+data = {
+    'task_id': sys.argv[1],
+    'status': 'FAIL',
+    'allowlist_pass': False,
+    'tests_pass': False,
+    'security_pass': False,
+    'violations': ['--strict prohíbe omisiones (--skip-tests o --skip-security)'],
+    'exit_code': 1
+}
+print(json.dumps(data))
+" "$TASK_ID"
+  else
+    echo ""
+    echo "======================================================"
+    echo "  ❌ VEREDICTO DE META: FAIL (--strict prohíbe omisiones)"
+    echo "======================================================"
+  fi
+  exit 1
+fi
+
 UNCOMMITTED_CHANGES=$(git status --porcelain -uall 2>/dev/null || true)
 WORKING_TREE_CLEAN=true
 if [ -n "$UNCOMMITTED_CHANGES" ]; then
@@ -289,6 +314,12 @@ fi
 log "🔍 Archivos tocados en diff ($BASE_REF...HEAD): ${#MODIFIED_FILES[@]}"
 
 declare -a VIOLATIONS=()
+
+if [ "$STRICT_MODE" = true ] && [ ${#MODIFIED_FILES[@]} -eq 0 ]; then
+  log "❌ [verify-goal] --strict requiere diff no vacío (0 archivos modificados)."
+  VIOLATIONS+=("--strict requiere diff no vacío (0 archivos modificados)")
+  ALLOWLIST_PASS=false
+fi
 
 for modified in "${MODIFIED_FILES[@]}"; do
   is_allowed=false
@@ -394,10 +425,15 @@ fi
 SECURITY_PASS=true
 if [ "$SKIP_SECURITY" = false ]; then
   SEC_SCRIPT="$ROOT_DIR/scripts/agent/security-scan.sh"
-  if [ "${SKIP_SECURITY:-}" = false ] && [ ! -x "$SEC_SCRIPT" ]; then
-    log "ℹ️  security-scan.sh no presente; compuerta omitida (tests/caja mandan)."
-  fi
-  if [ -f "$SEC_SCRIPT" ] && [ -x "$SEC_SCRIPT" ]; then
+  if [ ! -f "$SEC_SCRIPT" ] || [ ! -x "$SEC_SCRIPT" ]; then
+    if [ "$STRICT_MODE" = true ]; then
+      SECURITY_PASS=false
+      VIOLATIONS+=("security-scan.sh ausente o no ejecutable en modo --strict")
+      log "❌ [verify-goal] security-scan.sh ausente o no ejecutable (FAIL obligatorio en --strict)."
+    else
+      log "ℹ️  security-scan.sh no presente; compuerta omitida (tests/caja mandan)."
+    fi
+  else
     SEC_DIFF_OPT=()
     if [ -n "$BASE" ]; then
       SEC_DIFF_OPT=(--diff "$BASE")
