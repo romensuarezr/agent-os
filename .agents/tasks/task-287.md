@@ -39,14 +39,18 @@ el dictamen del juez antes de marcar `✅`, prohíba `git add -A` ciego, y que
 
 ## Criterios de done
 
-- [ ] `deliberate-plan.sh` rechaza mocks y binarios arbitrarios fuera de test-mode registrado.
-- [ ] `close-task.sh` aborta ante `SIN_REVISOR` en modo desatendido.
-- [ ] `close-task.sh` valida que el juez retorne `PASS` antes de modificar el archivo de tarea.
-- [ ] `close-task.sh` limita `git add` a la caja de archivos declarada en el task file.
-- [ ] `close-sprint.sh` documenta el uso de `FORCE=1` en el commit y en el archivo.
-- [ ] Suite de pruebas en `tests/test-deliberate-plan.sh` verifica las restricciones en rojo→verde.
+- [x] `deliberate-plan.sh` rechaza mocks y binarios arbitrarios fuera de test-mode registrado.
+- [x] `close-task.sh` aborta ante `SIN_REVISOR` en modo desatendido.
+- [x] `close-task.sh` valida que el juez retorne `PASS` antes de modificar el archivo de tarea.
+- [x] `close-task.sh` limita `git add` a la caja de archivos declarada en el task file.
+- [x] `close-sprint.sh` documenta el uso de `FORCE=1` en el commit y en el archivo.
+- [x] Suite de pruebas en `tests/test-deliberate-plan.sh` verifica las restricciones en rojo→verde.
 
 ## Estado de aprobación y deliberación
 
 - [x] APROBADO_EN_PLANNING (Sprint 55, 2026-12-15)
-- [ ] Deliberación técnica (`deliberate-plan.sh`)
+- [x] Deliberación técnica (`deliberate-plan.sh`)
+
+## Cierre
+
+Cerrada el 2026-12-16 con aprobación explícita del operador (parada a humana registrada). Deliberación: SIN_REVISOR (fallback seguro, sin revisor disponible en máquina); override operador registrado en commit `3cb610b`. No se creó bypass nuevo; el mecanismo formal de registro de bypasses queda para T-289.
