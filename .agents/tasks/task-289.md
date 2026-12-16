@@ -73,3 +73,20 @@ Criterios: el validador falla si falta sprint file, research, algún
 task file declarado o la entrada en roadmap; corre en CI sobre PRs
 que toquen docs/sprints/ o .agents/tasks/; test rojo→verde que
 reproduce la omisión del research en la planificación del Sprint 55.
+
+
+## Override declarado (2026-12-16)
+
+Todo override de compuerta —p. ej. cierre con SIN_REVISOR aprobado
+por el operador— es mecanismo declarado: flag con motivo
+obligatorio, registrado en el ledger de bypasses y en el commit.
+Nada de descubrir el mecanismo leyendo el script.
+
+
+## Herramientas de cauce (2026-12-16)
+
+- Corte por intentos: tras N exploraciones sin avance, parada a
+  humano con diagnóstico, no seguir dando vueltas.
+- Estado de cauce visible: un solo comando que diga tarea,
+  carril, compuerta actual y siguiente paso esperado.
+- Toda parada a humano con opciones numeradas y recomendación.
