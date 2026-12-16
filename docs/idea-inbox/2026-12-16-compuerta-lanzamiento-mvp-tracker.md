@@ -23,3 +23,13 @@ cualquier envío o cobro.
   mitigar con parada a humano).
 - **Acción requerida**: Si el operador aprueba en planning, se
   formaliza como tarea.
+
+## Diseño de evidencia para el %
+Cada capacidad declara criterios con tipo de evidencia: símbolo
+presente (débil), test que pasa, e2e literal, validación humana.
+El % sale de criterios verificados/total, con techo si falta el
+e2e. El agente propone criterios y reúne evidencia; el script
+calcula; el operador valida el último escalón. La compuerta de
+lanzamiento exige umbral + criterios críticos con e2e + parada a
+humano antes de cualquier envío o cobro, y genera la checklist
+del funnel en vez de lanzarla sola.
