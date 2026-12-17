@@ -38,13 +38,53 @@ log() {
 TASK_ID=""
 PROFILE="coder"
 BASE=""
+BASE_EXPLICIT=false
 BRANCH=""
 WORKTREE_PATH=""
 REGISTRY="${WORKTREE_REGISTRY:-$ROOT_DIR/.agents/context/dispatched.jsonl}"
 MAX_CONCURRENCY="${WORKTREE_MAX_CONCURRENCY:-2}"
 FORCE=false
 FORCE_ADHOC=false
+REASON=""
+REASON_SET=false
+REASON_TRIMMED=""
+BYPASS_ID_ACTUAL=""
 JSON_MODE=false
+SCRIPT_DIR_WD="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd -P || echo "$ROOT_DIR/scripts/agent")"
+
+trim_ws() {
+  local _s="${1:-}"
+  _s="${_s#"${_s%%[![:space:]]*}"}"
+  _s="${_s%"${_s##*[![:space:]]}"}"
+  printf '%s' "$_s"
+}
+
+# Asienta el bypass --force-adhoc en el ledger vía lib/log-bypass.sh (T-289).
+# Fail-closed: si no se puede registrar, devuelve != 0 y el caller aborta.
+ensure_force_adhoc_bypass() {
+  if [ -n "$BYPASS_ID_ACTUAL" ]; then return 0; fi
+  local _lib="$SCRIPT_DIR_WD/lib/log-bypass.sh"
+  if [ ! -f "$_lib" ]; then
+    log "❌ ERROR: no se encuentra $_lib; el bypass --force-adhoc no es registrable (fail-closed)."
+    return 1
+  fi
+  # shellcheck source=lib/log-bypass.sh
+  . "$_lib"
+  local _op="${AGENT_OS_OPERATOR:-${OPERATOR:-}}"
+  if [ -z "$_op" ]; then _op="$(git config user.name 2>/dev/null || true)"; fi
+  [ -z "$_op" ] && _op="${USER:-unknown}"
+  BYPASS_ID_ACTUAL="${TASK_ID}-force-adhoc-$(date -u +%Y%m%dT%H%M%SZ 2>/dev/null || date +%Y%m%dT%H%M%S)"
+  if [ -z "${BYPASS_LEDGER_FILE:-}" ]; then
+    export BYPASS_LEDGER_FILE="$ROOT_DIR/.agents/context/bypass-ledger.jsonl"
+  fi
+  local _out
+  _out="$(log_bypass --id "$BYPASS_ID_ACTUAL" --task "$TASK_ID" --source force-adhoc \
+    --reason "$REASON_TRIMMED" --description "worktree-dispatch --force-adhoc para $TASK_ID" \
+    --operator "$_op" --commit "" --notes "profile=$PROFILE branch=${BRANCH:-feat/${TASK_ID}-${PROFILE}}")" || return 1
+  [ -n "$_out" ] && BYPASS_ID_ACTUAL="$_out"
+  log "📒 Bypass registrado: $BYPASS_ID_ACTUAL (force-adhoc, ver bypass-ledger.jsonl)"
+  return 0
+}
 
 show_help() {
   cat << 'EOF'
@@ -59,8 +99,13 @@ Opciones:
                             hermano al repo, fuera del árbol).
   --registry <PATH>       Ruta del registro de despachos (default: .agents/context/dispatched.jsonl).
   --max-concurrency <N>   Límite de concurrencia de worktrees activos (default: 2 o WORKTREE_MAX_CONCURRENCY).
-  --force                 Limpia y recrea el worktree si ya existe.
+  --force                 Limpia y recrea el worktree si ya existe (rm -rf acotado a .worktrees/).
   --force-adhoc           Omita la guardia de sprint activo y fuerce el despacho.
+  --reason <texto>        Motivo obligatorio (no vacío) del bypass --force-adhoc; se
+                            asienta en bypass-ledger.jsonl vía lib/log-bypass.sh. Sin
+                            --force-adhoc con causa (sin sprint activo o tarea fuera
+                            del sprint en un repo con gestión de sprints), el despacho
+                            se rechaza fail-closed.
   --json                  Emite únicamente JSON plano a stdout.
   -h, --help              Muestra esta ayuda.
 EOF
@@ -78,7 +123,13 @@ while [[ $# -gt 0 ]]; do
       ;;
     --base)
       BASE="$2"
+      BASE_EXPLICIT=true
       shift 2
+      ;;
+    --base=*)
+      BASE="${1#--base=}"
+      BASE_EXPLICIT=true
+      shift
       ;;
     --branch)
       BRANCH="$2"
@@ -102,6 +153,15 @@ while [[ $# -gt 0 ]]; do
       ;;
     --force-adhoc)
       FORCE_ADHOC=true
+      shift
+      ;;
+    --reason)
+      REASON_SET=true
+      if [ $# -ge 2 ]; then REASON="$2"; shift 2; else REASON=""; shift; fi
+      ;;
+    --reason=*)
+      REASON_SET=true
+      REASON="${1#--reason=}"
       shift
       ;;
     --json)
@@ -161,27 +221,83 @@ if [ -n "$ACTIVE_SPRINT" ]; then
   fi
 fi
 
-if [ "$SPRINT_GUARDAR" = false ] && [ -n "$ACTIVE_SPRINT" ]; then
-  # Guardia fail-closed: la tarea no está en el sprint activo
-  if [ "$FORCE_ADHOC" = true ]; then
-    log "⚠️  ADVERTENCIA: Tarea $TASK_ID no está en el sprint activo '$ACTIVE_SPRINT'. Se sobrepasa la guardia con --force-adhoc."
-  else
+# Guardia de sprint fail-closed (T-289): en un repo CON gestión de sprints
+# (existe docs/sprints/), despachar sin sprint activo o con la tarea fuera
+# del sprint activo se rechaza salvo bypass declarado --force-adhoc --reason
+# con motivo no vacío, asentado en bypass-ledger.jsonl. Un repo sin
+# docs/sprints/ (satélite bare / fixture histórico) conserva el comportamiento
+# previo: la guardia no aplica. Cuando la tarea SÍ está en el sprint, el
+# comportamiento se conserva intacto (si además se pasa --reason con
+# --force-adhoc, el bypass también queda registrado).
+REASON_TRIMMED="$(trim_ws "$REASON")"
+SPRINT_MANAGED=false
+[ -d "$ROOT_DIR/docs/sprints" ] && SPRINT_MANAGED=true
+BYPASS_REQUIRED=false
+if [ "$SPRINT_GUARDAR" = false ] && [ "$SPRINT_MANAGED" = true ]; then
+  BYPASS_REQUIRED=true
+fi
+
+if [ "$BYPASS_REQUIRED" = true ]; then
+  if [ "$FORCE_ADHOC" != true ]; then
     if [ "$JSON_MODE" = true ]; then
       export SPRINT_TASK_ID="$TASK_ID"
       python3 -c "
 import json, os
 task_id = os.environ.get('SPRINT_TASK_ID', 'desconocido')
-print(json.dumps({'error': 'Tarea ' + task_id + ' no está en el sprint activo', 'status': 'ERROR', 'exit_code': 1}))
+print(json.dumps({'error': 'Tarea ' + task_id + ' sin sprint activo que la contenga (bypass requerido: --force-adhoc --reason <motivo>)', 'status': 'ERROR', 'exit_code': 1}))
 " && exit 1
     else
-      echo "❌ ERROR: La tarea $TASK_ID no forma parte del sprint activo '$ACTIVE_SPRINT.'" >&2
+      if [ -n "$ACTIVE_SPRINT" ]; then
+        echo "❌ ERROR: La tarea $TASK_ID no forma parte del sprint activo '$ACTIVE_SPRINT'." >&2
+      else
+        echo "❌ ERROR: No hay sprint activo en docs/sprints/ para la tarea $TASK_ID." >&2
+      fi
       echo "" >&2
       echo "   Opciones:" >&2
       echo "   1. Encajar la tarea en una T-XXX abierta existente" >&2
       echo "   2. Añadir la tarea al sprint con aprobación del operador e instanciar task-XXX.md" >&2
       echo "   3. Diferir el despacho a docs/idea-inbox/" >&2
+      echo "   4. Bypass declarado: --force-adhoc --reason \"<motivo obligatorio>\" (queda en bypass-ledger.jsonl)" >&2
       exit 1
     fi
+  fi
+  # Hay --force-adhoc: el motivo es obligatorio y el bypass se registra.
+  if [ -z "$REASON_TRIMMED" ]; then
+    if [ "$JSON_MODE" = true ]; then
+      python3 -c "
+import json
+print(json.dumps({'error': '--force-adhoc requiere --reason <motivo> no vacío (bypass registrado en bypass-ledger.jsonl)', 'status': 'ERROR', 'exit_code': 1}))
+" && exit 1
+    else
+      echo "❌ ERROR: --force-adhoc requiere --reason <motivo> no vacío." >&2
+      echo "   Sin motivo no hay bypass válido: indica la causa, p. ej.:" >&2
+      echo "     bash scripts/agent/worktree-dispatch.sh --task-id $TASK_ID --force-adhoc --reason \"<motivo>\" --json" >&2
+      exit 1
+    fi
+  fi
+  if ! ensure_force_adhoc_bypass; then
+    if [ "$JSON_MODE" = true ]; then
+      python3 -c "
+import json
+print(json.dumps({'error': 'No se pudo asentar el bypass en bypass-ledger.jsonl (fail-closed, sin despacho)', 'status': 'ERROR', 'exit_code': 1}))
+"
+    else
+      echo "❌ ERROR: No se pudo asentar el bypass en bypass-ledger.jsonl (fail-closed, sin despacho)." >&2
+    fi
+    exit 1
+  fi
+  log "⚠️  ADVERTENCIA: bypass --force-adhoc para $TASK_ID registrado ($BYPASS_ID_ACTUAL)."
+elif [ "$FORCE_ADHOC" = true ] && [ "$REASON_SET" = true ]; then
+  # La tarea está en el sprint (o repo sin gestión de sprints): se conserva el
+  # comportamiento previo, pero un --reason explícito vacío es inválido y uno
+  # válido asienta el bypass igualmente.
+  if [ -z "$REASON_TRIMMED" ]; then
+    echo "❌ ERROR: --reason vacío no es un motivo válido para --force-adhoc." >&2
+    exit 1
+  fi
+  if ! ensure_force_adhoc_bypass; then
+    echo "❌ ERROR: No se pudo asentar el bypass en bypass-ledger.jsonl (fail-closed, sin despacho)." >&2
+    exit 1
   fi
 fi
 
@@ -250,6 +366,31 @@ if [ -z "$BASE" ]; then
     else
       BASE="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo 'HEAD')"
     fi
+  fi
+fi
+
+# Base explícita: debe ser ancestro de origin/main (o de main sin remoto) (T-289).
+# El default (sin --base) no se toca: sigue resolviendo a origin/main arriba.
+# Fail-closed: base no resoluble o no ancestro => rechazo sin despacho.
+if [ "$BASE_EXPLICIT" = true ]; then
+  BASE_TARGET=""
+  if git rev-parse --verify "origin/main^{commit}" >/dev/null 2>&1; then
+    BASE_TARGET="origin/main"
+  elif git rev-parse --verify "main^{commit}" >/dev/null 2>&1; then
+    BASE_TARGET="main"
+  fi
+  BASE_COMMIT="$(git rev-parse --verify "${BASE}^{commit}" 2>/dev/null || true)"
+  if [ -z "$BASE_TARGET" ] || [ -z "$BASE_COMMIT" ] || ! git merge-base --is-ancestor "$BASE_COMMIT" "$BASE_TARGET" 2>/dev/null; then
+    if [ "$JSON_MODE" = true ]; then
+      BASE_ERR_TARGET="${BASE_TARGET:-<sin destino>}"; BASE_ERR_VALUE="$BASE" python3 -c "
+import json, os
+print(json.dumps({'error': 'Base explícita ' + os.environ.get('BASE_ERR_VALUE','') + ' no es ancestro verificable de ' + os.environ.get('BASE_ERR_TARGET',''), 'status': 'ERROR', 'exit_code': 1}))
+"
+    else
+      log "❌ ERROR: la base explícita '$BASE' no es ancestro de '${BASE_TARGET:-origin/main|main}' (fail-closed)."
+      log "   Los worktrees nacen de la línea principal: pasa una base ancestro de origin/main (o de main) o no pases --base."
+    fi
+    exit 1
   fi
 fi
 
@@ -375,9 +516,37 @@ fi
 
 if [ "$WORKTREE_ALREADY_EXISTS" = true ]; then
   if [ "$FORCE" = true ]; then
+    # rm -rf acotado (T-289): solo rutas resueltas estrictamente bajo el
+    # directorio canónico de worktrees del repo (.worktrees/, worktrees/) o
+    # bajo el patrón canónico hermano (<padre>/<repo>-<task>). Cualquier otra
+    # ruta (/, home, el propio repo, rutas con ..) se rechaza sin borrar.
+    RESOLVED_RM="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$WORKTREE_PATH")"
+    ROOT_REAL="$(cd "$ROOT_DIR" 2>/dev/null && pwd -P || echo "$ROOT_DIR")"
+    PARENT_REAL="${ROOT_REAL%/*}"
+    REPO_BASENAME="${ROOT_REAL##*/}"
+    RM_ALLOWED=false
+    case "$RESOLVED_RM" in
+      "$ROOT_REAL/.worktrees/"*) RM_ALLOWED=true ;;
+      "$ROOT_REAL/worktrees/"*) RM_ALLOWED=true ;;
+      "$PARENT_REAL/$REPO_BASENAME-"*)
+        [ "${#RESOLVED_RM}" -gt $(( ${#PARENT_REAL} + 1 + ${#REPO_BASENAME} + 1 )) ] && RM_ALLOWED=true
+        ;;
+    esac
+    if [ "$RM_ALLOWED" != true ]; then
+      if [ "$JSON_MODE" = true ]; then
+        RM_ERR_PATH="$RESOLVED_RM" python3 -c "
+import json, os
+print(json.dumps({'error': 'rm -rf rechazado: ' + os.environ.get('RM_ERR_PATH','') + ' no está bajo .worktrees/ ni bajo el patrón canónico hermano', 'status': 'ERROR', 'exit_code': 1}))
+"
+      else
+        log "❌ ERROR: rm -rf rechazado: '$RESOLVED_RM' no está estrictamente bajo .worktrees/ (ni bajo el patrón canónico hermano <repo>-<task>)."
+        log "   Nada ha sido borrado. Usa una ruta de worktree canónica o elimina a mano."
+      fi
+      exit 1
+    fi
     log "⚠️  El worktree '$WORKTREE_PATH' ya existe. Recreando debido a flag --force..."
     git worktree remove --force "$WORKTREE_PATH" 2>/dev/null || true
-    rm -rf "$WORKTREE_PATH" 2>/dev/null || true
+    rm -rf "$RESOLVED_RM" 2>/dev/null || true
     git worktree prune 2>/dev/null || true
   else
     log "❌ ERROR: El worktree '$WORKTREE_PATH' ya existe."
@@ -485,8 +654,8 @@ with open(sys.argv[8], 'a') as f:
 log "✅ [4/4] Worktree aprovisionado satisfactoriamente."
 
 if [ "$JSON_MODE" = true ]; then
-  python3 -c "
-import json, sys
+  WD_BYPASS_ID="$BYPASS_ID_ACTUAL" WD_REASON="$REASON_TRIMMED" python3 -c "
+import json, os, sys
 data = {
     'task_id': sys.argv[1],
     'profile': sys.argv[2],
@@ -498,6 +667,9 @@ data = {
     'status': 'CREATED',
     'exit_code': 0
 }
+if os.environ.get('WD_BYPASS_ID'):
+    data['bypass_id'] = os.environ['WD_BYPASS_ID']
+    data['reason'] = os.environ.get('WD_REASON', '')
 print(json.dumps(data))
 " "$TASK_ID" "$PROFILE" "$BRANCH" "$BASE" "$REAL_WORKTREE_PATH" "$AGENT_OS_ROOT"
 else
