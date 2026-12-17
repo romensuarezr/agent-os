@@ -71,6 +71,8 @@ elif [ -z "$(git -C "$ROOT" tag --list 'v*' 2>/dev/null)" ]; then
 else
   release_range "$ROOT" || exit 1
 fi
+PREV_TAG=""
+case "$RANGE" in v*..*) PREV_TAG="${RANGE%%..*}";; esac
 echo "📌 Rango: desde tag '${RANGE%%..*}' hasta HEAD (validado)"
 COMMITS=$(git -C "$ROOT" log --oneline --no-merges "$RANGE" 2>/dev/null | release_dedup_subjects || true)
 
