@@ -505,7 +505,13 @@ if [ -n "$DOC_FILES_CHANGED" ]; then
   echo ""
 fi
 
-# 3. Verificar que hay algo que commitear
+# 3. Verificar que hay algo que commitear. El sprint file lo modifica este
+# propio script (§1b marca ✅): se stagea antes del check, porque en tareas
+# cuya caja ya está mergeada y cuyo task file no se modifica es el único
+# cambio y el check abortaba con «Nada en stage» (cierre T-289).
+if [ -n "${SPRINT_ACTIVE:-}" ] && [ -f "$SPRINT_ACTIVE" ]; then
+  git -C "$ROOT" add -- "$SPRINT_ACTIVE" 2>/dev/null || true
+fi
 if git -C "$ROOT" diff --quiet --cached; then
   RED='\033[0;31m'
   NC='\033[0m'
