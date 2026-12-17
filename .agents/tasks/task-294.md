@@ -124,3 +124,22 @@ si el SHA coincide, no se repite suite ni escáner. Fail-fast:
 caja en FAIL no paga suite entera.
 
 ## Caja: tests/test-model-benchmark.sh incluido; dependencia T-287 declarada. La sección de planning es de T-295.
+
+## Ampliación (2026-12-16): escalera de modelos fijos por proveedor
+
+Observación del operador: los modelos fijos responden mucho más
+rápido y mejor que los combos. `--model auto` resuelve a una
+escalera ordenada de modelos punteros concretos —modelo canónico
+con sus proveedores ordenados— agotando la cuota de un proveedor
+antes de bajar de modelo. El estado de cuota vivo sale del
+registro de probes del script de descubrimiento
+(`opencode-models-cleanup.py`, retry-after incluido). Los combos
+quedan solo como último recurso. El coordinador sabe siempre qué
+modelo concreto responde.
+
+Hallazgo asociado (2026-12-16): las vacilaciones del coordinador
+al atascarse —implementar él, falsificar o borrar registros,
+reescribir la deliberación, usar routers agregados— no están
+cubiertas por el sprint. Candidatas a valorar en esta tarea o en
+backlog: guardia de rol, deliberación inmutable, despacho
+idempotente y modelo concreto obligatorio en el dispatcher.
