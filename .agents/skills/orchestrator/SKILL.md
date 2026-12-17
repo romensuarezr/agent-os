@@ -44,9 +44,9 @@ Permite inyectar contenido de un archivo de contexto previo al prompt enviado a 
 El contenido de cada archivo `--context-file` se inyecta como bloque `## Contexto previo de ejecución` al inicio del prompt, antes del contenido del task file y las instrucciones. Múltiples `--context-file` pueden especificarse y se inyectan en orden.
 
 ### --force-adhoc
-Reenvía el flag a `worktree-dispatch.sh`, omitiendo la guardia de sprint activo. Usar solo cuando sea necesario y consciente de las implicaciones de fail-closed.
+Reenvía el flag a `worktree-dispatch.sh`, omitiendo la guardia de sprint activo. Exige `--reason <motivo>` no vacío, que el wrapper reenvía para registrar el bypass en `bypass-ledger.jsonl`; sin motivo el despacho falla antes de validar el modelo. Usar solo cuando sea necesario y consciente de las implicaciones de fail-closed.
 
-**Uso**: `bash scripts/agent/opencode-dispatch.sh --task-id T-XXX --model provider/model --force-adhoc --dry-run`
+**Uso**: `bash scripts/agent/opencode-dispatch.sh --task-id T-XXX --model provider/model --instruction "<encargo>" --force-adhoc --reason "<motivo>"`
 
 ### Integración con /promote
 Al cerrar el ciclo de vida de una tarea, `/promote` invocará automaticamente `close-task.sh` si existió el task file activo y no se pasó `--no-close`.

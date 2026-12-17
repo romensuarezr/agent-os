@@ -438,4 +438,71 @@ fi
 
 echo "  Test 13b OK: --allowlist correctamente reenviado al juez"
 
+echo "Running Test 14: --force-adhoc --reason se reenvía a worktree-dispatch"
+
+# 14a) El wrapper acepta --reason y lo reenvía junto a --force-adhoc.
+# Stub de worktree-dispatch que captura argumentos y falla: el despacho
+# debe llegar hasta él (exit 24) con el motivo literal en sus argumentos.
+cat > "$STUB_DIR/worktree-capture-stub.sh" <<STUB
+#!/bin/bash
+printf '%s\n' "\$@" > "$STUB_DIR/worktree-args.txt"
+echo '{"status":"ERROR","error":"capturado","exit_code":1}'
+exit 1
+STUB
+chmod +x "$STUB_DIR/worktree-capture-stub.sh"
+
+set +e
+WORKTREE_DISPATCH_BIN="$STUB_DIR/worktree-capture-stub.sh" \
+VERIFY_GOAL_BIN="$STUB_DIR/verify-pass3.sh" \
+OPENCODE_BIN="$STUB_DIR/opencode-stub.sh" \
+bash "$REPO_ROOT/scripts/agent/opencode-dispatch.sh" \
+  --task-id test14 \
+  --model freellmapi/command-a \
+  --instruction "test reason forward" \
+  --inventory "$STUB_DIR/inventory-auto.yaml" \
+  --denylist "$STUB_DIR/denylist-auto.yaml" \
+  --log-dir "$WT_ERR_LOGDIR" \
+  --force-adhoc --reason "clasificacion sin sprint activo" \
+  --json > "$STUB_DIR/reason-out.json" 2>"$STUB_DIR/reason-err.log"
+REASON_EXIT=$?
+set -e
+
+if [[ $REASON_EXIT -ne 24 ]]; then
+  echo "Test 14a FAILED: exit $REASON_EXIT (expected 24)" >&2
+  cat "$STUB_DIR/reason-out.json" >&2; cat "$STUB_DIR/reason-err.log" >&2
+  exit 1
+fi
+grep -qx -- "--force-adhoc" "$STUB_DIR/worktree-args.txt" || { echo "Test 14a FAILED: --force-adhoc no reenviado" >&2; cat "$STUB_DIR/worktree-args.txt" >&2; exit 1; }
+grep -qx -- "--reason" "$STUB_DIR/worktree-args.txt" || { echo "Test 14a FAILED: --reason no reenviado" >&2; cat "$STUB_DIR/worktree-args.txt" >&2; exit 1; }
+grep -qx "clasificacion sin sprint activo" "$STUB_DIR/worktree-args.txt" || { echo "Test 14a FAILED: motivo no reenviado literal" >&2; cat "$STUB_DIR/worktree-args.txt" >&2; exit 1; }
+echo "  Test 14a OK: --force-adhoc --reason reenviados a worktree-dispatch"
+
+# 14b) --force-adhoc sin --reason (y sin --worktree) falla en el wrapper
+# antes de llamar a worktree-dispatch.
+rm -f "$STUB_DIR/worktree-args.txt"
+set +e
+WORKTREE_DISPATCH_BIN="$STUB_DIR/worktree-capture-stub.sh" \
+bash "$REPO_ROOT/scripts/agent/opencode-dispatch.sh" \
+  --task-id test14b \
+  --model freellmapi/command-a \
+  --instruction "test reason missing" \
+  --inventory "$STUB_DIR/inventory-auto.yaml" \
+  --denylist "$STUB_DIR/denylist-auto.yaml" \
+  --force-adhoc \
+  --json > "$STUB_DIR/reason-missing-out.json" 2>"$STUB_DIR/reason-missing-err.log"
+REASON_MISSING_EXIT=$?
+set -e
+
+if [[ $REASON_MISSING_EXIT -ne 1 ]]; then
+  echo "Test 14b FAILED: exit $REASON_MISSING_EXIT (expected 1)" >&2
+  cat "$STUB_DIR/reason-missing-out.json" >&2; cat "$STUB_DIR/reason-missing-err.log" >&2
+  exit 1
+fi
+grep -q -- "--force-adhoc requiere --reason" "$STUB_DIR/reason-missing-err.log" || { echo "Test 14b FAILED: mensaje sin la causa" >&2; cat "$STUB_DIR/reason-missing-err.log" >&2; exit 1; }
+if [[ -f "$STUB_DIR/worktree-args.txt" ]]; then
+  echo "Test 14b FAILED: worktree-dispatch fue llamado sin motivo" >&2
+  exit 1
+fi
+echo "  Test 14b OK: --force-adhoc sin --reason falla en el wrapper"
+
 echo "All tests passed!"
