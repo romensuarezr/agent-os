@@ -62,8 +62,16 @@ SPRINT_NAME="${SPRINT_NAME_RAW%-core}"  # e.g. sprint-08
 # aborta en vez de arrastrar histórico congelado.
 # shellcheck source=scripts/agent/lib/release-notes.sh
 source "$SCRIPT_DIR/lib/release-notes.sh"
-RANGE=$(release_range "$ROOT") || exit 1
-echo "📌 Rango validado: $RANGE"
+if RANGE=$(release_range "$ROOT" 2>/dev/null); then
+  :
+elif [ -z "$(git -C "$ROOT" tag --list 'v*' 2>/dev/null)" ]; then
+  # Bootstrap sin ningún tag (repo nuevo): rango acotado, no histórico.
+  RANGE="HEAD~50..HEAD"
+  git -C "$ROOT" rev-parse HEAD~50 >/dev/null 2>&1 || RANGE="HEAD"
+else
+  release_range "$ROOT" || exit 1
+fi
+echo "📌 Rango: desde tag '${RANGE%%..*}' hasta HEAD (validado)"
 COMMITS=$(git -C "$ROOT" log --oneline --no-merges "$RANGE" 2>/dev/null | release_dedup_subjects || true)
 
 # ─── 3. Extraer y clasificar commits ─────────────────────────────────────────
