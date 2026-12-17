@@ -125,6 +125,20 @@ KNOWN_FREE: Dict[str, set] = {
         "auto/coding:free", "auto/cheap", "auto/best-free", "auto/free", "auto:free",
         "deepseek-v4-pro", "nemotron-3-ultra-550b", "gemini-3.5-flash-lite",
         "gemma-4-31b-it", "gemma-4-31B-it", "qwen/qwen3-coder-next",
+        # Rutas/alias declarados en el selector: catalogo OmniRoute con precio 0
+        "cohere/command-a-03-2025", "cohere/command-r7b-12-2024",
+        "freellmapi/deepseek-v4-pro", "freellmapi/gemini-3.5-flash-lite",
+        "freellmapi/nemotron-3-ultra-550b",
+        "huggingchat/google/gemma-4-31B-it",
+        "nvidia/moonshotai/kimi-k3.1-pro-high",
+        "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+        "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b",
+        "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
+        "nvidia/poolside/laguna-xs-2.1", "nvidia/stepfun-ai/step-5-preview",
+        "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free-high",
+        "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free-medium",
+        "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free-none",
+        "openrouter/qwen/qwen3-coder-next", "hermes",
     },
 }
 
@@ -358,11 +372,13 @@ def probe_temporary_reason(rec: Optional[Dict[str, Any]]) -> Optional[str]:
     if not rec or rec.get("status") == "tool_ok":
         return None
     err = (rec.get("error") or "").lower()
-    if "429" in err or "rate limit" in err or "too many requests" in err:
+    if ("429" in err or "rate limit" in err or "too many requests" in err
+            or "free usage limit" in err
+            or "paused by provider free limits" in err):
         return "rate_limit"
     if rec.get("rate_limit"):
         return "rate_limit"
-    if "cooldown" in err or "cool down" in err:
+    if "cooldown" in err or "cool down" in err or "cooling down" in err:
         return "cooldown"
     if "timeout" in err or "timed out" in err:
         return "timeout"

@@ -84,6 +84,11 @@ class TestFreeReason(unittest.TestCase):
     def test_verified_list_beats_suffix(self):
         self.assertEqual(mod.free_reason("freellmapi", "auto:codigo", {}), "verificado")
 
+    def test_omniroute_rutas_verificadas(self):
+        for mid in ("hermes", "nvidia/poolside/laguna-xs-2.1",
+                    "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free-high"):
+            self.assertEqual(mod.free_reason("omniroute", mid, {}), "verificado")
+
     def test_paid_model_no_free(self):
         self.assertIsNone(mod.free_reason("openrouter", "vendor/model-pro", {}))
         self.assertIsNone(mod.free_reason("groq", "openai/gpt-oss-120b", {}))
@@ -248,6 +253,18 @@ class TestProbeTemporary(unittest.TestCase):
             mod.probe_temporary_reason(
                 {"status": "fallo", "error": "HTTP 429: too many requests"}),
             "rate_limit")
+
+    def test_cuota_gratuita_y_cooling_down_son_temporales(self):
+        for err in ("Error: Free usage limit reached. Connect a provider",
+                    "HTTP 429: 8 keys are paused by provider free limits"):
+            self.assertEqual(
+                mod.probe_temporary_reason({"status": "fallo", "error": err}),
+                "rate_limit")
+        self.assertEqual(
+            mod.probe_temporary_reason(
+                {"status": "fallo",
+                 "error": "All credentials for model are cooling down"}),
+            "cooldown")
 
     def test_fallo_duro_no_es_temporal(self):
         self.assertIsNone(

@@ -1,608 +1,17 @@
-generated_at: '2026-12-16T08:54:20'
+generated_at: '2026-12-17T10:08:12'
 generated_by: scripts/ops/opencode-models-cleanup.py --inventory-out
 notes:
 - solo modelos gratuitos visibles; los de pago no son usables sin pago
 - 'probe.temporary != no disponible: rate-limit/cooldown/timeout/5xx se reintentan'
-selector_total_visible: 78
-free_models: 65
+selector_total_visible: 90
+free_models: 90
 providers:
-  freellmapi:
-    classification: usable_sin_probe
-    credentials:
-    - provider.options.apiKey
-    models_visible: 28
-    models_free: 28
-    models_hidden: 0
-    models:
-    - id: auto
-      name: FreeLLMAPI auto (rotacion $0)
-      free_reason: verificado
-      context: 104857
-      context_source: gateway
-      output: null
-      tools: null
-      declared_context: 104857
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities: null
-      reasoning: false
-      probe:
-        status: tool_ok
-        date: '2026-12-12T22:09:34'
-        age_days: 3.4
-        rate_limit: null
-        served_model: null
-        temporary: null
-    - id: auto:blog
-      name: FreeLLMAPI auto:blog (rotacion $0)
-      free_reason: verificado
-      context: 800000
-      context_source: gateway
-      output: null
-      tools: null
-      declared_context: 800000
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities: null
-      reasoning: false
-      probe:
-        status: tool_ok
-        date: '2026-12-12T22:09:38'
-        age_days: 3.4
-        rate_limit: null
-        served_model: null
-        temporary: null
-    - id: auto:codigo
-      name: FreeLLMAPI auto:codigo (rotacion $0)
-      free_reason: verificado
-      context: 209715
-      context_source: gateway
-      output: null
-      tools: null
-      declared_context: 209715
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities: null
-      reasoning: false
-      probe:
-        status: tool_ok
-        date: '2026-12-12T22:09:42'
-        age_days: 3.4
-        rate_limit: null
-        served_model: null
-        temporary: null
-    - id: auto:contexto-1m
-      name: FreeLLMAPI auto:contexto-1m (rotacion $0)
-      free_reason: verificado
-      context: 800000
-      context_source: gateway
-      output: null
-      tools: null
-      declared_context: 1000000
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities: null
-      reasoning: false
-      probe:
-        status: tool_ok
-        date: '2026-12-12T22:09:46'
-        age_days: 3.4
-        rate_limit: null
-        served_model: null
-        temporary: null
-    - id: auto:solo-gratuitos
-      name: FreeLLMAPI auto solo gratuitos
-      free_reason: verificado
-      context: 104857
-      context_source: gateway
-      output: null
-      tools: null
-      declared_context: 104857
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities: null
-      reasoning: false
-      probe:
-        status: tool_ok
-        date: '2026-12-12T22:09:52'
-        age_days: 3.4
-        rate_limit: null
-        served_model: null
-        temporary: null
-    - id: auto:vision
-      name: FreeLLMAPI auto:vision (rotacion $0)
-      free_reason: verificado
-      context: 209715
-      context_source: gateway
-      output: null
-      tools: null
-      declared_context: 209715
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities:
-      - text
-      - image
-      reasoning: false
-      probe:
-        status: tool_ok
-        date: '2026-12-12T22:09:56'
-        age_days: 3.4
-        rate_limit: null
-        served_model: null
-        temporary: null
-    - id: codestral
-      name: codestral
-      free_reason: verificado
-      context: 25600
-      context_source: gateway
-      output: null
-      tools: null
-      declared_context: 25600
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities: null
-      reasoning: false
-      probe:
-        status: tool_ok
-        date: '2026-12-12T22:10:00'
-        age_days: 3.4
-        rate_limit: null
-        served_model: null
-        temporary: null
-    - id: command-a
-      name: command-a
-      free_reason: verificado
-      context: 104857
-      context_source: gateway
-      output: null
-      tools: null
-      declared_context: 104857
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities: null
-      reasoning: false
-      probe:
-        status: tool_ok
-        date: '2026-12-12T22:11:19'
-        age_days: 3.4
-        rate_limit: null
-        served_model: null
-        temporary: null
-    - id: command-r7b
-      name: command-r7b
-      free_reason: verificado
-      context: 104857
-      context_source: gateway
-      output: null
-      tools: null
-      declared_context: 104857
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities: null
-      reasoning: false
-      probe:
-        status: tool_ok
-        date: '2026-12-12T22:13:11'
-        age_days: 3.4
-        rate_limit: null
-        served_model: null
-        temporary: null
-    - id: deepseek-v4-flash
-      name: DeepSeek V4 Flash (FreeLLMAPI)
-      free_reason: verificado
-      context: 800000
-      context_source: gateway
-      output: null
-      tools: null
-      declared_context: 800000
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities: null
-      reasoning: false
-      probe:
-        status: timeout
-        date: '2026-12-12T22:18:18'
-        age_days: 3.4
-        rate_limit: null
-        served_model: null
-        temporary: timeout
-    - id: free-router
-      name: FreeLLMAPI free-router
-      free_reason: verificado
-      context: 160000
-      context_source: gateway
-      output: null
-      tools: null
-      declared_context: 160000
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities: null
-      reasoning: false
-      probe:
-        status: tool_ok
-        date: '2026-12-16T08:48:06'
-        age_days: 0.0
-        rate_limit:
-          x-ratelimit-limit: '120'
-          x-ratelimit-remaining: '111'
-          x-ratelimit-reset: '1797410921'
-        served_model: openrouter/free
-        temporary: null
-    - id: fusion
-      name: fusion
-      free_reason: verificado
-      context: 104857
-      context_source: gateway
-      output: null
-      tools: null
-      declared_context: 104857
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities: null
-      reasoning: false
-      probe:
-        status: tool_ok
-        date: '2026-12-12T22:18:20'
-        age_days: 3.4
-        rate_limit: null
-        served_model: null
-        temporary: null
-    - id: gemini-3.1-flash-lite
-      name: gemini-3.1-flash-lite
-      free_reason: verificado
-      context: 838860
-      context_source: gateway
-      output: null
-      tools: null
-      declared_context: 838860
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities: null
-      reasoning: false
-      probe:
-        status: fallo
-        date: '2026-12-12T22:18:27'
-        age_days: 3.4
-        rate_limit: null
-        served_model: null
-        temporary: null
-    - id: gemini-3.1-flash-lite-preview
-      name: gemini-3.1-flash-lite-preview (contexto estimado)
-      free_reason: verificado
-      context: null
-      context_source: null
-      output: null
-      tools: null
-      declared_context: 104857
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities: null
-      reasoning: null
-      probe:
-        status: tool_ok
-        date: '2026-12-12T22:19:54'
-        age_days: 3.4
-        rate_limit: null
-        served_model: null
-        temporary: null
-    - id: gemini-3.5-flash
-      name: FreeLLMAPI gemini-3.5-flash
-      free_reason: verificado
-      context: 838860
-      context_source: gateway
-      output: null
-      tools: null
-      declared_context: 838860
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities: null
-      reasoning: false
-      probe:
-        status: tool_ok
-        date: '2026-12-16T08:48:11'
-        age_days: 0.0
-        rate_limit:
-          x-ratelimit-limit: '120'
-          x-ratelimit-remaining: '109'
-          x-ratelimit-reset: '1797410921'
-        served_model: gemini-3.5-flash
-        temporary: null
-    - id: gemini-3.5-flash-lite
-      name: Gemini 3.5 Flash Lite (FreeLLMAPI)
-      free_reason: verificado
-      context: 800000
-      context_source: gateway
-      output: null
-      tools: null
-      declared_context: 800000
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities: null
-      reasoning: false
-      probe:
-        status: timeout
-        date: '2026-12-12T22:25:02'
-        age_days: 3.4
-        rate_limit: null
-        served_model: null
-        temporary: timeout
-    - id: gemini-3.6-flash
-      name: FreeLLMAPI gemini-3.6-flash
-      free_reason: verificado
-      context: 838860
-      context_source: gateway
-      output: null
-      tools: null
-      declared_context: 838860
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities: null
-      reasoning: false
-      probe:
-        status: tool_ok
-        date: '2026-12-16T08:49:05'
-        age_days: 0.0
-        rate_limit:
-          x-ratelimit-limit: '120'
-          x-ratelimit-remaining: '118'
-          x-ratelimit-reset: '1797411006'
-        served_model: gemini-3.6-flash
-        temporary: null
-    - id: gemini-3.8-flash
-      name: Gemini 3.8 Flash (FreeLLMAPI)
-      free_reason: verificado
-      context: 838860
-      context_source: gateway
-      output: null
-      tools: null
-      declared_context: 838860
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities: null
-      reasoning: false
-      probe:
-        status: timeout
-        date: '2026-12-12T22:30:06'
-        age_days: 3.4
-        rate_limit: null
-        served_model: null
-        temporary: timeout
-    - id: gemini-flash-lite
-      name: gemini-flash-lite (contexto estimado)
-      free_reason: verificado
-      context: null
-      context_source: null
-      output: null
-      tools: null
-      declared_context: 104857
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities: null
-      reasoning: false
-      probe:
-        status: tool_ok
-        date: '2026-12-12T22:30:08'
-        age_days: 3.4
-        rate_limit: null
-        served_model: null
-        temporary: null
-    - id: gemma-4-26b-a4b
-      name: FreeLLMAPI gemma-4-26b-a4b
-      free_reason: verificado
-      context: 209600
-      context_source: gateway
-      output: null
-      tools: null
-      declared_context: 209600
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities: null
-      reasoning: false
-      probe:
-        status: tool_ok
-        date: '2026-12-16T08:51:19'
-        age_days: 0.0
-        rate_limit:
-          x-ratelimit-limit: '120'
-          x-ratelimit-remaining: '117'
-          x-ratelimit-reset: '1797411094'
-        served_model: gemma-4-26b-a4b-it
-        temporary: null
-    - id: gemma-4-31b
-      name: FreeLLMAPI gemma-4-31b
-      free_reason: verificado
-      context: 209715
-      context_source: gateway
-      output: null
-      tools: null
-      declared_context: 209715
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities: null
-      reasoning: false
-      probe:
-        status: tool_ok
-        date: '2026-12-16T08:51:26'
-        age_days: 0.0
-        rate_limit:
-          x-ratelimit-limit: '120'
-          x-ratelimit-remaining: '115'
-          x-ratelimit-reset: '1797411094'
-        served_model: google/gemma-4-31b-it
-        temporary: null
-    - id: glm-4.7-flash
-      name: GLM 4.7 Flash (FreeLLMAPI)
-      free_reason: verificado
-      context: 104857
-      context_source: gateway
-      output: null
-      tools: null
-      declared_context: 104857
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities: null
-      reasoning: false
-      probe:
-        status: tool_ok
-        date: '2026-12-13T23:36:17'
-        age_days: 2.4
-        rate_limit: null
-        served_model: null
-        temporary: null
-    - id: minimax-m2.5
-      name: FreeLLMAPI minimax-m2.5
-      free_reason: verificado
-      context: 102400
-      context_source: gateway
-      output: null
-      tools: null
-      declared_context: 102400
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities: null
-      reasoning: false
-      probe:
-        status: tool_ok
-        date: '2026-12-16T08:52:39'
-        age_days: 0.0
-        rate_limit:
-          x-ratelimit-limit: '120'
-          x-ratelimit-remaining: '119'
-          x-ratelimit-reset: '1797411223'
-        served_model: minimax-m2.5
-        temporary: null
-    - id: minimax-m2.7
-      name: FreeLLMAPI minimax-m2.7
-      free_reason: verificado
-      context: 160000
-      context_source: gateway
-      output: null
-      tools: null
-      declared_context: 160000
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities: null
-      reasoning: false
-      probe:
-        status: tool_ok
-        date: '2026-12-16T08:52:47'
-        age_days: 0.0
-        rate_limit:
-          x-ratelimit-limit: '120'
-          x-ratelimit-remaining: '115'
-          x-ratelimit-reset: '1797411223'
-        served_model: minimax-m2.7
-        temporary: null
-    - id: nemotron-3-ultra
-      name: NVIDIA Nemotron 3 Ultra (FreeLLMAPI)
-      free_reason: verificado
-      context: null
-      context_source: null
-      output: null
-      tools: null
-      declared_context: 800000
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities: null
-      reasoning: null
-      probe:
-        status: timeout
-        date: '2026-12-15T20:06:22'
-        age_days: 0.5
-        rate_limit: null
-        served_model: null
-        temporary: timeout
-    - id: nemotron-3-ultra-550b
-      name: NVIDIA Nemotron 3 Ultra 550B (FreeLLMAPI)
-      free_reason: verificado
-      context: 800000
-      context_source: gateway
-      output: null
-      tools: null
-      declared_context: 800000
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities: null
-      reasoning: false
-      probe:
-        status: tool_ok
-        date: '2026-12-15T20:06:23'
-        age_days: 0.5
-        rate_limit: null
-        served_model: null
-        temporary: null
-    - id: nemotron-3.5-lightning
-      name: nemotron-3.5-lightning
-      free_reason: verificado
-      context: 838860
-      context_source: gateway
-      output: null
-      tools: null
-      declared_context: 838860
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities: null
-      reasoning: false
-      probe:
-        status: tool_ok
-        date: '2026-12-15T20:06:30'
-        age_days: 0.5
-        rate_limit: null
-        served_model: null
-        temporary: null
-    - id: qwen3.8-27b
-      name: qwen3.8-27b
-      free_reason: verificado
-      context: 209600
-      context_source: gateway
-      output: null
-      tools: null
-      declared_context: 209600
-      declared_output: 8192
-      declared_tools: true
-      pricing: null
-      modalities: null
-      reasoning: false
-      probe:
-        status: timeout
-        date: '2026-12-15T20:11:36'
-        age_days: 0.5
-        rate_limit: null
-        served_model: null
-        temporary: timeout
   omniroute:
     classification: usable_sin_probe
     credentials:
     - provider.options.apiKey
-    models_visible: 26
-    models_free: 13
+    models_visible: 35
+    models_free: 35
     models_hidden: 0
     models:
     - id: auto/best-free
@@ -623,7 +32,7 @@ providers:
       probe:
         status: tool_ok
         date: '2026-12-12T21:58:56'
-        age_days: 3.5
+        age_days: 4.5
         rate_limit: null
         served_model: null
         temporary: null
@@ -645,7 +54,7 @@ providers:
       probe:
         status: tool_ok
         date: '2026-12-12T21:59:04'
-        age_days: 3.5
+        age_days: 4.5
         rate_limit: null
         served_model: null
         temporary: null
@@ -667,7 +76,7 @@ providers:
       probe:
         status: tool_ok
         date: '2026-12-12T21:59:13'
-        age_days: 3.5
+        age_days: 4.5
         rate_limit: null
         served_model: null
         temporary: null
@@ -682,14 +91,12 @@ providers:
       declared_output: 8192
       declared_tools: true
       pricing: null
-      modalities:
-      - text
-      - image
+      modalities: null
       reasoning: true
       probe:
         status: tool_ok
         date: '2026-12-12T21:59:20'
-        age_days: 3.5
+        age_days: 4.5
         rate_limit: null
         served_model: null
         temporary: null
@@ -704,14 +111,12 @@ providers:
       declared_output: 8192
       declared_tools: true
       pricing: null
-      modalities:
-      - text
-      - image
+      modalities: null
       reasoning: true
       probe:
         status: tool_ok
         date: '2026-12-12T21:59:27'
-        age_days: 3.5
+        age_days: 4.5
         rate_limit: null
         served_model: null
         temporary: null
@@ -731,7 +136,109 @@ providers:
       probe:
         status: tool_ok
         date: '2026-12-12T21:59:32'
-        age_days: 3.5
+        age_days: 4.5
+        rate_limit: null
+        served_model: null
+        temporary: null
+    - id: cohere/command-a-03-2025
+      name: cohere/command-a-03-2025
+      free_reason: verificado
+      context: 128000
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 128000
+      declared_output: 2048
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: true
+      probe:
+        status: tool_ok
+        date: '2026-12-17T09:56:14'
+        age_days: 0.0
+        rate_limit: null
+        served_model: command-a-03-2025
+        temporary: null
+    - id: cohere/command-r7b-12-2024
+      name: cohere/command-r7b-12-2024
+      free_reason: verificado
+      context: 128000
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 128000
+      declared_output: 2048
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: true
+      probe:
+        status: tool_ok
+        date: '2026-12-17T09:37:06'
+        age_days: 0.0
+        rate_limit: null
+        served_model: null
+        temporary: null
+    - id: freellmapi/deepseek-v4-pro
+      name: DeepSeek V4 Pro (free via FreeLLMAPI)
+      free_reason: verificado
+      context: 104857
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 104857
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: true
+      probe:
+        status: timeout
+        date: '2026-12-12T22:05:40'
+        age_days: 4.5
+        rate_limit: null
+        served_model: null
+        temporary: timeout
+    - id: freellmapi/gemini-3.5-flash-lite
+      name: Gemini 3.5 Flash Lite (free)
+      free_reason: verificado
+      context: 800000
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 800000
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities:
+      - text
+      - image
+      reasoning: true
+      probe:
+        status: tool_ok
+        date: '2026-12-12T22:05:42'
+        age_days: 4.5
+        rate_limit: null
+        served_model: null
+        temporary: null
+    - id: freellmapi/nemotron-3-ultra-550b
+      name: NVIDIA Nemotron 3 Ultra 550B (free)
+      free_reason: verificado
+      context: 800000
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 800000
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: true
+      probe:
+        status: tool_ok
+        date: '2026-12-12T22:06:43'
+        age_days: 4.5
         rate_limit: null
         served_model: null
         temporary: null
@@ -746,16 +253,34 @@ providers:
       declared_output: 2048
       declared_tools: true
       pricing: null
-      modalities:
-      - text
-      - image
+      modalities: null
       reasoning: true
       probe:
         status: tool_ok
         date: '2026-12-12T22:06:49'
-        age_days: 3.4
+        age_days: 4.5
         rate_limit: null
         served_model: null
+        temporary: null
+    - id: hermes
+      name: OmniRoute hermes
+      free_reason: verificado
+      context: 1000000
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 1000000
+      declared_output: 2048
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: true
+      probe:
+        status: tool_ok
+        date: '2026-12-17T00:04:28'
+        age_days: 0.4
+        rate_limit: null
+        served_model: nvidia/nemotron-3-ultra-550b-a55b
         temporary: null
     - id: kc/openrouter/free
       name: kc/openrouter/free (contexto estimado)
@@ -773,7 +298,7 @@ providers:
       probe:
         status: tool_ok
         date: '2026-12-12T22:06:58'
-        age_days: 3.4
+        age_days: 4.5
         rate_limit: null
         served_model: null
         temporary: null
@@ -793,9 +318,177 @@ providers:
       probe:
         status: tool_ok
         date: '2026-12-12T22:08:23'
-        age_days: 3.4
+        age_days: 4.5
         rate_limit: null
         served_model: null
+        temporary: null
+    - id: nvidia/moonshotai/kimi-k3.1-pro-high
+      name: nvidia/moonshotai/kimi-k3.1-pro-high
+      free_reason: verificado
+      context: 1048576
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 1048576
+      declared_output: 2048
+      declared_tools: true
+      pricing: null
+      modalities:
+      - text
+      - image
+      reasoning: true
+      probe:
+        status: tool_ok
+        date: '2026-12-17T09:39:42'
+        age_days: 0.0
+        rate_limit: null
+        served_model: null
+        temporary: null
+    - id: nvidia/nvidia/nemotron-3-ultra-550b-a55b
+      name: nvidia/nvidia/nemotron-3-ultra-550b-a55b
+      free_reason: verificado
+      context: null
+      context_source: null
+      output: null
+      tools: null
+      declared_context: 1000000
+      declared_output: 2048
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: true
+      probe:
+        status: tool_ok
+        date: '2026-12-17T09:41:24'
+        age_days: 0.0
+        rate_limit: null
+        served_model: null
+        temporary: null
+    - id: nvidia/nvidia/nemotron-3.5-lightning-30b-a3b
+      name: nvidia/nvidia/nemotron-3.5-lightning-30b-a3b
+      free_reason: verificado
+      context: null
+      context_source: null
+      output: null
+      tools: null
+      declared_context: 262144
+      declared_output: 2048
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: true
+      probe:
+        status: tool_ok
+        date: '2026-12-17T09:41:30'
+        age_days: 0.0
+        rate_limit: null
+        served_model: null
+        temporary: null
+    - id: nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b
+      name: nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b
+      free_reason: verificado
+      context: null
+      context_source: null
+      output: null
+      tools: null
+      declared_context: 1048576
+      declared_output: 2048
+      declared_tools: true
+      pricing: null
+      modalities:
+      - text
+      - image
+      reasoning: true
+      probe:
+        status: tool_ok
+        date: '2026-12-17T09:41:34'
+        age_days: 0.0
+        rate_limit: null
+        served_model: null
+        temporary: null
+    - id: nvidia/poolside/laguna-xs-2.1
+      name: nvidia/poolside/laguna-xs-2.1
+      free_reason: verificado
+      context: null
+      context_source: null
+      output: null
+      tools: null
+      declared_context: 262144
+      declared_output: 2048
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: true
+      probe:
+        status: tool_ok
+        date: '2026-12-17T09:41:41'
+        age_days: 0.0
+        rate_limit: null
+        served_model: null
+        temporary: null
+    - id: nvidia/stepfun-ai/step-5-preview
+      name: nvidia/stepfun-ai/step-5-preview
+      free_reason: verificado
+      context: 1048576
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 1048576
+      declared_output: 2048
+      declared_tools: true
+      pricing: null
+      modalities:
+      - text
+      - image
+      reasoning: true
+      probe:
+        status: timeout
+        date: '2026-12-17T09:46:45'
+        age_days: 0.0
+        rate_limit: null
+        served_model: null
+        temporary: timeout
+    - id: openrouter/~recursive/flint-latest:free
+      name: OmniRoute flint-latest:free
+      free_reason: sufijo-:free
+      context: 262144
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 262144
+      declared_output: 2048
+      declared_tools: true
+      pricing: null
+      modalities:
+      - text
+      reasoning: true
+      probe:
+        status: tool_ok
+        date: '2026-12-17T00:07:34'
+        age_days: 0.4
+        rate_limit: null
+        served_model: ~recursive/flint-latest:free
+        temporary: null
+    - id: openrouter/liquid/lfm-3-1.7b:free
+      name: OmniRoute lfm-3-1.7b:free
+      free_reason: sufijo-:free
+      context: 262144
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 262144
+      declared_output: 2048
+      declared_tools: true
+      pricing: null
+      modalities:
+      - text
+      reasoning: true
+      probe:
+        status: tool_ok
+        date: '2026-12-17T00:06:40'
+        age_days: 0.4
+        rate_limit: null
+        served_model: liquid/lfm-3-1.7b:free
         temporary: null
     - id: openrouter/meta/muse-ember-1.1:free
       name: openrouter/meta/muse-ember-1.1:free
@@ -818,9 +511,158 @@ providers:
       probe:
         status: tool_ok
         date: '2026-12-12T22:09:10'
-        age_days: 3.4
+        age_days: 4.5
         rate_limit: null
         served_model: null
+        temporary: null
+    - id: openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
+      name: OmniRoute nemotron-3-nano-omni-30b-a3b-reasoning:free
+      free_reason: sufijo-:free
+      context: 256000
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 256000
+      declared_output: 2048
+      declared_tools: true
+      pricing: null
+      modalities:
+      - text
+      - audio
+      - image
+      - video
+      reasoning: true
+      probe:
+        status: tool_ok
+        date: '2026-12-17T00:06:46'
+        age_days: 0.4
+        rate_limit: null
+        served_model: nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
+        temporary: null
+    - id: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
+      name: OmniRoute nemotron-3-ultra-550b-a55b:free
+      free_reason: sufijo-:free
+      context: 1000000
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 1000000
+      declared_output: 2048
+      declared_tools: true
+      pricing: null
+      modalities:
+      - text
+      reasoning: true
+      probe:
+        status: tool_ok
+        date: '2026-12-17T00:06:55'
+        age_days: 0.4
+        rate_limit: null
+        served_model: nvidia/nemotron-3-ultra-550b-a55b:free
+        temporary: null
+    - id: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free-high
+      name: OmniRoute nemotron-3-ultra-550b-a55b:free-high
+      free_reason: verificado
+      context: 1000000
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 1000000
+      declared_output: 2048
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: true
+      probe:
+        status: tool_ok
+        date: '2026-12-17T00:07:00'
+        age_days: 0.4
+        rate_limit: null
+        served_model: nvidia/nemotron-3-ultra-550b-a55b:free
+        temporary: null
+    - id: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free-medium
+      name: OmniRoute nemotron-3-ultra-550b-a55b:free-medium
+      free_reason: verificado
+      context: 1000000
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 1000000
+      declared_output: 2048
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: true
+      probe:
+        status: tool_ok
+        date: '2026-12-17T00:07:04'
+        age_days: 0.4
+        rate_limit: null
+        served_model: nvidia/nemotron-3-ultra-550b-a55b:free
+        temporary: null
+    - id: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free-none
+      name: OmniRoute nemotron-3-ultra-550b-a55b:free-none
+      free_reason: verificado
+      context: 1000000
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 1000000
+      declared_output: 2048
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: true
+      probe:
+        status: tool_ok
+        date: '2026-12-17T00:07:09'
+        age_days: 0.4
+        rate_limit: null
+        served_model: nvidia/nemotron-3-ultra-550b-a55b:free
+        temporary: null
+    - id: openrouter/nvidia/nemotron-3.5-lightning:free
+      name: OmniRoute nemotron-3.5-lightning:free
+      free_reason: sufijo-:free
+      context: 1000000
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 1000000
+      declared_output: 2048
+      declared_tools: true
+      pricing: null
+      modalities:
+      - text
+      reasoning: true
+      probe:
+        status: tool_ok
+        date: '2026-12-17T00:07:13'
+        age_days: 0.4
+        rate_limit: null
+        served_model: nvidia/nemotron-3.5-lightning:free
+        temporary: null
+    - id: openrouter/nvidia/nemotron-3.5-super-vl:free
+      name: OmniRoute nemotron-3.5-super-vl:free
+      free_reason: sufijo-:free
+      context: 1000000
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 1000000
+      declared_output: 2048
+      declared_tools: true
+      pricing: null
+      modalities:
+      - text
+      - image
+      - video
+      reasoning: true
+      probe:
+        status: tool_ok
+        date: '2026-12-17T00:07:17'
+        age_days: 0.4
+        rate_limit: null
+        served_model: nvidia/nemotron-3.5-super-vl:free
         temporary: null
     - id: openrouter/openrouter/free
       name: openrouter/openrouter/free
@@ -838,9 +680,30 @@ providers:
       probe:
         status: tool_ok
         date: '2026-12-12T22:09:15'
-        age_days: 3.4
+        age_days: 4.5
         rate_limit: null
         served_model: null
+        temporary: null
+    - id: openrouter/recursive/flint-v1.1:free
+      name: OmniRoute flint-v1.1:free
+      free_reason: sufijo-:free
+      context: 262144
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 262144
+      declared_output: 2048
+      declared_tools: true
+      pricing: null
+      modalities:
+      - text
+      reasoning: true
+      probe:
+        status: tool_ok
+        date: '2026-12-17T00:07:21'
+        age_days: 0.4
+        rate_limit: null
+        served_model: recursive/flint-v1.1:free
         temporary: null
     - id: wb/hy4flash-free
       name: wb/hy4flash-free (contexto estimado)
@@ -858,7 +721,7 @@ providers:
       probe:
         status: tool_ok
         date: '2026-12-12T22:09:24'
-        age_days: 3.4
+        age_days: 4.5
         rate_limit: null
         served_model: null
         temporary: null
@@ -878,19 +741,682 @@ providers:
       probe:
         status: tool_ok
         date: '2026-12-12T22:09:30'
+        age_days: 4.5
+        rate_limit: null
+        served_model: null
+        temporary: null
+  freellmapi:
+    classification: usable_sin_probe
+    credentials:
+    - provider.options.apiKey
+    models_visible: 31
+    models_free: 31
+    models_hidden: 0
+    models:
+    - id: auto
+      name: FreeLLMAPI auto (rotacion $0)
+      free_reason: verificado
+      context: 104857
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 104857
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: tool_ok
+        date: '2026-12-12T22:09:34'
+        age_days: 4.5
+        rate_limit: null
+        served_model: null
+        temporary: null
+    - id: auto:blog
+      name: FreeLLMAPI auto:blog (rotacion $0)
+      free_reason: verificado
+      context: 800000
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 800000
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: tool_ok
+        date: '2026-12-12T22:09:38'
+        age_days: 4.5
+        rate_limit: null
+        served_model: null
+        temporary: null
+    - id: auto:codigo
+      name: FreeLLMAPI auto:codigo (rotacion $0)
+      free_reason: verificado
+      context: 800000
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 209715
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: tool_ok
+        date: '2026-12-12T22:09:42'
+        age_days: 4.5
+        rate_limit: null
+        served_model: null
+        temporary: null
+    - id: auto:contexto-1m
+      name: FreeLLMAPI auto:contexto-1m (rotacion $0)
+      free_reason: verificado
+      context: 800000
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 1000000
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: tool_ok
+        date: '2026-12-12T22:09:46'
+        age_days: 4.5
+        rate_limit: null
+        served_model: null
+        temporary: null
+    - id: auto:solo-gratuitos
+      name: FreeLLMAPI auto solo gratuitos
+      free_reason: verificado
+      context: 104857
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 104857
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: tool_ok
+        date: '2026-12-12T22:09:52'
+        age_days: 4.5
+        rate_limit: null
+        served_model: null
+        temporary: null
+    - id: auto:vision
+      name: FreeLLMAPI auto:vision (rotacion $0)
+      free_reason: verificado
+      context: 209715
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 209715
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities:
+      - text
+      - image
+      reasoning: false
+      probe:
+        status: tool_ok
+        date: '2026-12-12T22:09:56'
+        age_days: 4.5
+        rate_limit: null
+        served_model: null
+        temporary: null
+    - id: codestral
+      name: codestral
+      free_reason: verificado
+      context: 25600
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 25600
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: tool_ok
+        date: '2026-12-12T22:10:00'
+        age_days: 4.5
+        rate_limit: null
+        served_model: null
+        temporary: null
+    - id: command-a
+      name: command-a
+      free_reason: verificado
+      context: 104857
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 104857
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: tool_ok
+        date: '2026-12-12T22:11:19'
+        age_days: 4.5
+        rate_limit: null
+        served_model: null
+        temporary: null
+    - id: command-r7b
+      name: command-r7b
+      free_reason: verificado
+      context: 104857
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 104857
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: tool_ok
+        date: '2026-12-12T22:13:11'
+        age_days: 4.5
+        rate_limit: null
+        served_model: null
+        temporary: null
+    - id: deepseek-v4-flash
+      name: DeepSeek V4 Flash (FreeLLMAPI)
+      free_reason: verificado
+      context: 800000
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 800000
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: timeout
+        date: '2026-12-12T22:18:18'
+        age_days: 4.5
+        rate_limit: null
+        served_model: null
+        temporary: timeout
+    - id: free-router
+      name: FreeLLMAPI free-router
+      free_reason: verificado
+      context: 160000
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 160000
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: tool_ok
+        date: '2026-12-16T08:48:06'
+        age_days: 1.1
+        rate_limit:
+          x-ratelimit-limit: '120'
+          x-ratelimit-remaining: '111'
+          x-ratelimit-reset: '1797410921'
+        served_model: openrouter/free
+        temporary: null
+    - id: fusion
+      name: fusion
+      free_reason: verificado
+      context: 104857
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 104857
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: tool_ok
+        date: '2026-12-12T22:18:20'
+        age_days: 4.5
+        rate_limit: null
+        served_model: null
+        temporary: null
+    - id: gemini-3.1-flash-lite
+      name: gemini-3.1-flash-lite
+      free_reason: verificado
+      context: 838860
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 838860
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: tool_ok
+        date: '2026-12-17T09:56:17'
+        age_days: 0.0
+        rate_limit:
+          x-ratelimit-limit: '120'
+          x-ratelimit-remaining: '118'
+          x-ratelimit-reset: '1797501438'
+        served_model: gemini-3.1-flash-lite
+        temporary: null
+    - id: gemini-3.1-flash-lite-preview
+      name: gemini-3.1-flash-lite-preview (contexto estimado)
+      free_reason: verificado
+      context: null
+      context_source: null
+      output: null
+      tools: null
+      declared_context: 104857
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: null
+      probe:
+        status: tool_ok
+        date: '2026-12-12T22:19:54'
+        age_days: 4.5
+        rate_limit: null
+        served_model: null
+        temporary: null
+    - id: gemini-3.5-flash
+      name: FreeLLMAPI gemini-3.5-flash
+      free_reason: verificado
+      context: 838860
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 838860
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: tool_ok
+        date: '2026-12-16T08:48:11'
+        age_days: 1.1
+        rate_limit:
+          x-ratelimit-limit: '120'
+          x-ratelimit-remaining: '109'
+          x-ratelimit-reset: '1797410921'
+        served_model: gemini-3.5-flash
+        temporary: null
+    - id: gemini-3.5-flash-lite
+      name: Gemini 3.5 Flash Lite (FreeLLMAPI)
+      free_reason: verificado
+      context: 800000
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 800000
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: timeout
+        date: '2026-12-12T22:25:02'
+        age_days: 4.5
+        rate_limit: null
+        served_model: null
+        temporary: timeout
+    - id: gemini-3.6-flash
+      name: FreeLLMAPI gemini-3.6-flash
+      free_reason: verificado
+      context: 838860
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 838860
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: tool_ok
+        date: '2026-12-16T08:49:05'
+        age_days: 1.1
+        rate_limit:
+          x-ratelimit-limit: '120'
+          x-ratelimit-remaining: '118'
+          x-ratelimit-reset: '1797411006'
+        served_model: gemini-3.6-flash
+        temporary: null
+    - id: gemini-3.8-flash
+      name: Gemini 3.8 Flash (FreeLLMAPI)
+      free_reason: verificado
+      context: 838860
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 838860
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: timeout
+        date: '2026-12-12T22:30:06'
+        age_days: 4.5
+        rate_limit: null
+        served_model: null
+        temporary: timeout
+    - id: gemini-flash-lite
+      name: gemini-flash-lite (contexto estimado)
+      free_reason: verificado
+      context: null
+      context_source: null
+      output: null
+      tools: null
+      declared_context: 104857
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: null
+      probe:
+        status: tool_ok
+        date: '2026-12-12T22:30:08'
+        age_days: 4.5
+        rate_limit: null
+        served_model: null
+        temporary: null
+    - id: gemma-4-26b-a4b
+      name: FreeLLMAPI gemma-4-26b-a4b
+      free_reason: verificado
+      context: 209600
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 209600
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: tool_ok
+        date: '2026-12-16T08:51:19'
+        age_days: 1.1
+        rate_limit:
+          x-ratelimit-limit: '120'
+          x-ratelimit-remaining: '117'
+          x-ratelimit-reset: '1797411094'
+        served_model: gemma-4-26b-a4b-it
+        temporary: null
+    - id: gemma-4-31b
+      name: FreeLLMAPI gemma-4-31b
+      free_reason: verificado
+      context: 209715
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 209715
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: tool_ok
+        date: '2026-12-16T08:51:26'
+        age_days: 1.1
+        rate_limit:
+          x-ratelimit-limit: '120'
+          x-ratelimit-remaining: '115'
+          x-ratelimit-reset: '1797411094'
+        served_model: google/gemma-4-31b-it
+        temporary: null
+    - id: glm-4.5-flash
+      name: FreeLLMAPI glm-4.5-flash
+      free_reason: verificado
+      context: 104857
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 104857
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: tool_ok
+        date: '2026-12-17T00:02:30'
+        age_days: 0.4
+        rate_limit:
+          x-ratelimit-limit: '120'
+          x-ratelimit-remaining: '114'
+          x-ratelimit-reset: '1797465787'
+        served_model: glm-4.5-flash
+        temporary: null
+    - id: glm-4.7-flash
+      name: GLM 4.7 Flash (FreeLLMAPI)
+      free_reason: verificado
+      context: 104857
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 104857
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: tool_ok
+        date: '2026-12-13T23:36:17'
         age_days: 3.4
         rate_limit: null
         served_model: null
         temporary: null
+    - id: minimax-m2.5
+      name: FreeLLMAPI minimax-m2.5
+      free_reason: verificado
+      context: 102400
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 102400
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: tool_ok
+        date: '2026-12-16T08:52:39'
+        age_days: 1.1
+        rate_limit:
+          x-ratelimit-limit: '120'
+          x-ratelimit-remaining: '119'
+          x-ratelimit-reset: '1797411223'
+        served_model: minimax-m2.5
+        temporary: null
+    - id: minimax-m2.7
+      name: FreeLLMAPI minimax-m2.7
+      free_reason: verificado
+      context: 160000
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 160000
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: tool_ok
+        date: '2026-12-16T08:52:47'
+        age_days: 1.1
+        rate_limit:
+          x-ratelimit-limit: '120'
+          x-ratelimit-remaining: '115'
+          x-ratelimit-reset: '1797411223'
+        served_model: minimax-m2.7
+        temporary: null
+    - id: minimax-m3
+      name: FreeLLMAPI minimax-m3
+      free_reason: verificado
+      context: 6553
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 6553
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: tool_ok
+        date: '2026-12-17T00:03:02'
+        age_days: 0.4
+        rate_limit:
+          x-ratelimit-limit: '120'
+          x-ratelimit-remaining: '108'
+          x-ratelimit-reset: '1797465787'
+        served_model: minimax-m3
+        temporary: null
+    - id: nemotron-3-nano-omni-30b-a3b-reasoning
+      name: FreeLLMAPI nemotron-3-nano-omni-30b-a3b-reasoning
+      free_reason: verificado
+      context: 209715
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 209715
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: tool_ok
+        date: '2026-12-17T00:03:10'
+        age_days: 0.4
+        rate_limit:
+          x-ratelimit-limit: '120'
+          x-ratelimit-remaining: '116'
+          x-ratelimit-reset: '1797465849'
+        served_model: nemotron-3-nano-omni-30b-a3b-reasoning
+        temporary: null
+    - id: nemotron-3-ultra
+      name: NVIDIA Nemotron 3 Ultra (FreeLLMAPI)
+      free_reason: verificado
+      context: 800000
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 800000
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: timeout
+        date: '2026-12-15T20:06:22'
+        age_days: 1.6
+        rate_limit: null
+        served_model: null
+        temporary: timeout
+    - id: nemotron-3-ultra-550b
+      name: NVIDIA Nemotron 3 Ultra 550B (FreeLLMAPI)
+      free_reason: verificado
+      context: 800000
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 800000
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: tool_ok
+        date: '2026-12-15T20:06:23'
+        age_days: 1.6
+        rate_limit: null
+        served_model: null
+        temporary: null
+    - id: nemotron-3.5-lightning
+      name: nemotron-3.5-lightning
+      free_reason: verificado
+      context: 838860
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 838860
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: tool_ok
+        date: '2026-12-15T20:06:30'
+        age_days: 1.6
+        rate_limit: null
+        served_model: null
+        temporary: null
+    - id: qwen3.8-27b
+      name: qwen3.8-27b
+      free_reason: verificado
+      context: 209600
+      context_source: gateway
+      output: null
+      tools: null
+      declared_context: 209600
+      declared_output: 8192
+      declared_tools: true
+      pricing: null
+      modalities: null
+      reasoning: false
+      probe:
+        status: timeout
+        date: '2026-12-15T20:11:36'
+        age_days: 1.6
+        rate_limit: null
+        served_model: null
+        temporary: timeout
   openrouter:
     classification: usable_sin_probe
     credentials:
     - env:OPENROUTER_API_KEY
     - auth.json
     - db:credential
-    models_visible: 11
-    models_free: 11
-    models_hidden: 330
+    models_visible: 12
+    models_free: 12
+    models_hidden: 333
     models:
     - id: google/gemma-4-26b-a4b-it:free
       name: null
@@ -913,7 +1439,7 @@ providers:
       probe:
         status: fallo
         date: '2026-12-13T23:41:10'
-        age_days: 2.4
+        age_days: 3.4
         rate_limit: null
         served_model: null
         temporary: rate_limit
@@ -938,7 +1464,7 @@ providers:
       probe:
         status: fallo
         date: '2026-12-13T23:42:44'
-        age_days: 2.4
+        age_days: 3.4
         rate_limit: null
         served_model: null
         temporary: rate_limit
@@ -961,7 +1487,7 @@ providers:
       probe:
         status: fallo
         date: '2026-12-13T23:44:10'
-        age_days: 2.4
+        age_days: 3.4
         rate_limit: null
         served_model: null
         temporary: rate_limit
@@ -987,7 +1513,7 @@ providers:
       probe:
         status: fallo
         date: '2026-12-13T23:45:40'
-        age_days: 2.4
+        age_days: 3.4
         rate_limit: null
         served_model: null
         temporary: rate_limit
@@ -1010,7 +1536,7 @@ providers:
       probe:
         status: fallo
         date: '2026-12-13T23:47:09'
-        age_days: 2.4
+        age_days: 3.4
         rate_limit: null
         served_model: null
         temporary: rate_limit
@@ -1033,7 +1559,7 @@ providers:
       probe:
         status: fallo
         date: '2026-12-13T23:48:43'
-        age_days: 2.4
+        age_days: 3.4
         rate_limit: null
         served_model: null
         temporary: rate_limit
@@ -1058,7 +1584,7 @@ providers:
       probe:
         status: fallo
         date: '2026-12-13T23:50:11'
-        age_days: 2.4
+        age_days: 3.4
         rate_limit: null
         served_model: null
         temporary: rate_limit
@@ -1082,7 +1608,7 @@ providers:
       probe:
         status: tool_ok
         date: '2026-12-13T23:51:32'
-        age_days: 2.4
+        age_days: 3.4
         rate_limit: null
         served_model: null
         temporary: null
@@ -1105,10 +1631,33 @@ providers:
       probe:
         status: fallo
         date: '2026-12-13T23:51:35'
-        age_days: 2.4
+        age_days: 3.4
         rate_limit: null
         served_model: null
         temporary: rate_limit
+    - id: scaledown/toolcall-fast:free
+      name: null
+      free_reason: precio0
+      context: 100000
+      context_source: models.dev
+      output: 90000
+      tools: true
+      declared_context: null
+      declared_output: null
+      declared_tools: null
+      pricing:
+        input: 0
+        output: 0
+      modalities:
+      - text
+      reasoning: false
+      probe:
+        status: timeout
+        date: '2026-12-17T09:33:38'
+        age_days: 0.0
+        rate_limit: null
+        served_model: null
+        temporary: timeout
     - id: scaledown/toolcall:free
       name: null
       free_reason: precio0
@@ -1128,7 +1677,7 @@ providers:
       probe:
         status: timeout
         date: '2026-12-13T23:58:07'
-        age_days: 2.4
+        age_days: 3.4
         rate_limit: null
         served_model: null
         temporary: timeout
@@ -1151,7 +1700,7 @@ providers:
       probe:
         status: rate_limit
         date: '2026-12-15T20:11:36'
-        age_days: 0.5
+        age_days: 1.6
         rate_limit: null
         served_model: null
         temporary: rate_limit
@@ -1181,10 +1730,10 @@ providers:
       probe:
         status: fallo
         date: '2026-12-13T23:58:07'
-        age_days: 2.4
+        age_days: 3.4
         rate_limit: null
         served_model: null
-        temporary: null
+        temporary: rate_limit
     - id: flint-v1.1-free
       name: null
       free_reason: sufijo--free
@@ -1204,7 +1753,7 @@ providers:
       probe:
         status: tool_ok
         date: '2026-12-13T23:58:09'
-        age_days: 2.4
+        age_days: 3.4
         rate_limit: null
         served_model: null
         temporary: null
@@ -1227,10 +1776,10 @@ providers:
       probe:
         status: fallo
         date: '2026-12-13T23:58:13'
-        age_days: 2.4
+        age_days: 3.4
         rate_limit: null
         served_model: null
-        temporary: null
+        temporary: rate_limit
     - id: iceman-free
       name: null
       free_reason: sufijo--free
@@ -1250,7 +1799,7 @@ providers:
       probe:
         status: tool_ok
         date: '2026-12-13T23:58:15'
-        age_days: 2.4
+        age_days: 3.4
         rate_limit: null
         served_model: null
         temporary: null
@@ -1273,10 +1822,10 @@ providers:
       probe:
         status: fallo
         date: '2026-12-13T23:59:49'
-        age_days: 2.4
+        age_days: 3.4
         rate_limit: null
         served_model: null
-        temporary: null
+        temporary: rate_limit
     - id: muse-ember-1.1-free
       name: null
       free_reason: sufijo--free
@@ -1296,7 +1845,7 @@ providers:
       probe:
         status: tool_ok
         date: '2026-12-13T23:59:51'
-        age_days: 2.4
+        age_days: 3.4
         rate_limit: null
         served_model: null
         temporary: null
@@ -1319,7 +1868,7 @@ providers:
       probe:
         status: tool_ok
         date: '2026-12-13T23:59:54'
-        age_days: 2.4
+        age_days: 3.4
         rate_limit: null
         served_model: null
         temporary: null
@@ -1342,10 +1891,10 @@ providers:
       probe:
         status: fallo
         date: '2026-12-13T23:59:58'
-        age_days: 2.4
+        age_days: 3.4
         rate_limit: null
         served_model: null
-        temporary: null
+        temporary: rate_limit
     - id: subq-savant-1.4-free
       name: null
       free_reason: sufijo--free
@@ -1365,7 +1914,7 @@ providers:
       probe:
         status: tool_ok
         date: '2026-12-13T23:59:59'
-        age_days: 2.4
+        age_days: 3.4
         rate_limit: null
         served_model: null
         temporary: null
@@ -1388,7 +1937,7 @@ providers:
       probe:
         status: fallo
         date: '2026-12-14T00:00:06'
-        age_days: 2.4
+        age_days: 3.4
         rate_limit: null
         served_model: null
         temporary: upstream
@@ -1396,32 +1945,10 @@ providers:
     classification: usable_sin_probe
     credentials:
     - db:credential
-    models_visible: 3
-    models_free: 3
-    models_hidden: 6
+    models_visible: 2
+    models_free: 2
+    models_hidden: 7
     models:
-    - id: gemma-4-31b-it:free
-      name: null
-      free_reason: sufijo-:free
-      context: 262144
-      context_source: models.dev
-      output: 32768
-      tools: true
-      declared_context: null
-      declared_output: null
-      declared_tools: null
-      pricing:
-        input: 0
-        output: 0
-      modalities: null
-      reasoning: null
-      probe:
-        status: fallo
-        date: '2026-12-14T00:00:06'
-        age_days: 2.4
-        rate_limit: null
-        served_model: null
-        temporary: null
     - id: glm-4.5-flash:free
       name: null
       free_reason: sufijo-:free
@@ -1440,7 +1967,7 @@ providers:
       probe:
         status: tool_ok
         date: '2026-12-14T00:00:08'
-        age_days: 2.4
+        age_days: 3.4
         rate_limit: null
         served_model: null
         temporary: null
@@ -1462,7 +1989,7 @@ providers:
       probe:
         status: tool_ok
         date: '2026-12-14T00:02:29'
-        age_days: 2.4
+        age_days: 3.4
         rate_limit: null
         served_model: null
         temporary: null
