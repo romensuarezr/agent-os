@@ -13,6 +13,9 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 DISPATCH="$ROOT/scripts/agent/worktree-dispatch.sh"
+# El gate de disco (ADR 004) no debe depender del disco real de la máquina:
+# en CI /tmp puede tener menos de 5 GB libres y tumbaría la suite.
+export WORKTREE_MIN_FREE_GB=0
 PASS_COUNT=0
 FAIL_COUNT=0
 
@@ -60,11 +63,11 @@ R=$(mk_repo)
 LEDGER="$R/.agents/context/bypass-ledger-test.jsonl"
 # Repo SIN sprint activo para forzar bypass requerido
 rm -rf "$R/docs/sprints"
-BYPASS_LEDGER_FILE="$LEDGER" bash "$DISPATCH" --task-id T-999 --force-adhoc --reason "test bypass motivo" --json 2>&1
+(cd "$R" && BYPASS_LEDGER_FILE="$LEDGER" bash "$DISPATCH" --task-id T-999 --force-adhoc --reason "test bypass motivo" --json 2>&1)
 RC=$?
 if [ $RC -eq 0 ] && [ -f "$LEDGER" ]; then
   ENTRY=$(cat "$LEDGER")
-  if echo "$ENTRY" | grep -q '"source": "force-adhoc"' && echo "$ENTRY" | grep -q '"reason": "test bypass motivo"' && echo "$ENTRY" | grep -q '"task_id": "T-999"'; then
+  if echo "$ENTRY" | grep -q '"source":"force-adhoc"' && echo "$ENTRY" | grep -q '"reason":"test bypass motivo"' && echo "$ENTRY" | grep -q '"task_id":"T-999"'; then
     pass "T1 bypass registrado en ledger temporal con source=force-adhoc, reason, task_id"
   else
     fail "T1 ledger entry no tiene campos esperados: $ENTRY"
@@ -83,7 +86,7 @@ R=$(mk_repo)
 mkdir -p "$R/docs/sprints/_archived"
 mv "$R/docs/sprints/sprint-55.md" "$R/docs/sprints/_archived/"
 mv "$R/docs/sprints/sprint-55-research.md" "$R/docs/sprints/_archived/"
-bash "$DISPATCH" --task-id T-999 --json 2>&1
+(cd "$R" && bash "$DISPATCH" --task-id T-999 --json 2>&1)
 RC=$?
 if [ $RC -ne 0 ]; then
   pass "T2 rechaza despacho sin sprint activo (exit=$RC)"
@@ -103,8 +106,7 @@ mkdir -p "$WT_BAD"
 # Simular worktree registrado en git
 git -C "$R" worktree add -q "$WT_BAD" -b feat/test-tmp main 2>/dev/null || true
 # Intentar recrear con --force (debe rechazar porque no está bajo .worktrees/ ni patrón hermano)
-BYPASS_LEDGER_FILE="$R/.agents/context/bypass-ledger-test.jsonl" \
-bash "$DISPATCH" --task-id T-999 --path "$WT_BAD" --force --force-adhoc --reason "test force" --json 2>&1
+(cd "$R" && BYPASS_LEDGER_FILE="$R/.agents/context/bypass-ledger-test.jsonl" bash "$DISPATCH" --task-id T-999 --path "$WT_BAD" --force --force-adhoc --reason "test force" --json 2>&1)
 RC=$?
 if [ $RC -ne 0 ]; then
   pass "T3 rm -rf rechazado para ruta fuera de .worktrees/ (exit=$RC)"
@@ -233,9 +235,11 @@ cleanup_repo "$R"
 # ------------------------------------------------------------------------------
 echo "=== T6: --force-adhoc sin --reason rechaza fail-closed ==="
 R=$(mk_repo)
-rm -rf "$R/docs/sprints"
-BYPASS_LEDGER_FILE="$R/.agents/context/bypass-ledger-test.jsonl" \
-bash "$DISPATCH" --task-id T-999 --force-adhoc --json 2>&1
+# Repo CON gestión de sprints pero sin sprint activo que contenga T-999:
+# ahí --force-adhoc sin --reason debe rechazar fail-closed.
+mkdir -p "$R/docs/sprints/_archived"
+mv "$R/docs/sprints/sprint-55.md" "$R/docs/sprints/_archived/"
+(cd "$R" && BYPASS_LEDGER_FILE="$R/.agents/context/bypass-ledger-test.jsonl" bash "$DISPATCH" --task-id T-999 --force-adhoc --json 2>&1)
 RC=$?
 if [ $RC -ne 0 ]; then
   pass "T6 --force-adhoc sin --reason rechaza (exit=$RC)"
@@ -253,8 +257,7 @@ WT_CANON="$R/.worktrees/feat-T-999"
 mkdir -p "$WT_CANON"
 git -C "$R" worktree add -q "$WT_CANON" -b feat/T-999-coder main 2>/dev/null || true
 # Debe permitir --force en ruta canónica
-BYPASS_LEDGER_FILE="$R/.agents/context/bypass-ledger-test.jsonl" \
-bash "$DISPATCH" --task-id T-999 --path "$WT_CANON" --force --force-adhoc --reason "test force canon" --json 2>&1
+(cd "$R" && BYPASS_LEDGER_FILE="$R/.agents/context/bypass-ledger-test.jsonl" bash "$DISPATCH" --task-id T-999 --path "$WT_CANON" --force --force-adhoc --reason "test force canon" --json 2>&1)
 RC=$?
 if [ $RC -eq 0 ]; then
   pass "T7 rm -rf permitido bajo .worktrees/ (exit=0)"
@@ -275,8 +278,7 @@ PARENT_DIR=$(dirname "$R")
 WT_SIBLING="$PARENT_DIR/$REPO_BASENAME-T-999"
 mkdir -p "$WT_SIBLING"
 git -C "$R" worktree add -q "$WT_SIBLING" -b feat/T-999-coder main 2>/dev/null || true
-BYPASS_LEDGER_FILE="$R/.agents/context/bypass-ledger-test.jsonl" \
-bash "$DISPATCH" --task-id T-999 --path "$WT_SIBLING" --force --force-adhoc --reason "test force sibling" --json 2>&1
+(cd "$R" && BYPASS_LEDGER_FILE="$R/.agents/context/bypass-ledger-test.jsonl" bash "$DISPATCH" --task-id T-999 --path "$WT_SIBLING" --force --force-adhoc --reason "test force sibling" --json 2>&1)
 RC=$?
 if [ $RC -eq 0 ]; then
   pass "T8 rm -rf permitido bajo patrón hermano canónico (exit=0)"
