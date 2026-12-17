@@ -37,3 +37,39 @@ mk_repo() {
 }
 
 # Resto de las suites (T1–T7) usando cd "$r" como raíz
+
+# ------------------------------------------------------------------------------
+# T8: deliberation SIN_REVISOR previa + --override-reason no bloquea en la
+# guardia previa; sin motivo sigue bloqueando (regresión cierre T-289).
+# ------------------------------------------------------------------------------
+echo "=== T8: guardia previa SIN_REVISOR respeta override declarado ==="
+R=$(mktemp -d)
+git -C "$R" init -q -b main
+git -C "$R" config user.email t@t.t; git -C "$R" config user.name t
+mkdir -p "$R/docs/sprints" "$R/.agents/tasks" "$R/.agents/context" "$R/scripts/agent/lib"
+cp "$CLOSE_TASK" "$R/scripts/agent/close-task.sh"
+cp "$ROOT/scripts/agent/lib/cli-help.sh" "$R/scripts/agent/lib/cli-help.sh"
+cat > "$R/docs/sprints/sprint-55.md" <<'SPRINT'
+# Sprint 55 — Régimen Desatendido
+| T-289 | Override | T | 2 | .agents/tasks/task-289.md |
+SPRINT
+printf '# Task-289\n## Caja de archivos\n- `scripts/agent/close-task.sh`\n' > "$R/.agents/tasks/task-289.md"
+printf '{"verdict":"SIN_REVISOR"}\n' > "$R/.agents/context/deliberation-T-289.json"
+git -C "$R" add -A; git -C "$R" commit -qm base
+OUT=$(cd "$R" && bash scripts/agent/close-task.sh T-289 2>&1); RC=$?
+if [ $RC -ne 0 ] && echo "$OUT" | grep -q "CIERRE BLOQUEADO"; then
+  pass "T8a sin motivo la guardia previa bloquea"
+else
+  fail "T8a debería bloquear sin motivo (rc=$RC)"
+fi
+OUT=$(cd "$R" && bash scripts/agent/close-task.sh T-289 --override-reason "operador autoriza" 2>&1); RC=$?
+if echo "$OUT" | grep -q "override declarado"; then
+  pass "T8b con motivo la guardia previa deja pasar al override"
+else
+  fail "T8b debería dejar pasar con motivo: $OUT"
+fi
+rm -rf "$R"
+
+echo "======================================================"
+echo "  PASS = $PASS_COUNT  FAIL = $FAIL_COUNT"
+[ "$FAIL_COUNT" -eq 0 ]
