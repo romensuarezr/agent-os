@@ -471,3 +471,13 @@ que la supervisó anota el desempeño real del modelo con `annotate-model`
 (score 1-5, outcome y nota) en `.agents/config/model-production.yaml`,
 separado del benchmark de probe; `model-auto` demueve/promueve según esa
 evidencia y `production-report` compara benchmark contra producción.
+
+## 16. SIN_REVISOR y planning determinista (T-295)
+
+`SIN_REVISOR` en régimen desatendido **bloquea**: sin revisor no hay cierre
+ni merge desatendido; solo override declarado del operador registrado en
+el bypass-ledger. Nunca se reescribe el veredicto. El planning se
+materializa con `materialize-sprint.sh` desde propuesta JSON aprobada,
+los carriles salen de `derive-lanes.py` y el arranque es por digest
+(`sprint-step.sh digest` + `check-sprint.sh --next --json`), no leyendo
+los documentos completos.

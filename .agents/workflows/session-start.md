@@ -30,9 +30,14 @@ bash scripts/agent/check-session.sh
 - **JSON devuelto** → sesión sin cerrar. Leer `task`, `sprint`, `opened`. Avisar: `"⚠️ Sesión anterior sin cerrar: [task] desde [opened]. Preparando cierre para aprobación."` No commitear aún. Reflejar rescate en el plan. Continuar a Fase 1.
 - `CORE_UPDATE_AVAILABLE: true` (solo satélites) → El agente no se bloquea; toma nota de la versión disponible para evaluarla mediante `sync.sh --dry-run` y Plan de Impacto en el siguiente ritual de planning.
 
-### FASE 1 — Lectura de contexto
+### FASE 1 — Lectura de contexto (extracto, no biblioteca)
 
-1. Leer sprint file más reciente en `docs/sprints/` (y ejecutar `bash scripts/agent/check-sprint.sh`).
+1. Ejecutar `bash scripts/agent/sprint-step.sh digest` y
+   `bash scripts/agent/check-sprint.sh --next --json`. Eso acredita rama,
+   HEAD, tareas pendientes y la siguiente tarea con su extracto. **No leer
+   AGENTS.md, la skill `orchestrator` ni el sprint file completos por
+   defecto**: la norma canónica vive en la skill `orchestrator` y se
+   consulta por sección solo cuando una decisión la necesita.
 2. **Compuerta proactiva de arranque de sprint (Pregunta única de Régimen y Camino)**:
    Verificar la sección `## Régimen Operativo del Sprint` en el sprint file (`docs/sprints/sprint-XX.md`).
    - **Condición de activación**: Si la sección está ausente, sin sellar o contiene `[PENDIENTE]` / `[PENDIENTE_ARRANQUE]` (o `check-sprint.sh` reporta `SPRINT_REGIMEN: PENDIENTE_ARRANQUE`):
@@ -116,7 +121,7 @@ bash scripts/agent/check-session.sh
 2. **Selección Declarativa de Playbook y Regla de Umbral (<= 3 archivos)**:
    - Consultar `.agents/config/orchestration-playbooks.yaml` (si existe).
    - Evaluar el número de archivos autorizados en `## Caja de archivos`:
-     - **Regla dura de umbral (<= 3 archivos)**: Si la caja contiene 3 o menos archivos, **SE FUERZA** el playbook `direct`. Queda estrictamente prohibido despachar a worktrees o delegar en subagentes para evitar el *floor cost* de tokens y el *context rot*. La tarea se implementa directamente en la sesión local.
+     - **Modo `direct`**: norma canónica en la skill `orchestrator` (solo tras parada a humano con autorización registrada). Este workflow no redefine la norma; el tamaño de la caja no fuerza `direct`.
      - **Caja > 3 archivos o cambios transversales**:
        - Si existe incertidumbre arquitectónica o dependencias externas nuevas: playbook `scout-then-build`.
        - Si combina diseño conceptual exigente con código mecánico intensivo: playbook `plan-big-execute-small`.
@@ -276,7 +281,7 @@ Mostrar: `"🔒 Sesión abierta. Ejecución autorizada para [T-XXX] en [worktree
 3. Ejecutar plan aprobado paso a paso.
 4. Si hay que salir de la Caja o cambiar enfoque: detener, presentar mini-plan (mismo formato Fase 3.5), esperar nueva aprobación.
 
-> **Régimen Desatendido — Despacho vinculante**: En la fase de implementación (especialmente en régimen Desatendida), Antigravity NO edita código de tarea directamente salvo excepción trivial ≤3 archivos bajo playbook `direct` si el operador no pidió delegar. En su lugar, despacha la ejecución con: `bash scripts/agent/opencode-dispatch.sh --task-id <ID> --model <provider/model> --auto-fallback --max-fallbacks 3 --skill <nombre> --instruction "..." --json`, revisa el diff resultante y deja pasar `verify-goal.sh`.
+> **Régimen Desatendido — Despacho vinculante**: En la fase de implementación (especialmente en régimen Desatendida), Antigravity NO edita código de tarea directamente salvo modo `direct` autorizado según la skill `orchestrator`. En su lugar, despacha la ejecución con: `bash scripts/agent/opencode-dispatch.sh --task-id <ID> --model <provider/model> --auto-fallback --max-fallbacks 3 --skill <nombre> --instruction "..." --json`, revisa el diff resultante y deja pasar `verify-goal.sh`.
 
 > Si completas todos los criterios de done antes de que el usuario lo indique: ver **Fase 5b** en Casos especiales.
 

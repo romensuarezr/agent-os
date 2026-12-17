@@ -23,6 +23,28 @@ for cmd in find grep sort xargs; do
   }
 done
 
+# T-295: --json para que el orquestador no parsee texto libre.
+for arg in "$@"; do
+  if [ "$arg" = "--json" ]; then
+    python3 - <<'PYEOF'
+import glob, json, os
+ext = sorted(f for f in glob.glob("docs/external-inbox/**/MANIFEST*.md", recursive=True)
+             if "_archived" not in f and "TEMPLATE" not in f)
+ideas = sorted(glob.glob("docs/idea-inbox/*.md"))
+def title(f):
+    for line in open(f, errors="ignore"):
+        if line.startswith("#"):
+            return line.strip("# ").strip()[:120]
+    return ""
+print(json.dumps({"status":"ok","step":"check-inbox",
+  "external_total":len(ext),"ideas_total":len(ideas),
+  "external":[{"path":f,"title":title(f)} for f in ext[:20]],
+  "ideas":[{"path":f,"title":title(f)} for f in ideas[:20]]}, ensure_ascii=False))
+PYEOF
+    exit 0
+  fi
+done
+
 EXTERNAL_DIR="docs/external-inbox"
 IDEA_DIR="docs/idea-inbox"
 
