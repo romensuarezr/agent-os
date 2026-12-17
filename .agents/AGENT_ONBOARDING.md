@@ -9,34 +9,23 @@
 Sigue estrictamente estos pasos numerados al iniciar cualquier interacción con este repositorio:
 
 ### 1. Lectura de Arquitectura y Contrato Base
-Lee [AGENTS.md](AGENTS.md) completo.  
-Contiene los principios de diseño (SRP, DRY, modo no destructivo por defecto, coste 0 de tokens en diagnósticos deterministas) y las reglas de contribución al core.
+No leas [AGENTS.md](../AGENTS.md) completo por defecto: el arranque
+único (T-297) es el catálogo de `.agents/workflows/session-start.md`.
+Consulta AGENTS.md por sección solo cuando una decisión lo necesite.
 
-### 2. Detección y Rescate de Sesión Activa
-Ejecuta inmediatamente:
-```bash
-bash scripts/agent/check-session.sh
-```
-- Si devuelve `NO_ACTIVE_SESSION`: el entorno está limpio; procede al siguiente paso.
-- Si devuelve un objeto JSON con metadatos: existe una sesión previa interrumpida. Activa el **Modo Rescate** según [.agents/workflows/session-start.md](.agents/workflows/session-start.md).
+### 2. Arranque único
+Ejecuta solo el catálogo de arranque de
+`.agents/workflows/session-start.md` (check-session, digest,
+check-sprint --next). Ningún otro documento repite esos checks.
 
 ### 3. Descubrimiento de Habilidades (Skills)
 Consulta el catálogo consolidado en:
 [.agents/context/skills-inventory.md](.agents/context/skills-inventory.md)  
 Identifica la skill adecuada para la tarea antes de inventar herramientas o duplicar lógica existente.
 
-### 4. Pre-flights de Herramientas y Servicios Locales
-Verifica deterministamente el estado operativo del tooling local ejecutando los comandos exactos y aplicando la resolución indicada ante fallos:
-
-| Herramienta | Comando de Verificación | Estado Esperado | Si Falla (Resolución Guiada) |
-|---|---|---|---|
-| **Git** | `git status --short` | Árbol limpio | Si hay cambios locales no versionados: `git stash` o descartar antes de operar. |
-| **GitHub CLI** | `gh auth status` | `Logged in to github.com account ...` | Ejecutar `gh auth login --web` o exportar `GITHUB_TOKEN` válido en el entorno. |
-| **Infisical CLI** | `infisical profile list` | Al menos un perfil autenticado activo | Ejecutar `infisical login` o inyectar `INFISICAL_TOKEN` / Universal Auth en `.env.local`. |
-| **Tailscale** | `tailscale status` | Malla conectada (nodo local online) | Ejecutar `sudo tailscale up` o iniciar el servicio con `sudo systemctl start tailscaled`. |
-| **Docker** | `docker info` | Demonio respondiendo | Iniciar demonio con `sudo systemctl start docker` y verificar pertenencia al grupo `docker`. |
-
-> 💡 **Diagnóstico integral de flota**: Si existe configuración de flota (`.agents/config/fleet.yaml`), ejecuta de forma determinista `bash scripts/agent/fleet-doctor.sh` para evaluar la conectividad viva de la malla Tailscale y pasarelas de inferencia sin consumir tokens.
+### 4. Pre-flights
+Solo los que declare el satélite en su configuración local. El core es
+agnóstico: no exige GitHub, Infisical, Tailscale ni Docker para arrancar.
 
 ### 5. Mapa de Navegación del Repositorio ("¿Dónde está cada cosa?")
 

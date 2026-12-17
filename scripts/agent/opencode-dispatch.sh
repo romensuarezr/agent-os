@@ -679,6 +679,8 @@ if [[ -n "$TASK_FILE" && -f "$TASK_FILE" && "$INSTRUCTION" != *"Caja de archivos
     fi
 fi
 
+# T-297: planificación única — si la instrucción ya trae la caja, el
+# task file no se inyecta (arriba) y la instrucción va literal, sin recorte.
 # Si se pasa --instruction, añadir literalmente su texto
 if [[ -n "$INSTRUCTION" ]]; then
     if [[ -n "$PROMPT" ]]; then

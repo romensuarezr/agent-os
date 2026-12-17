@@ -30,6 +30,19 @@ bash scripts/agent/check-session.sh
 - **JSON devuelto** → sesión sin cerrar. Leer `task`, `sprint`, `opened`. Avisar: `"⚠️ Sesión anterior sin cerrar: [task] desde [opened]. Preparando cierre para aprobación."` No commitear aún. Reflejar rescate en el plan. Continuar a Fase 1.
 - `CORE_UPDATE_AVAILABLE: true` (solo satélites) → El agente no se bloquea; toma nota de la versión disponible para evaluarla mediante `sync.sh --dry-run` y Plan de Impacto en el siguiente ritual de planning.
 
+### Catálogo único de scripts de arranque (T-297)
+
+| Script | Consumidor | Salida |
+|---|---|---|
+| `check-session.sh` | Fase 0 | una línea JSON |
+| `sprint-step.sh digest` | Fase 1 | una línea JSON |
+| `check-sprint.sh --next --json` | Fase 1 | siguiente tarea + extracto |
+
+Ningún otro documento repite estos checks: AGENTS y onboarding
+referencian esta tabla, no la duplican. La denylist vive en un solo
+sitio, `.agents/config/model-denylist.yaml`; install y sync la copian
+desde ahí, nunca la redefinen.
+
 ### FASE 1 — Lectura de contexto (extracto, no biblioteca)
 
 1. Ejecutar `bash scripts/agent/sprint-step.sh digest` y

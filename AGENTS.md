@@ -105,12 +105,8 @@ agent-os (core)
 
 Para operar agent-os sobre sí mismo, el agente usa el mismo flujo que en cualquier proyecto hijo, rigiéndose por el régimen **Desatendido** (avance desatendido en camino limpio tras aprobación del macro en planning, mediado por deliberación determinista y cierre atómico; conocido por el alias histórico «Opción D»):
 
-```bash
-# Ver estado del sprint activo
-bash scripts/agent/check-sprint.sh
-
-# Iniciar sesión de trabajo
-bash scripts/agent/check-session.sh
+Arranque único (T-297): catálogo y orden en
+`.agents/workflows/session-start.md`; no repetir checks aquí.
 
 # Planificar el próximo sprint del core
 # Al planificar un sprint del core, usa el mismo workflow sprint-planning.md pero con estas categorías de tareas:

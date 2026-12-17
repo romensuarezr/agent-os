@@ -2,6 +2,11 @@
 
 > Guía rápida para que el agente entienda este repositorio.
 
+## Arranque único (T-297)
+El arranque es el catálogo de `.agents/workflows/session-start.md`
+(check-session, digest, check-sprint --next). Este onboarding no repite
+esos checks; solo añade la salud del satélite.
+
 ## 🩺 Pre-flight de Inicio de Sesión (Salud del Repositorio)
 Antes de iniciar cualquier tarea o planificar trabajo, ejecuta la auditoría de salud local de Agent OS:
 ```bash
@@ -10,6 +15,11 @@ bash scripts/agent/audit-child.sh
 **Interpretación obligatoria del resultado:**
 - `✅ CONFORME`: El entorno y configuración están sincronizados y estables. Operar normal.
 - `⚠️ DRIFT DETECTADO`: Se detectaron advertencias o desactualización (>7 días, configs obsoletas). Informar al usuario y proponer sincronización (`bash scripts/agent/sync.sh`).
+- **Sin config de flota o drift de entorno**: ejecuta
+  `bash scripts/agent/discover-fleet.sh` (descubrimiento, no pre-flight
+  de cada sesión; `--apply` solo con aprobación del operador).
+- **Diagnóstico de flota bajo demanda**: `bash scripts/agent/fleet-doctor.sh`
+  cuando algo de la flota falle; no es pre-flight de sesión.
 - `❌ NO CONFORME`: Fallos estructurales críticos, permisos corruptos o desactualización severa. No improvisar: acogerse estrictamente a `.agents/rules/global/deterministic-execution.md` para subsanar antes de intervenir el código.
 
 ## 🚀 Stack Tecnológico
