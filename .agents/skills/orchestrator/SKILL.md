@@ -453,3 +453,11 @@ En el cierre de tarea o sprint, si un fallo costó tiempo y no debe repetirse, e
 Cerrar un sprint del core incluye publicar su GitHub Release: bump de versión en `changelog.md` (única fuente de verdad) y, tras el Decision Gate del operador y el merge a main, `bash scripts/agent/close-sprint.sh <sprint> --release` crea el tag `vX.Y.Z` con notas desde la sección del changelog. Sin `--release` no se publica nada; sin `gh` autenticado degrada fail-soft con el comando manual.
 
 Los satélites se instalan y sincronizan desde tag de release, no desde `main` flotante: así cada satélite declara qué versión del core corre (`sync.sh` ya registra la versión origen) y volver atrás es cambiar de tag. El perfil de integración `release` de `promote-to-main.sh --release` es la misma pieza para promociones puntuales fuera del cierre de sprint.
+
+## 15. Transiciones por sprint-step.sh (T-294)
+
+Las transiciones cubiertas se ejecutan con `scripts/agent/sprint-step.sh`
+(`model-auto`, `dispatch`, `evaluate`, `close`, `report`), no con comandos
+sueltos: cada una valida rol y estado contra el ledger antes de ejecutar y
+devuelve un JSON de una línea. `--model auto` resuelve a la escalera de
+modelos fijos del benchmark; los routers agregados se rechazan en dispatch.
