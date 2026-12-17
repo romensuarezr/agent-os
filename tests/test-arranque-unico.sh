@@ -29,5 +29,11 @@ grep -q "SIN_REVISOR.*bloquea" "$ROOT_DIR/.agents/skills/orchestrator/SKILL.md" 
 ! grep -q "coordinator-boot" "$ROOT_DIR/.agents/profiles/coordinator.md" \
   && ok "T8 sin coordinator-boot fantasma" || ko "T8"
 ! grep -q 'INSTRUCTION#\*' "$DISP" && ok "T9 dedup sin mutilar instrucción" || ko "T9"
+for doc in AGENTS.md .agents/AGENT_ONBOARDING.md .agents/rules/global/coordinator-boot.md; do
+  grep -q "^bash scripts/agent/check-" "$ROOT_DIR/$doc" && ko "T10 $doc repite checks"
+done
+ok "T10 ningún documento de arranque repite checks"
+! grep -q "Lee \[AGENTS.md\](AGENTS.md) completo" "$ROOT_DIR/.agents/AGENT_ONBOARDING.md" \
+  && ok "T11 onboarding sin lectura completa ni enlace roto" || ko "T11"
 echo "  PASS=$PASS FAIL=$FAIL"
 [ "$FAIL" -eq 0 ]

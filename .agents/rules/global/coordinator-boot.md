@@ -22,13 +22,8 @@ trigger: session-start
 
 Antes de generar la respuesta de bienvenida, el agente **DEBE** ejecutar silenciosamente (sin exponer comandos internos redundantes al usuario):
 
-```bash
-# 1. Comprobar si hay una sesión abierta sin cerrar
-bash scripts/agent/check-session.sh
-
-# 2. Comprobar el sprint activo y tareas pendientes
-bash scripts/agent/check-sprint.sh
-```
+Arranque único (T-297): catálogo de `.agents/workflows/session-start.md`.
+No repetir check-session/check-sprint aquí.
 
 ---
 

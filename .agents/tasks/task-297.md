@@ -11,6 +11,8 @@ Criterios con test por pieza.
 ## Caja de archivos
 - .agents/workflows/session-start.md
 - AGENTS.md
+- .agents/AGENT_ONBOARDING.md
+- .agents/rules/global/coordinator-boot.md
 - .agents/profiles/coordinator.md
 - scripts/agent/opencode-dispatch.sh
 - tests/test-arranque-unico.sh
