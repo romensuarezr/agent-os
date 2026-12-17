@@ -3,6 +3,9 @@ name: "Agent OS Hygiene & Control Plane"
 on:
   pull_request:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
 
 permissions:
   contents: read
