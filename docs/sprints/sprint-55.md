@@ -1,7 +1,7 @@
 # Sprint 55 — Endurecimiento del Core: Compuertas, CI, Auditoría y Delegación
 
 ## Estado
-🟡 En curso (aprobado en planning 2026-12-15 por el operador)
+✅ Completado (aprobado en planning 2026-12-15 por el operador)
 
 ## Tareas
 | ID | Descripción | Tamaño | Estado | Dependencias | Task file |
@@ -19,7 +19,7 @@
 | T-294 | `sprint-step.sh` determinista, benchmark y enrutamiento `--model auto` con escalera de modelos fijos por proveedor | M | ✅ Hecho | T-287 | `.agents/tasks/task-294.md` |
 | T-295 | Planning y arranque deterministas | M | ✅ Hecho | T-294 | `.agents/tasks/task-295.md` |
 | T-296 | CI sin duplicidad | M | ✅ Hecho | T-295 | `.agents/tasks/task-296.md` |
-| T-297 | Planificación única y arranque único | M | ⬜ Pendiente | T-296 | `.agents/tasks/task-297.md` |
+| T-297 | Planificación única y arranque único | M | ✅ Hecho | T-296 | `.agents/tasks/task-297.md` |
 
 ## Notas de planning
 - **Origen**: Auditoría de puntos ciegos nº 2 (Issue #52) y corrección de rumbo de delegación al cierre del Sprint 54.
