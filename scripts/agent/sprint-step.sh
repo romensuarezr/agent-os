@@ -481,7 +481,7 @@ ledger=read_jsonl(os.path.join(root,".agents/context/sprint-ledger.jsonl"))
 bypass=read_jsonl(os.path.join(root,".agents/context/bypass-ledger.jsonl"))
 dispatched=read_jsonl(os.path.join(root,".agents/context/dispatched.jsonl"))
 tasks=[]
-for path in sorted(glob.glob(os.path.join(root,"docs/sprints/sprint-*.md"))):
+for path in sorted(glob.glob(os.path.join(root,"docs/sprints/sprint-*.md"))+glob.glob(os.path.join(root,"docs/sprints/_archived/sprint-*.md"))):
     if sprint and sprint not in path: continue
     if "research" in path: continue
     for line in open(path, errors="ignore"):

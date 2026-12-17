@@ -423,6 +423,11 @@ if [ "$CREATE_RELEASE" = true ]; then
     source "$SCRIPT_DIR/lib/release-notes.sh"
     TARGET_SHA=$(release_target_sha "$ROOT") || TARGET_SHA=""
     if [ -z "$TARGET_SHA" ]; then
+      echo "⬆️  Pusheando main antes de la release..."
+      git -C "$ROOT" push origin HEAD:main || true
+      TARGET_SHA=$(release_target_sha "$ROOT") || TARGET_SHA=""
+    fi
+    if [ -z "$TARGET_SHA" ]; then
       echo "⚠️  Release v$REL_VER bloqueada: HEAD no está en origin/main."
     elif [ -s "$NOTES_TMP" ]; then
       gh release create "v$REL_VER" --target "$TARGET_SHA" --title "v$REL_VER" --notes-file "$NOTES_TMP" || echo "⚠️  No se pudo crear la release v$REL_VER."
