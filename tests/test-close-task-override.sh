@@ -70,6 +70,17 @@ else
 fi
 rm -rf "$R"
 
+# ------------------------------------------------------------------------------
+# T9: caja ya mergeada y task file sin modificar: el único cambio es la
+# marca ✅ del sprint; el check de stage no debe abortar (cierre T-289).
+# ------------------------------------------------------------------------------
+echo "=== T9: stage del sprint antes del check Nada en stage ==="
+if grep -A8 "Verificar que hay algo que commitear" "$CLOSE_TASK" | grep -q "SPRINT_ACTIVE"; then
+  pass "T9 el sprint file se stagea antes del check de stage"
+else
+  fail "T9 el sprint file no se stagea antes del check"
+fi
+
 echo "======================================================"
 echo "  PASS = $PASS_COUNT  FAIL = $FAIL_COUNT"
 [ "$FAIL_COUNT" -eq 0 ]
