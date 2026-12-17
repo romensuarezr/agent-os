@@ -26,3 +26,26 @@ jobs:
 
       - name: Run Python tests (unified runner)
         run: python3 tests/run-all-python-tests.py
+
+  # T-289: compuerta de materialización de la planificación. Resuelve el
+  # sprint activo de forma determinista (fuente única: lib/plan-gate.sh) y
+  # valida sprint file, research, task files declarados y entrada en roadmap.
+  sprint-planning-gate:
+    name: Sprint planning gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate active sprint planning
+        shell: bash
+        run: |
+          set -euo pipefail
+          source scripts/agent/lib/plan-gate.sh
+          ACTIVE_SPRINT="$(plan_gate_find_sprint_rel "$PWD" || true)"
+          if [ -z "$ACTIVE_SPRINT" ]; then
+            echo "::error::No se encontró sprint activo en docs/sprints/ (sprint-NN*.md)"
+            exit 1
+          fi
+          echo "Sprint activo: $ACTIVE_SPRINT"
+          bash scripts/agent/validate-sprint-planning.sh --sprint "$ACTIVE_SPRINT"
