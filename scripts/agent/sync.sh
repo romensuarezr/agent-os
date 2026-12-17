@@ -313,6 +313,15 @@ fi
 # ==============================================================================
 # FUNCIÓN HELPER: SINCRONIZACIÓN NO DESTRUCTIVA DE UN FICHERO
 # ==============================================================================
+
+# Manifiesto de personalización del satélite: .agents/config/sync-overrides.yaml
+# Entradas:  - path: <ruta> / motivo / fecha / alcance: satelite|generico
+is_declared_override() {
+    local rel="$1" manifest="$TARGET_PROJECT/.agents/config/sync-overrides.yaml"
+    [ -f "$manifest" ] || return 1
+    grep -qE "^[[:space:]]*-?[[:space:]]*path:[[:space:]]*${rel}[[:space:]]*$" "$manifest"
+}
+
 sync_file() {
     local src="$1"
     local dst="$2"
@@ -365,8 +374,12 @@ sync_file() {
                 return 0
             fi
         fi
+        if is_declared_override "$rel_path"; then
+            echo "    [override declarado] $label (respetado, no pendiente)"
+            return 0
+        fi
         SKIPPED_CUSTOMIZED_FILES+=("$rel_path")
-        echo "    ⏭️ Omitido por personalización local (usa --force para sobrescribir o contribute.sh --signal para promover): $label"
+        echo "    ⏭️ Omitido por personalización local sin declarar: $label"
         return 0
     fi
 
