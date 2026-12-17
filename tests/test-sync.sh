@@ -25,5 +25,13 @@ grep -q "version: 0.0.0" "$SAT/.agents/context/last-sync.md" && ok "T2 last-sync
 AGENT_OS_PATH="$ROOT_DIR" bash "$SYNC" --force "$SAT" >/dev/null 2>&1; RC=$?
 ls "$SAT/.agents/rules/"*.bak-sync-* >/dev/null 2>&1 && ok "T3 backup preventivo creado" || ko "T3 sin backup rc=$RC"
 
+# T4: override declarado con path entre comillas se respeta incluso con --force
+SAT2="$TMP/sat2"; mkdir -p "$SAT2/.agents/rules" "$SAT2/.agents/context" "$SAT2/.agents/config"
+echo "version: 0.0.0" > "$SAT2/.agents/context/last-sync.md"
+echo "LOCAL-OVERRIDE" > "$SAT2/.agents/rules/$(basename "$RULE")"
+printf 'overrides:\n  - path: ".agents/rules/%s"\n    alcance: "satelite"\n' "$(basename "$RULE")" > "$SAT2/.agents/config/sync-overrides.yaml"
+AGENT_OS_PATH="$ROOT_DIR" bash "$SYNC" --force "$SAT2" >/dev/null 2>&1; RC=$?
+grep -q "LOCAL-OVERRIDE" "$SAT2/.agents/rules/$(basename "$RULE")" && ok "T4 override entre comillas respetado con --force" || ko "T4 override pisado rc=$RC"
+
 echo "  PASS=$PASS FAIL=$FAIL"
 [ "$FAIL" -eq 0 ]
