@@ -14,7 +14,7 @@
 | T-289 | Registro obligatorio de bypasses en `bypass-ledger.jsonl`, despacho con sprint obligatorio y `rm -rf` acotado exclusivamente a subdirectorios de `.worktrees/` | M | ✅ Hecho | T-288 | `.agents/tasks/_archived/task-289.md` |
 | T-290 | Runner Python con conteo de tests >0 e inventario único de suites; corregir `test_web_compliance_geo.py` sin punto de entrada | S | ✅ Hecho | — | `.agents/tasks/task-290.md` |
 | T-291 | Escáner de seguridad con redacción estricta (`lib/redact.sh`), detección de secretos sin exenciones ciegas de prefijo e ignores estructurados con motivo y caducidad | M | ✅ Hecho | T-290 | `.agents/tasks/task-291.md` |
-| T-292 | Sincronización honesta: `sync.sh` con exit parcial honesto, ledger no adelantado falsamente y backup preventivo de configuraciones locales | M | ⬜ Pendiente | T-291 | `.agents/tasks/task-292.md` |
+| T-292 | Sincronización honesta: `sync.sh` con exit parcial honesto, ledger no adelantado falsamente y backup preventivo de configuraciones locales | M | ✅ Hecho | T-291 | `.agents/tasks/task-292.md` |
 | T-293 | Release determinista: rango validado contra tags anteriores, deduplicación de notas de commit y `gh release create` ligado obligatoriamente a `--target <SHA>` de origin/main | M | ⬜ Pendiente | T-292 | `.agents/tasks/task-293.md` |
 | T-294 | `sprint-step.sh` determinista, benchmark y enrutamiento `--model auto` con escalera de modelos fijos por proveedor | M | ⬜ Pendiente | T-287 | `.agents/tasks/task-294.md` |
 | T-295 | Planning y arranque deterministas | M | ⬜ Pendiente | T-294 | `.agents/tasks/task-295.md` |
