@@ -1600,6 +1600,7 @@ FCH="$(mktemp -d)"
 mkdir -p "$FCH/scripts/agent/lib"
 cp "$UCHG" "$FCH/scripts/agent/update-changelog.sh"
 cp "$ROOT/scripts/agent/lib/cli-help.sh" "$FCH/scripts/agent/lib/cli-help.sh"
+cp "$ROOT/scripts/agent/lib/release-notes.sh" "$FCH/scripts/agent/lib/release-notes.sh"
 git init -q -b main "$FCH" && git -C "$FCH" config user.email t@t.t && git -C "$FCH" config user.name t || true
 # Guardia anti-incidente (T-108): si el fixture no es un repo, el script resolvería
 # el changelog del core real vía 'git rev-parse --show-toplevel'. Abortar antes.
@@ -1654,6 +1655,7 @@ rm -rf "$FCH"
   mkdir -p "$FCH2/scripts/agent/lib"
   cp "$UCHG" "$FCH2/scripts/agent/update-changelog.sh"
   cp "$ROOT/scripts/agent/lib/cli-help.sh" "$FCH2/scripts/agent/lib/cli-help.sh"
+  cp "$ROOT/scripts/agent/lib/release-notes.sh" "$FCH2/scripts/agent/lib/release-notes.sh"
   if ! git -C "$FCH2" init -q -b main >/dev/null 2>&1; then
     echo -e "  ❌ ERROR: no se pudo inicializar el fixture de T-114."
     ERRORS=$((ERRORS + 1))

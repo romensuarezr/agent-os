@@ -58,16 +58,21 @@ SPRINT_NAME="${SPRINT_NAME_RAW%-core}"  # e.g. sprint-08
 # no ha recibido el merge de la release devuelve la última etiqueta ALCANZABLE
 # (v1.12.0 en multi-agent mientras main ya estaba en v1.14.0), y eso reabre el
 # rango de dos sprints.
-PREV_TAG=$(git -C "$ROOT" tag --list 'v*' --sort=-v:refname 2>/dev/null | head -1 || true)
-if [ -n "$PREV_TAG" ]; then
-  RANGE="${PREV_TAG}..HEAD"
-  echo "📌 Rango: desde tag '$PREV_TAG' hasta HEAD"
-  COMMITS=$(git -C "$ROOT" log --oneline --no-merges "$RANGE" 2>/dev/null || true)
+# T-293: rango validado desde la biblioteca compartida; sin tag previo
+# aborta en vez de arrastrar histórico congelado.
+# shellcheck source=scripts/agent/lib/release-notes.sh
+source "$SCRIPT_DIR/lib/release-notes.sh"
+if RANGE=$(release_range "$ROOT" 2>/dev/null); then
+  :
+elif [ -z "$(git -C "$ROOT" tag --list 'v*' 2>/dev/null)" ]; then
+  # Bootstrap sin ningún tag (repo nuevo): rango acotado, no histórico.
+  RANGE="HEAD~50..HEAD"
+  git -C "$ROOT" rev-parse HEAD~50 >/dev/null 2>&1 || RANGE="HEAD"
 else
-  # Sin tags: usa los últimos commits hasta HEAD sin fallar si el repo tiene <50 commits
-  echo "📌 Sin tags previos. Usando últimos commits hasta HEAD."
-  COMMITS=$(git -C "$ROOT" log --oneline --no-merges -50 HEAD 2>/dev/null || true)
+  release_range "$ROOT" || exit 1
 fi
+echo "📌 Rango: desde tag '${RANGE%%..*}' hasta HEAD (validado)"
+COMMITS=$(git -C "$ROOT" log --oneline --no-merges "$RANGE" 2>/dev/null | release_dedup_subjects || true)
 
 # ─── 3. Extraer y clasificar commits ─────────────────────────────────────────
 if [ -z "$COMMITS" ]; then
