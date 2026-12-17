@@ -80,6 +80,46 @@ else
   log_fail "innerHTML => exit=$RC rule_XSS_INNER_HTML=$(has_rule XSS_INNER_HTML) OUT=$OUT"
 fi
 
+# 5. T-291: sufijo sensible con prefijo público bloquea y el snippet va redactado
+echo -e "🔍 [5/7] NEXT_PUBLIC_*SERVICE_ROLE_KEY bloquea, snippet redactado..."
+D5="$TMP_DIR/fuga"; mkdir -p "$D5"
+printf '%s\n' 'const k = process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY;' > "$D5/app.js"
+printf '%s\n' 'const s = "SECRET = '"'"'valor-sintetico-no-real-1234567890'"'"'";' >> "$D5/app.js"
+run_scan "$D5"
+if [ "$RC" -ne 0 ] && [ "$(has_rule EXPOSED_SECRET_PUBLIC_PREFIX)" = "yes" ] && ! echo "$OUT" | grep -q "valor-sintetico"; then
+  log_pass "sufijo sensible con prefijo público bloquea y no filtra el valor"
+else
+  log_fail "fuga pública => exit=$RC OUT=$OUT"
+fi
+
+# 6. T-291: ignore sin justificación/caducidad o expirado = fallo
+echo -e "🔍 [6/7] ignore inválido o expirado bloquea..."
+D6="$TMP_DIR/ignore"; mkdir -p "$D6"
+printf '%s\n' 'const url = process.env.NEXT_PUBLIC_API_URL;' > "$D6/app.js"
+printf '%s\n' 'tests/ sin formato' > "$D6/.security-scan-ignore"
+run_scan "$D6"
+if [ "$RC" -ne 0 ] && [ "$(has_rule IGNORE_INVALIDO)" = "yes" ]; then
+  log_pass "ignore sin formato bloquea"
+else
+  log_fail "ignore inválido => exit=$RC OUT=$OUT"
+fi
+printf '%s\n' 'tests/ # motivo válido (expira: 2020-01-01)' > "$D6/.security-scan-ignore"
+run_scan "$D6"
+if [ "$RC" -ne 0 ] && [ "$(has_rule IGNORE_INVALIDO)" = "yes" ]; then
+  log_pass "ignore expirado bloquea"
+else
+  log_fail "ignore expirado => exit=$RC OUT=$OUT"
+fi
+
+# 7. T-291: fixtures versionados demuestran bloqueo sin fugas
+echo -e "🔍 [7/7] fixtures de tests/fixtures/security/..."
+run_scan "$ROOT_DIR/tests/fixtures/security"
+if [ "$RC" -ne 0 ] && ! echo "$OUT" | grep -q "valor-sintetico"; then
+  log_pass "fixtures bloquean sin filtrar el valor"
+else
+  log_fail "fixtures => exit=$RC OUT=$OUT"
+fi
+
 echo ""
 echo -e "${BLUE}======================================================${NC}"
 if [ "$ERRORS" -eq 0 ]; then
