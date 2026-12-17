@@ -126,6 +126,9 @@ for mid in ranking:
     providers.sort(key=lambda c:(c!=mid,c))
     ladder.extend(providers)
 if not ladder:
+    # Fallback: ranking agotado (combos/denylist) -> inventario tool_ok fresco.
+    ladder = sorted([c for c in catalog if usable(c)])
+if not ladder:
     print(json.dumps({"error":"sin modelo concreto tool_ok fresco fuera de denylist"})); sys.exit(1)
 # Producción: anotaciones de roles sobre trabajo real (documento separado
 # del benchmark de probe). >=2 notas: media<=2 demueve, media>=4 promueve.
@@ -503,7 +506,7 @@ PYEOF
 
 case "$STEP" in
   model-auto)
-    out=$(model_auto "${1:-code}") || fail "model-auto sin candidato"
+    tipo="${1:-code}"; [ "$tipo" = "--type" ] && tipo="${2:-code}"; out=$(model_auto "$tipo") || fail "model-auto sin candidato"
     if [ "$QUIET" = true ]; then
       model=$(printf '%s' "$out" | python3 -c 'import json,sys; print(json.load(sys.stdin)["model"])')
       ok ",\"model\":\"$model\""
