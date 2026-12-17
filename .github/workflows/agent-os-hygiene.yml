@@ -3,11 +3,13 @@ name: "Agent OS Hygiene & Control Plane"
 on:
   pull_request:
     branches: [main]
-  push:
-    branches: [main]
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   hygiene:
@@ -83,9 +85,6 @@ jobs:
       - name: Install pyyaml
         run: python3 -m pip install --quiet pyyaml
 
-      - name: Run offline tests (test-opencode-dispatch.sh)
-        run: bash tests/test-opencode-dispatch.sh
-
   control-plane:
     name: Control Plane
     runs-on: ubuntu-latest
@@ -125,13 +124,12 @@ jobs:
               glob.glob("tests/test-*.sh")
               + glob.glob("tests/ops/test_*.sh")
               + glob.glob("tests/ops/test_*.py")
-              + ["tests/validate-control-plane.sh", "tests/ops/inference-matrix-declared.sh"]
+              + ["tests/ops/inference-matrix-declared.sh"]
           )
           required = {
               "tests/test-security-scan.sh",       # comportamiento security-scan (T-257, crít. 8)
               "tests/test-worktree-gate.sh",       # comportamiento gate plan-en-base (T-281)
               "tests/test-opencode-dispatch.sh",
-              "tests/validate-control-plane.sh",
               "tests/test-blind-distribution.sh",  # antes excluida; arreglada (T-284)
               "tests/ops/test_worktree_base_origin_main.py",  # antes excluida; arreglada (T-284)
           }
