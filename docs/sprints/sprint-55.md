@@ -16,7 +16,7 @@
 | T-291 | Escáner de seguridad con redacción estricta (`lib/redact.sh`), detección de secretos sin exenciones ciegas de prefijo e ignores estructurados con motivo y caducidad | M | ✅ Hecho | T-290 | `.agents/tasks/task-291.md` |
 | T-292 | Sincronización honesta: `sync.sh` con exit parcial honesto, ledger no adelantado falsamente y backup preventivo de configuraciones locales | M | ✅ Hecho | T-291 | `.agents/tasks/task-292.md` |
 | T-293 | Release determinista: rango validado contra tags anteriores, deduplicación de notas de commit y `gh release create` ligado obligatoriamente a `--target <SHA>` de origin/main | M | ✅ Hecho | T-292 | `.agents/tasks/task-293.md` |
-| T-294 | `sprint-step.sh` determinista, benchmark y enrutamiento `--model auto` con escalera de modelos fijos por proveedor | M | ⬜ Pendiente | T-287 | `.agents/tasks/task-294.md` |
+| T-294 | `sprint-step.sh` determinista, benchmark y enrutamiento `--model auto` con escalera de modelos fijos por proveedor | M | ✅ Hecho | T-287 | `.agents/tasks/task-294.md` |
 | T-295 | Planning y arranque deterministas | M | ⬜ Pendiente | T-294 | `.agents/tasks/task-295.md` |
 | T-296 | CI sin duplicidad | M | ⬜ Pendiente | T-295 | `.agents/tasks/task-296.md` |
 | T-297 | Planificación única y arranque único | M | ⬜ Pendiente | T-296 | `.agents/tasks/task-297.md` |
