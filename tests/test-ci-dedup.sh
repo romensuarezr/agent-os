@@ -42,5 +42,11 @@ echo "$OUT" | grep -q '"model":' && ! echo "$OUT" | grep -q ladder \
   && ok "T6 model-auto --quiet" || ko "T6 $OUT"
 rm -rf "$TMPQ"
 
+grep -q "paths-ignore" "$HY" && ok "T7 filtro de paths" || ko "T7"
+for f in sprint-ledger.jsonl dispatched.jsonl bypass-ledger.jsonl; do
+  grep -rq "$f" "$ROOT_DIR/scripts/agent" || ko "T8 sin consumidor $f"
+done
+ok "T8 salidas con consumidor"
+grep -q 'roadmap = os.path.join' "$ROOT_DIR/scripts/agent/check-sprint.sh" && ko "T9" || ok "T9 estados en un solo sitio"
 echo "  PASS=$PASS FAIL=$FAIL"
 [ "$FAIL" -eq 0 ]

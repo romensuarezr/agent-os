@@ -78,7 +78,7 @@ OUT=$(cd "$R" && bash "$ROOT_DIR/scripts/agent/check-sprint.sh" --rendicion --js
 echo "$OUT" | grep -q '"total": 1' && ok "T9b tabla de rendición" || ko "T9b $OUT"
 OUT=$(cd "$R" && bash "$ROOT_DIR/scripts/agent/check-sprint.sh" --transition T-901 --to done --json)
 echo "$OUT" | grep -q '"to": "done"' && grep -q "✅ Hecho" "$R/docs/sprints/sprint-99.md" \
-  && grep -q "T-901: done" "$R/roadmap.md" && ok "T9c transición actualiza sprint y roadmap" || ko "T9c $OUT"
+  && ! grep -q "T-901: done" "$R/roadmap.md" && ok "T9c estado solo en sprint file" || ko "T9c $OUT"
 
 # T10 scout skeleton sin red
 bash "$ROOT_DIR/scripts/agent/scout.sh" --skeleton "tema" | grep -q "## Huecos sin comprobar" \

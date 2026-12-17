@@ -11,5 +11,13 @@ solo sitio. Criterios con test por pieza.
 - .github/workflows/ci.yml
 - .github/workflows/agent-os-hygiene.yml
 - scripts/agent/opencode-dispatch.sh
+- scripts/agent/sprint-step.sh
+- scripts/agent/check-sprint.sh
+- tests/test-materialize-sprint.sh
 - tests/test-ci-dedup.sh
 - .agents/tasks/task-296.md
+
+## Ampliación (2026-12-17, tras auditoría del PR #82)
+Caja ampliada con sprint-step.sh (model-auto --quiet), check-sprint.sh
+(estados en un solo sitio: el sprint file es la única fuente) y la
+suite de materialize que afirmaba la nota en roadmap.
