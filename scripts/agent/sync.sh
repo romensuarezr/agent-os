@@ -81,6 +81,16 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
+# T-292: flags incompatibles abortan de inmediato, sin tocar disco.
+if [ "$DRY_RUN" = true ] && [ "$COMMIT" = true ]; then
+    echo "❌ ERROR: --dry-run y --commit son incompatibles." >&2
+    exit 64
+fi
+if [ "$FORCE" = true ] && [ "$SKIP_CUSTOMIZED" = true ]; then
+    echo "❌ ERROR: --force y --skip-customized son incompatibles." >&2
+    exit 64
+fi
+
 # ==============================================================================
 # PRE-FLIGHTS DETERMINISTAS (BLOQUE UNIFICADO)
 # ==============================================================================
@@ -361,8 +371,10 @@ sync_file() {
     fi
 
     if [ "$FORCE" = true ]; then
+        # T-292: backup preventivo de la personalización local.
+        cp "$dst" "$dst.bak-sync-$(date -u +%Y%m%dT%H%M%SZ)"
         cp "$src" "$dst"
-        echo "    [force] sobrescrito: $label"
+        echo "    [force] sobrescrito: $label (backup .bak-sync-*)"
         TOUCHED_FILES+=("${dst#"$TARGET_PROJECT/"}")
         return 0
     fi
@@ -374,14 +386,17 @@ sync_file() {
         read -r resp || resp="n"
         resp=$(echo "$resp" | tr '[:upper:]' '[:lower:]')
         if [[ "$resp" == "s" || "$resp" == "si" ]]; then
+            cp "$dst" "$dst.bak-sync-$(date -u +%Y%m%dT%H%M%SZ)"
             cp "$src" "$dst"
             echo "    [sobrescrito] $label"
             TOUCHED_FILES+=("${dst#"$TARGET_PROJECT/"}")
         else
+            SKIPPED_CUSTOMIZED_FILES+=("${dst#"$TARGET_PROJECT/"}")
             echo "    [omitido] $label mantenido sin cambios"
         fi
     else
         # Entorno no interactivo (CI, script, agentes): OMITIR sin bloquear stdin
+        SKIPPED_CUSTOMIZED_FILES+=("${dst#"$TARGET_PROJECT/"}")
         echo "    ⚠️  Aviso: Omitido por personalización local (difiere del core): $label. Usa --force para sobrescribir."
     fi
 }
@@ -719,7 +734,10 @@ if [ "$DRY_RUN" = false ]; then
         echo "tag: v${CORE_VER#v}"
         echo "commit: $CORE_SHA"
     } > "$NEW_LAST_SYNC"
-    if [ ! -f "$TARGET_PROJECT/.agents/context/last-sync.md" ] || ! cmp -s "$NEW_LAST_SYNC" "$TARGET_PROJECT/.agents/context/last-sync.md"; then
+    # T-292: la marca no avanza si la sincronización no fue completa.
+    if [ "${#SKIPPED_CUSTOMIZED_FILES[@]}" -gt 0 ]; then
+        echo "  ⚠️  last-sync.md no avanza: ${#SKIPPED_CUSTOMIZED_FILES[@]} activo(s) pendiente(s) por personalización local."
+    elif [ ! -f "$TARGET_PROJECT/.agents/context/last-sync.md" ] || ! cmp -s "$NEW_LAST_SYNC" "$TARGET_PROJECT/.agents/context/last-sync.md"; then
         cp "$NEW_LAST_SYNC" "$TARGET_PROJECT/.agents/context/last-sync.md"
         TOUCHED_FILES+=(".agents/context/last-sync.md")
     fi
@@ -946,6 +964,10 @@ else
         echo "  1. Ver diff contra el core:  diff -u \"$AGENT_OS_PATH/<archivo>\" \"$TARGET_PROJECT/<archivo>\""
         echo "  2. Promover mejora al core:  bash scripts/agent/contribute.sh . <archivo> --<tipo> --signal"
         echo "  3. Sobrescribir con el core: bash scripts/agent/sync.sh . --force"
+    fi
+    if [ "${#SKIPPED_CUSTOMIZED_FILES[@]}" -gt 0 ]; then
+        echo "⚠️  Sincronización parcial: ${#SKIPPED_CUSTOMIZED_FILES[@]} activo(s) pendiente(s); last-sync.md no avanzó."
+        exit 3
     fi
     echo "✅ Sincronización completada."
 fi
