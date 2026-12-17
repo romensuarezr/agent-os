@@ -199,5 +199,7 @@ OUT=$(bash "$STEP" production-report)
 echo "$OUT" | grep -q '"benchmark_rank": 2' && echo "$OUT" | grep -q '"production_avg": 1.5' \
   && ok "T14 production-report benchmark vs producción" || ko "T14 $OUT"
 
+OUT=$(bash "$ROOT_DIR/scripts/agent/sprint-step.sh" sprint-report sprint-55 2>/dev/null)
+echo "$OUT" | grep -q "Acta de sprint" && ok "sprint-report genera acta" || ko "sprint-report"
 echo "  PASS=$PASS FAIL=$FAIL"
 [ "$FAIL" -eq 0 ]

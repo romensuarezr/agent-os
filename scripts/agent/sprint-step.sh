@@ -466,6 +466,41 @@ ARGS=()
 for a in "$@"; do case "$a" in --json) ;; --quiet) QUIET=true;; *) ARGS+=("$a");; esac; done
 set -- "${ARGS[@]:-}"
 STEP="${1:-}"; [ $# -gt 0 ] && shift
+sprint_report() {
+  python3 - "$ROOT" "${1:-}" <<'PYEOF'
+import glob, json, os, re, sys
+root, sprint = sys.argv[1], sys.argv[2]
+def read_jsonl(path):
+    rows=[]
+    if os.path.isfile(path):
+        for line in open(path, errors="ignore"):
+            try: rows.append(json.loads(line))
+            except Exception: continue
+    return rows
+ledger=read_jsonl(os.path.join(root,".agents/context/sprint-ledger.jsonl"))
+bypass=read_jsonl(os.path.join(root,".agents/context/bypass-ledger.jsonl"))
+dispatched=read_jsonl(os.path.join(root,".agents/context/dispatched.jsonl"))
+tasks=[]
+for path in sorted(glob.glob(os.path.join(root,"docs/sprints/sprint-*.md"))):
+    if sprint and sprint not in path: continue
+    if "research" in path: continue
+    for line in open(path, errors="ignore"):
+        m=re.match(r"\|\s*(T-[\w]+)\s*\|([^|]*)\|[^|]*\|\s*([^|]*)\|", line)
+        if m: tasks.append({"id":m.group(1),"title":m.group(2).strip(),"done":"✅" in m.group(3)})
+lines=[f"# Acta de sprint {sprint or 'actual'}", "",
+       f"Tareas: {sum(t['done'] for t in tasks)}/{len(tasks)} completadas", ""]
+for t in tasks: lines.append(f"- {'✅' if t['done'] else '⬜'} {t['id']} {t['title']}")
+lines += ["", f"Transiciones registradas: {len(ledger)}",
+          f"Despachos: {len(dispatched)}",
+          f"Overrides registrados: {len(bypass)}"]
+for b in bypass[-20:]:
+    lines.append(f"- override {b.get('task_id','')} {b.get('source','')}: {b.get('reason','')}")
+blocked=[e for e in ledger if e.get("result") in ("error","pending")]
+lines += ["", f"Bloqueos/errores en ledger: {len(blocked)}"]
+print("\n".join(lines))
+PYEOF
+}
+
 case "$STEP" in
   model-auto)
     out=$(model_auto "${1:-code}") || fail "model-auto sin candidato"
@@ -485,6 +520,7 @@ case "$STEP" in
     esac ;;
   digest) digest ;;
   report) report ;;
+  sprint-report) sprint_report "${1:-}" ;;
   annotate-model) annotate_model "$@" ;;
   production-report) production_report ;;
   *) echo "Uso: sprint-step.sh {model-auto [tipo]|dispatch T-XXX --instruction txt|evaluate T-XXX [--pr N --wait-ci]|close T-XXX|merge-close T-XXX --pr N|amplify-box T-XXX archivo...|digest|report}" >&2; exit 64 ;;
