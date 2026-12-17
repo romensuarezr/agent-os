@@ -58,5 +58,31 @@ OUT=$(cd "$R" && bash "$ROOT_DIR/scripts/agent/check-sprint.sh" --next --json)
 echo "$OUT" | grep -q '"next": "T-901"' && echo "$OUT" | grep -q 'Caja de archivos' \
   && ok "T6 check-sprint --next con extracto" || ko "T6 $OUT"
 
+# T7 título con | aborta (no rompe la tabla del registro)
+python3 -c "import json; p=json.load(open('$TMP/propuesta.json')); p['sprint']['number']=96; p['tasks'][0]['title']='a|b'; json.dump(p, open('$TMP/malo.json','w'))"
+bash "$ROOT_DIR/scripts/agent/materialize-sprint.sh" "$TMP/malo.json" --root "$R" >/dev/null 2>&1; RC=$?
+[ "$RC" -ne 0 ] && [ ! -f "$R/docs/sprints/sprint-96.md" ] && ok "T7 título con | aborta" || ko "T7"
+
+# T8 ventanas de decisión desde la propuesta + telemetría en ledger
+python3 -c "import json; p=json.load(open('$TMP/propuesta.json')); p['sprint']['number']=95; p['tasks']=[dict(p['tasks'][0], id='T-904')]; p['decisions']=[{'decision':'régimen','options':'A/B','recommendation':'A','decided':'A'}]; json.dump(p, open('$TMP/decisiones.json','w'))"
+bash "$ROOT_DIR/scripts/agent/materialize-sprint.sh" "$TMP/decisiones.json" --root "$R" >/dev/null 2>&1; RC=$?
+[ "$RC" -eq 0 ] && grep -q "| régimen | A/B | A | A |" "$R/docs/sprints/sprint-95.md" \
+  && grep -q '"step": "materialize-sprint"' "$R/.agents/context/sprint-ledger.jsonl" \
+  && ok "T8 ventanas desde propuesta y telemetría" || ko "T8 rc=$RC"
+
+# T9 plan-draft, rendición y transición sprint+roadmap
+OUT=$(cd "$R" && bash "$ROOT_DIR/scripts/agent/check-sprint.sh" --plan-draft T-901 --json)
+echo "$OUT" | grep -q '"step": "plan-draft"' && ok "T9 plan-draft desde task file" || ko "T9 $OUT"
+printf '{"task_id":"T-901","branch":"feat/T-901","status":"CREATED"}\n' > "$R/.agents/context/dispatched.jsonl"
+OUT=$(cd "$R" && bash "$ROOT_DIR/scripts/agent/check-sprint.sh" --rendicion --json)
+echo "$OUT" | grep -q '"total": 1' && ok "T9b tabla de rendición" || ko "T9b $OUT"
+OUT=$(cd "$R" && bash "$ROOT_DIR/scripts/agent/check-sprint.sh" --transition T-901 --to done --json)
+echo "$OUT" | grep -q '"to": "done"' && grep -q "✅ Hecho" "$R/docs/sprints/sprint-99.md" \
+  && grep -q "T-901: done" "$R/roadmap.md" && ok "T9c transición actualiza sprint y roadmap" || ko "T9c $OUT"
+
+# T10 scout skeleton sin red
+bash "$ROOT_DIR/scripts/agent/scout.sh" --skeleton "tema" | grep -q "## Huecos sin comprobar" \
+  && ok "T10 esqueleto de research por scout" || ko "T10"
+
 echo "  PASS=$PASS FAIL=$FAIL"
 [ "$FAIL" -eq 0 ]

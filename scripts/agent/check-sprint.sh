@@ -71,12 +71,15 @@ for arg in "${ORIGINAL_ARGS[@]:-}"; do
   [ "$arg" = "--next" ] && NEXT_MODE=true
   [ "$arg" = "--spillover" ] && SPILL_MODE=true
   [ "$arg" = "--heartbeat" ] && SPILL_MODE=heartbeat
+  [ "$arg" = "--rendicion" ] && SPILL_MODE=rendicion
+  [ "$arg" = "--plan-draft" ] && SPILL_MODE=plan-draft
+  [ "$arg" = "--transition" ] && SPILL_MODE=transition
 done
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 SPRINTS_DIR="$ROOT/docs/sprints"
 INBOX_DIR="$ROOT/docs/idea-inbox"
-if [ "$NEXT_MODE" = true ] || [ "$SPILL_MODE" = true ] || [ "$SPILL_MODE" = heartbeat ]; then
-  python3 - "$ROOT" "$NEXT_MODE" "$SPILL_MODE" <<'PYEOF'
+if [ "$NEXT_MODE" = true ] || [ "$SPILL_MODE" != false ]; then
+  python3 - "$ROOT" "$NEXT_MODE" "$SPILL_MODE" "${ORIGINAL_ARGS[@]}" <<'PYEOF'
 import glob, json, os, re, sys
 root, next_mode = sys.argv[1], sys.argv[2] == "true"
 if len(sys.argv) > 3 and sys.argv[3] == "heartbeat":
@@ -97,9 +100,82 @@ if len(sys.argv) > 3 and sys.argv[3] == "heartbeat":
             except Exception: continue
     blocked = bool(last and last.get("result") in ("error", "pending"))
     print(json.dumps({"status": "ok", "step": "heartbeat", "blocked": blocked,
-                      "last_transition": last, "workers": workers},
+                      "last_result": (last or {}).get("result"),
+                      "workers_total": len(workers), "workers": workers[-10:]},
                      ensure_ascii=False)); sys.exit(0)
-sprints = sorted(glob.glob(os.path.join(root, "docs/sprints/sprint-*.md")))
+mode = sys.argv[3] if len(sys.argv) > 3 else ""
+args = sys.argv[4:]
+def arg_value(flag):
+    return args[args.index(flag) + 1] if flag in args and args.index(flag) + 1 < len(args) else ""
+if mode == "rendicion":
+    # Tabla de rendición desde dispatched.jsonl: último estado por tarea.
+    dispatched = os.path.join(root, ".agents/context/dispatched.jsonl")
+    latest = {}
+    if os.path.isfile(dispatched):
+        for line in open(dispatched, errors="ignore"):
+            try:
+                e = json.loads(line)
+                latest[e.get("task_id")] = {"task": e.get("task_id"),
+                    "branch": e.get("branch"), "status": e.get("status"),
+                    "dispatched_at": e.get("dispatched_at")}
+            except Exception: continue
+    rows = [latest[k] for k in sorted(latest) if k]
+    print(json.dumps({"status":"ok","step":"rendicion","total":len(rows),
+                      "rows":rows[:20]}, ensure_ascii=False)); sys.exit(0)
+if mode == "plan-draft":
+    # Plan-draft determinista desde el task file: objetivo, caja, criterios.
+    tid = arg_value("--plan-draft")
+    task_path = os.path.join(root, ".agents/tasks", f"task-{tid[2:]}.md")
+    if not tid or not os.path.isfile(task_path):
+        print(json.dumps({"status":"error","detail":f"sin task file para {tid}"})); sys.exit(1)
+    sections, current = {}, None
+    for line in open(task_path, errors="ignore"):
+        if line.startswith("## "):
+            current = line[3:].strip(); sections[current] = []
+        elif current:
+            sections[current].append(line.rstrip())
+    draft = {k: "\n".join(v).strip()[:1500] for k, v in sections.items()
+             if k.startswith(("Objetivo", "Caja", "Criterios", "Dependencias"))}
+    print(json.dumps({"status":"ok","step":"plan-draft","task":tid,
+                      "draft":draft}, ensure_ascii=False)); sys.exit(0)
+if mode == "transition":
+    # Transición de estado: actualiza sprint file y roadmap en el mismo script.
+    tid, to = arg_value("--transition"), arg_value("--to")
+    if not tid or to not in ("done", "pending"):
+        print(json.dumps({"status":"error","detail":"uso: --transition T-XXX --to done|pending"})); sys.exit(1)
+    mark = "✅ Hecho" if to == "done" else "⬜ Pendiente"
+    changed = None
+    for path in sorted(glob.glob(os.path.join(root, "docs/sprints/sprint-*.md")),
+                       key=lambda x: int(re.search(r"sprint-(\d+)", x).group(1)) if re.search(r"sprint-(\d+)", x) else 0,
+                       reverse=True):
+        if "research" in path: continue
+        lines = open(path, errors="ignore").read().splitlines(True)
+        for i, line in enumerate(lines):
+            if re.match(rf"\|\s*{re.escape(tid)}\s*\|", line):
+                cells = line.split("|")
+                if len(cells) > 4:
+                    cells[4] = f" {mark} "
+                    lines[i] = "|".join(cells)
+                    open(path, "w").write("".join(lines))
+                    changed = os.path.basename(path)
+                break
+        if changed: break
+    if not changed:
+        print(json.dumps({"status":"error","detail":f"{tid} no está en ningún sprint"})); sys.exit(1)
+    roadmap = os.path.join(root, "roadmap.md")
+    if os.path.isfile(roadmap):
+        text = open(roadmap).read()
+        note = f"<!-- {tid}: {to} -->"
+        if note not in text:
+            with open(roadmap, "a") as f: f.write(note + "\n")
+    ledger = os.path.join(root, ".agents/context/sprint-ledger.jsonl")
+    os.makedirs(os.path.dirname(ledger), exist_ok=True)
+    with open(ledger, "a") as f:
+        f.write(json.dumps({"step":"transition","task":tid,"result":"ok","to":to}) + "\n")
+    print(json.dumps({"status":"ok","step":"transition","task":tid,"to":to,
+                      "sprint":changed}, ensure_ascii=False)); sys.exit(0)
+sprints = sorted(glob.glob(os.path.join(root, "docs/sprints/sprint-*.md")),
+                 key=lambda x: int(re.search(r"sprint-(\d+)", x).group(1)) if re.search(r"sprint-(\d+)", x) else 0)
 sprints = [s for s in sprints if "research" not in s]
 if not next_mode:
     spill = []
@@ -108,8 +184,8 @@ if not next_mode:
             if line.strip().startswith("- [ ]"):
                 spill.append({"sprint": os.path.basename(path),
                               "item": line.strip()[6:][:160]})
-    print(json.dumps({"status":"ok","step":"spillover","items":spill},
-                     ensure_ascii=False)); sys.exit(0)
+    print(json.dumps({"status":"ok","step":"spillover","total":len(spill),
+                      "items":spill[:20]}, ensure_ascii=False)); sys.exit(0)
 # Sprint activo: el de mayor número con tareas pendientes.
 for path in reversed(sprints):
     tasks = {}

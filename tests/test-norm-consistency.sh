@@ -23,5 +23,6 @@ grep -q "derive-lanes.py" "$SP" && ok "T6 carriles derivados" || ko "T6"
 # La skill canónica existe y declara transiciones.
 grep -q "Transiciones por sprint-step.sh" "$SKILL" && ok "T7 skill canónica presente" || ko "T7"
 
+grep -q "SIN_REVISOR.*bloquea" "$SKILL" && ok "T8 SIN_REVISOR bloquea en desatendido" || ko "T8"
 echo "  PASS=$PASS FAIL=$FAIL"
 [ "$FAIL" -eq 0 ]

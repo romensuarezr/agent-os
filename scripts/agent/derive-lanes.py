@@ -30,7 +30,7 @@ def parse_box(root, tid):
         if inside and line.startswith("## "):
             break
         if inside:
-            m = re.match(r"-\s+`?([\w./-]+)`?\s*$", line.strip())
+            m = re.match(r"-\s+`?([\w./-]+)`?(?:\s|\(|:|$)", line.strip())
             if m:
                 box.append(m.group(1))
     return box

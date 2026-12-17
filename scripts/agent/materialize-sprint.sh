@@ -8,7 +8,8 @@ PROPOSAL="${1:-}"; ROOT="$(pwd)"
 [ "${2:-}" = "--root" ] && ROOT="$3"
 [ -n "$PROPOSAL" ] && [ -f "$PROPOSAL" ] || { echo '{"status":"error","detail":"falta propuesta.json"}'; exit 1; }
 python3 - "$PROPOSAL" "$ROOT" <<'PY'
-import json, os, sys
+import json, os, re, sys, time
+T0 = time.time()
 proposal_path, root = sys.argv[1], sys.argv[2]
 try:
     p = json.load(open(proposal_path))
@@ -19,15 +20,18 @@ num, title = sprint.get("number"), sprint.get("title")
 research = p.get("research")
 tasks = p.get("tasks") or []
 errors = []
-if not num or not title: errors.append("sprint.number/title obligatorios")
-if not research: errors.append("research obligatorio: sin research no hay sprint")
+if not isinstance(num, int) or num <= 0: errors.append("sprint.number debe ser entero positivo")
+if not title or "|" in str(title) or "\n" in str(title): errors.append("sprint.title inválido")
+if not research or not str(research).strip(): errors.append("research obligatorio: sin research no hay sprint")
 if not tasks: errors.append("sin tareas")
 ids = set()
 for t in tasks:
     tid = t.get("id")
-    if not tid or tid in ids: errors.append(f"id inválido o duplicado: {tid}")
+    if not tid or not re.fullmatch(r"T-\d+[a-z]?", str(tid)) or tid in ids:
+        errors.append(f"id inválido o duplicado: {tid}")
     ids.add(tid)
-    if not t.get("title"): errors.append(f"{tid} sin título")
+    if not t.get("title") or "|" in str(t["title"]) or "\n" in str(t["title"]):
+        errors.append(f"{tid} título inválido (sin | ni saltos)")
     if not t.get("box"): errors.append(f"{tid} sin caja de archivos")
     criteria = t.get("criteria") or []
     if not criteria: errors.append(f"{tid} sin criterios")
@@ -35,8 +39,8 @@ for t in tasks:
         if not c.get("text") or not c.get("test"):
             errors.append(f"{tid} criterio sin comando/test: {c}")
     for dep in t.get("deps") or []:
-        if dep not in ids and dep not in {x.get("id") for x in tasks}:
-            pass  # dependencia de sprint anterior: válida
+        if not re.fullmatch(r"T-\d+[a-z]?", str(dep)):
+            errors.append(f"{tid} dependencia inválida: {dep}")
 if errors:
     print(json.dumps({"status":"error","detail":"; ".join(errors)}, ensure_ascii=False))
     sys.exit(1)
@@ -49,6 +53,7 @@ for rel in [sprint_rel, research_rel] + [f".agents/tasks/task-{t['id'][2:]}.md" 
         sys.exit(1)
 
 regime = sprint.get("regime", "Régimen Desatendido A")
+decision_rows = [f"| {d.get('decision','')} | {d.get('options','')} | {d.get('recommendation','')} | {d.get('decided','')} |" for d in (p.get('decisions') or [])]
 rows = []
 for t in tasks:
     deps = ", ".join(t.get("deps") or []) or "—"
@@ -71,7 +76,7 @@ sprint_md = f"""# Sprint {num} — {title}
 ## Ventanas de decisión
 | Decisión | Opciones | Recomendación | Decidido |
 |---|---|---|---|
-| (rellenar en planning) | | | |
+{chr(10).join(decision_rows) or '| (sin decisiones) | | | |'}
 """
 research_md = research if research.strip().startswith("#") else f"# Sprint {num} — Research\n\n{research}\n"
 
@@ -118,6 +123,13 @@ if os.path.isfile(roadmap):
 else:
     write("roadmap.md", "# Roadmap\n\n" + line + "\n")
 
-print(json.dumps({"status":"ok","step":"materialize-sprint","sprint":num,
-                  "written":written}, ensure_ascii=False))
+out = json.dumps({"status":"ok","step":"materialize-sprint","sprint":num,
+                  "written":written}, ensure_ascii=False)
+ledger = os.path.join(root, ".agents/context/sprint-ledger.jsonl")
+os.makedirs(os.path.dirname(ledger), exist_ok=True)
+with open(ledger, "a") as f:
+    f.write(json.dumps({"step":"materialize-sprint","result":"ok",
+                        "duration_ms":int((time.time()-T0)*1000),
+                        "output_bytes":len(out)}) + "\n")
+print(out)
 PY

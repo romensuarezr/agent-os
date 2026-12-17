@@ -37,8 +37,9 @@ def title(f):
             return line.strip("# ").strip()[:120]
     return ""
 print(json.dumps({"status":"ok","step":"check-inbox",
-  "external":[{"path":f,"title":title(f)} for f in ext],
-  "ideas":[{"path":f,"title":title(f)} for f in ideas]}, ensure_ascii=False))
+  "external_total":len(ext),"ideas_total":len(ideas),
+  "external":[{"path":f,"title":title(f)} for f in ext[:20]],
+  "ideas":[{"path":f,"title":title(f)} for f in ideas[:20]]}, ensure_ascii=False))
 PYEOF
     exit 0
   fi

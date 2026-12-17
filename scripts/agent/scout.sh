@@ -23,6 +23,31 @@ for arg in "$@"; do
   fi
 done
 
+# T-295: esqueleto de research determinista, sin red.
+if [ "${1:-}" = "--skeleton" ]; then
+  TOPIC="${2:-sin tema}"
+  cat <<EOF
+# Research — $TOPIC
+
+## Pregunta
+Qué hay que decidir y con qué evidencia.
+
+## Estado actual en el repo
+- (archivos y comportamiento verificados en código)
+
+## Opciones
+| Opción | Coste | Riesgo | Evidencia |
+|---|---|---|---|
+
+## Recomendación
+(una, con el porqué)
+
+## Huecos sin comprobar
+- [S] (lo que falta verificar antes de planificar)
+EOF
+  exit 0
+fi
+
 KEYWORDS="${1:-}"
 LIMIT=3
 
