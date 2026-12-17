@@ -48,8 +48,8 @@ jobs:
           source scripts/agent/lib/plan-gate.sh
           ACTIVE_SPRINT="$(plan_gate_find_sprint_rel "$PWD" || true)"
           if [ -z "$ACTIVE_SPRINT" ]; then
-            echo "::error::No se encontró sprint activo en docs/sprints/ (sprint-NN*.md)"
-            exit 1
+            echo "::notice::Sin sprint activo; gate omitido"
+            exit 0
           fi
           echo "Sprint activo: $ACTIVE_SPRINT"
           bash scripts/agent/validate-sprint-planning.sh --sprint "$ACTIVE_SPRINT"

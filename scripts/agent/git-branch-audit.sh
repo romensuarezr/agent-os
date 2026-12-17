@@ -215,7 +215,7 @@ while IFS= read -r line; do
       add_result "$remote_branch (remota)" "ACTIVE" "$unique_count" "$wt_flag" "Mantener"
     fi
   fi
-done < <(git -C "$ROOT" for-each-ref --format='%(refname:short) %(upstream:short)' refs/heads 2>/dev/null | grep -v '^$')
+done < <(git -C "$ROOT" for-each-ref --format='x y origin/%(refname:lstrip=3)' refs/remotes/origin 2>/dev/null | grep -v '^$')
 
 # Output JSON si solicitado
 if [ "$OUTPUT_JSON" = true ]; then

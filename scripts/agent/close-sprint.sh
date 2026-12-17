@@ -423,6 +423,11 @@ if [ "$CREATE_RELEASE" = true ]; then
     source "$SCRIPT_DIR/lib/release-notes.sh"
     TARGET_SHA=$(release_target_sha "$ROOT") || TARGET_SHA=""
     if [ -z "$TARGET_SHA" ]; then
+      echo "⬆️  Pusheando main antes de la release..."
+      git -C "$ROOT" push origin HEAD:main || true
+      TARGET_SHA=$(release_target_sha "$ROOT") || TARGET_SHA=""
+    fi
+    if [ -z "$TARGET_SHA" ]; then
       echo "⚠️  Release v$REL_VER bloqueada: HEAD no está en origin/main."
     elif [ -s "$NOTES_TMP" ]; then
       gh release create "v$REL_VER" --target "$TARGET_SHA" --title "v$REL_VER" --notes-file "$NOTES_TMP" || echo "⚠️  No se pudo crear la release v$REL_VER."
@@ -431,4 +436,14 @@ if [ "$CREATE_RELEASE" = true ]; then
     fi
     rm -f "$NOTES_TMP"
   fi
+fi
+
+# --- Issue fuente: comentar acta y cerrar (flujo de issues) ---
+SPRINT_ARCHIVED=$(ls "$ROOT"/docs/sprints/_archived/sprint-*.md 2>/dev/null | tail -1)
+ISSUE_NUM=$(grep -oiE 'fuente:.*issue #[0-9]+' "$SPRINT_ARCHIVED" 2>/dev/null | grep -oE '[0-9]+' | head -1 || true)
+if [ -n "${ISSUE_NUM:-}" ] && command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+  ACTA=$(bash "$SCRIPT_DIR/sprint-step.sh" sprint-report "$(basename "$SPRINT_ARCHIVED" .md)" 2>/dev/null || true)
+  gh issue comment "$ISSUE_NUM" --body "Sprint cerrado. Acta determinista:
+
+$ACTA" && gh issue close "$ISSUE_NUM" --reason completed     && echo "✅ Issue fuente #$ISSUE_NUM cerrado con el acta."     || echo "⚠️  No se pudo cerrar el issue fuente #$ISSUE_NUM (fail-soft)."
 fi

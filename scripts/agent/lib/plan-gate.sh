@@ -95,7 +95,7 @@ plan_gate_find_sprint_rel() {
       | sed 's|^|docs/sprints/|' || true
   elif [ -d "$pg_root/docs/sprints" ]; then
     local pg_hit
-    pg_hit=$(find "$pg_root/docs/sprints" -maxdepth 1 -name "sprint-[0-9][0-9]*.md" \
+    pg_hit=$(find "$pg_root/docs/sprints" -maxdepth 1 -regex ".*/sprint-[0-9]+\.md" \
       | grep -v -E "research|_archived|report|trial|demo" | sort -V | tail -1 || true)
     [ -n "$pg_hit" ] && printf 'docs/sprints/%s\n' "$(basename "$pg_hit")"
   fi
