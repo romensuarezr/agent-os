@@ -10,6 +10,12 @@ Criterios con test por pieza.
 
 ## Caja de archivos
 - .agents/workflows/session-start.md
+- AGENTS.md
+- .agents/profiles/coordinator.md
 - scripts/agent/opencode-dispatch.sh
 - tests/test-arranque-unico.sh
 - .agents/tasks/task-297.md
+
+## Ampliación (2026-12-17, tras auditoría del PR #83)
+Caja ampliada con AGENTS.md y perfil coordinator: arranque único
+referenciado, no repetido.

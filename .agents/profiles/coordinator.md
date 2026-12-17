@@ -139,7 +139,7 @@ Para evitar la degradación del contexto en el Coordinador:
    - **Tier 1 (Direct Revenue & Conversion)**: Pasarelas de pago, checkouts, formularios de contacto/leads con notificación, reservas/citas, pricing y CTA principal en Hero.
    - **Tier 2 (Operational Leverage & Trust)**: SEO técnico, Core Web Vitals, testimonios, analítica, legal/GDPR.
    - **Tier 3 (Supporting & Secondary)**: Páginas secundarias no transaccionales, documentación interna, refactors no críticos.
-4. **Recomendación Proactiva de Backlog**: En cada inicio de sesión (`coordinator-boot.md`) y al planificar sprints, el Coordinador audita las tareas pendientes y formula recomendaciones proactivas orientadas a ingresos, proponiendo adelantar o paralelizar tareas de Tier 1 para habilitar facturación cuanto antes.
+4. **Recomendación Proactiva de Backlog**: En cada inicio de sesión (session-start, catálogo único T-297) y al planificar sprints, el Coordinador audita las tareas pendientes y formula recomendaciones proactivas orientadas a ingresos, proponiendo adelantar o paralelizar tareas de Tier 1 para habilitar facturación cuanto antes.
 
 ---
 

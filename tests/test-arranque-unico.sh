@@ -12,7 +12,7 @@ grep -q "Catálogo único de scripts de arranque" "$SS" \
   && ok "T1 catálogo de scripts en un sitio" || ko "T1"
 [ "$(grep -c 'sprint-step.sh digest' "$SS")" -ge 1 ] \
   && grep -q "No leer" "$SS" && ok "T2 arranque por digest, sin lectura completa" || ko "T2"
-grep -q "planificación única" "$DISP" && grep -q 'Caja de archivos.*Caja de archivos' "$DISP" \
+grep -q "planificación única" "$DISP" && grep -q 'INSTRUCTION.*Caja de archivos' "$DISP" \
   && ok "T3 un solo plan inyectado al worker" || ko "T3"
 # Denylist: una sola fuente en el repo
 COUNT=$(find "$ROOT_DIR/.agents" -name "*denylist*" -type f | wc -l)
@@ -24,5 +24,10 @@ COUNT=$(find "$ROOT_DIR/.agents" -name "*denylist*" -type f | wc -l)
 grep -q "SIN_REVISOR.*bloquea" "$ROOT_DIR/.agents/skills/orchestrator/SKILL.md" \
   && ok "T6 deliberación bloqueante o no se paga" || ko "T6"
 
+! grep -q "^bash scripts/agent/check-sprint.sh" "$ROOT_DIR/AGENTS.md" \
+  && ok "T7 AGENTS no repite checks de arranque" || ko "T7"
+! grep -q "coordinator-boot" "$ROOT_DIR/.agents/profiles/coordinator.md" \
+  && ok "T8 sin coordinator-boot fantasma" || ko "T8"
+! grep -q 'INSTRUCTION#\*' "$DISP" && ok "T9 dedup sin mutilar instrucción" || ko "T9"
 echo "  PASS=$PASS FAIL=$FAIL"
 [ "$FAIL" -eq 0 ]
