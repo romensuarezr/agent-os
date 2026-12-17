@@ -1,0 +1,12 @@
+# Desempeño en producción por modelo, anotado por los roles (T-294).
+# Documento separado del benchmark: el benchmark mide mini-tareas de probe
+# (routing-policy.yaml > benchmarks.task_types, regenerable); esto registra
+# trabajo real. No editar a mano: usar
+#   sprint-step.sh annotate-model --model <prov/modelo> --role <rol>
+#     --task T-XXX --type code|docs|tests|review --score 1-5
+#     --outcome ok|parcial|fallo --note "qué se le mandó y cómo respondió"
+# model-auto lo tiene en cuenta: >=2 anotaciones con media <=2 demueven el
+# modelo al final de la escalera; media >=4 lo promueve. Una sola anotación
+# no mueve nada (evidencia insuficiente).
+version: "1.0.0"
+entries: []

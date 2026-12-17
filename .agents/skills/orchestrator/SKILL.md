@@ -457,7 +457,17 @@ Los satélites se instalan y sincronizan desde tag de release, no desde `main` f
 ## 15. Transiciones por sprint-step.sh (T-294)
 
 Las transiciones cubiertas se ejecutan con `scripts/agent/sprint-step.sh`
-(`model-auto`, `dispatch`, `evaluate`, `close`, `report`), no con comandos
-sueltos: cada una valida rol y estado contra el ledger antes de ejecutar y
-devuelve un JSON de una línea. `--model auto` resuelve a la escalera de
-modelos fijos del benchmark; los routers agregados se rechazan en dispatch.
+(`model-auto`, `dispatch`, `evaluate`, `close`, `merge-close`,
+`amplify-box`, `digest`, `report`,
+`annotate-model`, `production-report`), no con comandos sueltos: cada una
+valida rol y estado contra el ledger antes de ejecutar —si el coordinador
+implementó código, tocó registros o reescribió la deliberación, aborta— y
+devuelve un JSON de una línea con el detalle en fichero de log.
+`--model auto` resuelve a la escalera de modelos fijos por proveedor desde
+benchmark fresco + inventario `tool_ok` menos denylist; los routers
+agregados se rechazan en dispatch. `evaluate --wait-ci` distingue PENDING
+(exit 2) de FAIL y reutiliza recibo por SHA. Al cerrar una tarea, el rol
+que la supervisó anota el desempeño real del modelo con `annotate-model`
+(score 1-5, outcome y nota) en `.agents/config/model-production.yaml`,
+separado del benchmark de probe; `model-auto` demueve/promueve según esa
+evidencia y `production-report` compara benchmark contra producción.
