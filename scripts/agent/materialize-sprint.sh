@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# materialize-sprint.sh — T-295: propuesta aprobada en JSON -> sprint file,
+# research, task files y roadmap. Valida completitud antes de escribir:
+# sin research o con tarea sin caja/criterio+test, aborta sin estado parcial.
+# Uso: materialize-sprint.sh propuesta.json [--root DIR]
+set -uo pipefail
+PROPOSAL="${1:-}"; ROOT="$(pwd)"
+[ "${2:-}" = "--root" ] && ROOT="$3"
+[ -n "$PROPOSAL" ] && [ -f "$PROPOSAL" ] || { echo '{"status":"error","detail":"falta propuesta.json"}'; exit 1; }
+python3 - "$PROPOSAL" "$ROOT" <<'PY'
+import json, os, sys
+proposal_path, root = sys.argv[1], sys.argv[2]
+try:
+    p = json.load(open(proposal_path))
+except Exception as e:
+    print(json.dumps({"status":"error","detail":f"JSON ilegible: {e}"})); sys.exit(1)
+sprint = p.get("sprint") or {}
+num, title = sprint.get("number"), sprint.get("title")
+research = p.get("research")
+tasks = p.get("tasks") or []
+errors = []
+if not num or not title: errors.append("sprint.number/title obligatorios")
+if not research: errors.append("research obligatorio: sin research no hay sprint")
+if not tasks: errors.append("sin tareas")
+ids = set()
+for t in tasks:
+    tid = t.get("id")
+    if not tid or tid in ids: errors.append(f"id inválido o duplicado: {tid}")
+    ids.add(tid)
+    if not t.get("title"): errors.append(f"{tid} sin título")
+    if not t.get("box"): errors.append(f"{tid} sin caja de archivos")
+    criteria = t.get("criteria") or []
+    if not criteria: errors.append(f"{tid} sin criterios")
+    for c in criteria:
+        if not c.get("text") or not c.get("test"):
+            errors.append(f"{tid} criterio sin comando/test: {c}")
+    for dep in t.get("deps") or []:
+        if dep not in ids and dep not in {x.get("id") for x in tasks}:
+            pass  # dependencia de sprint anterior: válida
+if errors:
+    print(json.dumps({"status":"error","detail":"; ".join(errors)}, ensure_ascii=False))
+    sys.exit(1)
+
+sprint_rel = f"docs/sprints/sprint-{num}.md"
+research_rel = f"docs/sprints/sprint-{num}-research.md"
+for rel in [sprint_rel, research_rel] + [f".agents/tasks/task-{t['id'][2:]}.md" for t in tasks]:
+    if os.path.exists(os.path.join(root, rel)):
+        print(json.dumps({"status":"error","detail":f"ya existe {rel}: no sobrescribo"}))
+        sys.exit(1)
+
+regime = sprint.get("regime", "Régimen Desatendido A")
+rows = []
+for t in tasks:
+    deps = ", ".join(t.get("deps") or []) or "—"
+    rows.append(f"| {t['id']} | {t['title']} | {t.get('size','M')} | ⬜ Pendiente | {deps} | `.agents/tasks/task-{t['id'][2:]}.md` |")
+sprint_md = f"""# Sprint {num} — {title}
+
+## Estado
+🟡 En curso (materializado por materialize-sprint.sh desde propuesta aprobada)
+
+## Tareas
+| ID | Descripción | Tamaño | Estado | Dependencias | Task file |
+|---|---|:---:|---|---|---|
+""" + "\n".join(rows) + f"""
+
+## Notas de planning
+- **Régimen Operativo**: {regime}.
+- **Regla vinculante de planificación**: El PR de planning de este sprint lo mergea el operador personalmente en GitHub; el coordinador no lo mergea.
+- Research: `{research_rel}`.
+
+## Ventanas de decisión
+| Decisión | Opciones | Recomendación | Decidido |
+|---|---|---|---|
+| (rellenar en planning) | | | |
+"""
+research_md = research if research.strip().startswith("#") else f"# Sprint {num} — Research\n\n{research}\n"
+
+def task_md(t):
+    box = "\n".join(f"- {f}" for f in t["box"])
+    criteria = "\n".join(f"- [ ] {c['text']} — test: `{c['test']}`" for c in t["criteria"])
+    deps = ", ".join(t.get("deps") or []) or "—"
+    return f"""# Task-{t['id'][2:]}: {t['title']}
+
+## Objetivo
+{t.get('objective', t['title'])}
+
+## Caja de archivos
+{box}
+
+## Criterios
+{criteria}
+
+## Dependencias
+{deps}
+"""
+
+written = []
+def write(rel, content):
+    path = os.path.join(root, rel)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f: f.write(content)
+    written.append(rel)
+
+write(sprint_rel, sprint_md)
+write(research_rel, research_md)
+for t in tasks:
+    write(f".agents/tasks/task-{t['id'][2:]}.md", task_md(t))
+
+roadmap = os.path.join(root, "roadmap.md")
+line = p.get("roadmap_line") or f"- **Sprint {num}**: {title}. 🟡 En curso. Ver `{sprint_rel}`."
+if os.path.isfile(roadmap):
+    text = open(roadmap).read()
+    if f"Sprint {num}" not in text:
+        with open(roadmap, "a") as f:
+            if not text.endswith("\n"): f.write("\n")
+            f.write(line + "\n")
+        written.append("roadmap.md")
+else:
+    write("roadmap.md", "# Roadmap\n\n" + line + "\n")
+
+print(json.dumps({"status":"ok","step":"materialize-sprint","sprint":num,
+                  "written":written}, ensure_ascii=False))
+PY

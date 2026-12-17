@@ -488,3 +488,13 @@ Una vez que el operador responde aprobando el sprint (ej: "A, aprobado" o "Opci�
   3. *Cajas disjuntas e independientes*: Si $\text{Archivos}(T_A) \cap \text{Archivos}(T_B) = \emptyset$ y no hay dependencias funcionales, **deben** declararse en carriles paralelos (`Carril 1: [T-A]`, `Carril 2: [T-B]`).
 - **Soberanía Unificada de Git (Doctrina Sprint 25)**: Aunque múltiples workers trabajen concurrentemente en worktrees efímeros independientes (`worktree-dispatch.sh`), los workers **nunca realizan merges entre sí desatendidamente**. La consolidación hacia la rama troncal (`multi-agent`) es potestad exclusiva del Coordinador (o del operador humano), validando con `tests/validate-control-plane.sh` y `verify-goal.sh` antes de cada merge atómico con `worktree-merge.sh`.
 - **Límites Físicos de Inferencia**: El paralelismo operativo real requiere que los agentes no compitan por una pasarela local monohilo saturable (cuello de botella detectado en Sprint 25). Con proveedores en la nube, subagentes desacoplados o múltiples nodos de flota, el despacho paralelo en worktrees está totalmente habilitado. En sesiones interactivas monohilo (un único proceso de chat CLI), el agente procesará los carriles de forma secuencial pero manteniendo su aislamiento modular.
+
+
+## Materialización determinista (T-295)
+
+Aprobada la propuesta, no redactar los archivos a mano: escribir la
+propuesta en JSON (sprint, research, tareas con caja y criterios con test)
+y ejecutar `bash scripts/agent/materialize-sprint.sh propuesta.json`.
+Sin research o con criterio sin test, aborta sin escribir nada. Los
+carriles salen de `python3 scripts/agent/derive-lanes.py
+docs/sprints/sprint-N.md` y el inbox de `check-inbox.sh --json`.

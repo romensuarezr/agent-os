@@ -26,6 +26,7 @@ done
 CHECK_TASK=false
 TASK_ID_CHECK=""
 
+ORIGINAL_ARGS=("$@")
 # Parse --check-task and --task-id for check mode
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -64,9 +65,82 @@ for cmd in git grep head tail wc; do
   }
 done
 
+# T-295: --next / --spillover en JSON (extracto, no lectura completa).
+NEXT_MODE=false; SPILL_MODE=false
+for arg in "${ORIGINAL_ARGS[@]:-}"; do
+  [ "$arg" = "--next" ] && NEXT_MODE=true
+  [ "$arg" = "--spillover" ] && SPILL_MODE=true
+  [ "$arg" = "--heartbeat" ] && SPILL_MODE=heartbeat
+done
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 SPRINTS_DIR="$ROOT/docs/sprints"
 INBOX_DIR="$ROOT/docs/idea-inbox"
+if [ "$NEXT_MODE" = true ] || [ "$SPILL_MODE" = true ] || [ "$SPILL_MODE" = heartbeat ]; then
+  python3 - "$ROOT" "$NEXT_MODE" "$SPILL_MODE" <<'PYEOF'
+import glob, json, os, re, sys
+root, next_mode = sys.argv[1], sys.argv[2] == "true"
+if len(sys.argv) > 3 and sys.argv[3] == "heartbeat":
+    # Heartbeat solo ante bloqueo o cambio de estado, desde registros.
+    ledger = os.path.join(root, ".agents/context/sprint-ledger.jsonl")
+    last = None
+    if os.path.isfile(ledger):
+        for line in open(ledger, errors="ignore"):
+            try: last = json.loads(line)
+            except Exception: continue
+    dispatched = os.path.join(root, ".agents/context/dispatched.jsonl")
+    workers = []
+    if os.path.isfile(dispatched):
+        for line in open(dispatched, errors="ignore"):
+            try:
+                e = json.loads(line)
+                workers.append({"task": e.get("task_id"), "status": e.get("status")})
+            except Exception: continue
+    blocked = bool(last and last.get("result") in ("error", "pending"))
+    print(json.dumps({"status": "ok", "step": "heartbeat", "blocked": blocked,
+                      "last_transition": last, "workers": workers},
+                     ensure_ascii=False)); sys.exit(0)
+sprints = sorted(glob.glob(os.path.join(root, "docs/sprints/sprint-*.md")))
+sprints = [s for s in sprints if "research" not in s]
+if not next_mode:
+    spill = []
+    for path in sprints:
+        for line in open(path, errors="ignore"):
+            if line.strip().startswith("- [ ]"):
+                spill.append({"sprint": os.path.basename(path),
+                              "item": line.strip()[6:][:160]})
+    print(json.dumps({"status":"ok","step":"spillover","items":spill},
+                     ensure_ascii=False)); sys.exit(0)
+# Sprint activo: el de mayor número con tareas pendientes.
+for path in reversed(sprints):
+    tasks = {}
+    for line in open(path, errors="ignore"):
+        m = re.match(r"\|\s*(T-[\w]+)\s*\|([^|]*)\|[^|]*\|\s*([^|]*)\|\s*([^|]*)\|", line)
+        if m:
+            tasks[m.group(1)] = {"title": m.group(2).strip(),
+                                 "done": "✅" in m.group(3),
+                                 "deps": re.findall(r"T-[\w]+", m.group(4))}
+    for tid, t in tasks.items():
+        if not t["done"] and all(tasks.get(d, {}).get("done", True) for d in t["deps"]):
+            extract = ""
+            task_path = os.path.join(root, ".agents/tasks", f"task-{tid[2:]}.md")
+            if os.path.isfile(task_path):
+                lines = open(task_path, errors="ignore").read().splitlines()
+                keep, inside = [], False
+                for line in lines:
+                    if line.startswith("## "):
+                        inside = line.startswith(("## Objetivo", "## Caja", "## Criterios"))
+                    if inside:
+                        keep.append(line)
+                extract = "\n".join(keep)[:2000]
+            print(json.dumps({"status":"ok","step":"check-sprint-next",
+                              "sprint": os.path.basename(path), "next": tid,
+                              "title": t["title"], "extract": extract},
+                             ensure_ascii=False)); sys.exit(0)
+print(json.dumps({"status":"ok","step":"check-sprint-next","next":None}))
+PYEOF
+  exit 0
+fi
+
 ROADMAP_PATH=""
 if [ -f "$ROOT/roadmap.md" ]; then
   ROADMAP_PATH="$ROOT/roadmap.md"
