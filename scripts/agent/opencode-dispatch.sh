@@ -379,6 +379,14 @@ while [[ $# -gt 0 ]]; do
             FORCE_ADHOC=1
             shift
             ;;
+        --reason)
+            REASON_ARG="$2"
+            shift 2
+            ;;
+        --reason=*)
+            REASON_ARG="${1#--reason=}"
+            shift
+            ;;
         --allow-dirty)
             ALLOW_DIRTY=true
             shift
@@ -404,7 +412,7 @@ while [[ $# -gt 0 ]]; do
             shift 2
             ;;
         --help)
-            echo "Uso: $0 --task-id <ID> --model <provider/model> --prompt-file <ruta> [--instruction <texto>] [--worktree <ruta>] [--inventory <ruta>] [--denylist <ruta>] [--max-age-days <N>] [--timeout <seg>] [--max-attempts <N>] [--max-fallbacks <N>] [--log-dir <ruta>] [--dry-run] [--json] [--allow-dirty] [--skip-judge] [--auto-fallback] [--skill <nombre>] [--allowlist <lista>] [--context-file <ruta>] [--force-adhoc]"
+            echo "Uso: $0 --task-id <ID> --model <provider/model> --prompt-file <ruta> [--instruction <texto>] [--worktree <ruta>] [--inventory <ruta>] [--denylist <ruta>] [--max-age-days <N>] [--timeout <seg>] [--max-attempts <N>] [--max-fallbacks <N>] [--log-dir <ruta>] [--dry-run] [--json] [--allow-dirty] [--skip-judge] [--auto-fallback] [--skill <nombre>] [--allowlist <lista>] [--context-file <ruta>] [--force-adhoc --reason <motivo>]"
             exit 0
             ;;
         *)
@@ -418,6 +426,17 @@ done
 if [[ -z "$TASK_ID" || -z "$MODEL" || ( -z "$PROMPT_FILE" && -z "$INSTRUCTION" ) ]]; then
     echo "Error: --task-id, --model y (--prompt-file o --instruction) son requeridos" >&2
     exit 1
+fi
+
+# --force-adhoc sin --worktree crea el worktree vía worktree-dispatch.sh,
+# que exige --reason no vacío para registrar el bypass (T-289). Fallar
+# aquí, antes de validar modelo, en vez de delegar un despacho condenado.
+if [[ "${FORCE_ADHOC:-}" == "1" && -z "${WORKTREE:-}" && -z "${DRY_RUN:-}" ]]; then
+    REASON_TRIMMED="$(printf '%s' "$REASON_ARG" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+    if [[ -z "$REASON_TRIMMED" ]]; then
+        echo "Error: --force-adhoc requiere --reason <motivo> no vacío (bypass registrado en bypass-ledger.jsonl)" >&2
+        exit 1
+    fi
 fi
 
 # T-296: el worker no recibe la skill del coordinador (32 KB); perfil coder.
@@ -538,9 +557,9 @@ if [[ -z "$WORKTREE" ]]; then
     WT_ATTEMPT=1
     while [[ $WT_ATTEMPT -le $WT_MAX_ATTEMPTS ]]; do
         set +e
-        WT_FORCE_FLAG=""
-        if [[ "${FORCE_ADHOC:-}" == "1" ]]; then WT_FORCE_FLAG="--force-adhoc"; fi
-        wt_out=$(bash "$WORKTREE_DISPATCH_BIN" --task-id "$TASK_ID" --profile coder $WT_FORCE_FLAG --json 2>&1)
+        WT_FORCE_ARGS=()
+        if [[ "${FORCE_ADHOC:-}" == "1" ]]; then WT_FORCE_ARGS=(--force-adhoc --reason "$REASON_ARG"); fi
+        wt_out=$(bash "$WORKTREE_DISPATCH_BIN" --task-id "$TASK_ID" --profile coder ${WT_FORCE_ARGS[@]+"${WT_FORCE_ARGS[@]}"} --json 2>&1)
         wt_rc=$?
         set -e
 
