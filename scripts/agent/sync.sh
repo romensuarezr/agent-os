@@ -316,7 +316,6 @@ fi
 
 # Manifiesto de personalización del satélite: .agents/config/sync-overrides.yaml
 # Entradas:  - path: <ruta> / motivo / fecha / alcance: satelite|generico
-        echo "    ⏭️ Omitido por personalización local sin declarar: $label"
 is_declared_override() {
     local rel="$1" manifest="$TARGET_PROJECT/.agents/config/sync-overrides.yaml"
     [ -f "$manifest" ] || return 1
