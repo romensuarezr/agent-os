@@ -176,11 +176,19 @@ try:
 except Exception:
     print("")' "$DELIB_ACTIVE_FILE" 2>/dev/null || echo "")
   if [ "$DELIB_VERDICT_PRE" = "SIN_REVISOR" ]; then
-    RED='\033[0;31m'
-    NC='\033[0m'
-    echo -e "${RED}❌ CIERRE BLOQUEADO (T-287): deliberation ${DELIB_ACTIVE_FILE} con veredicto SIN_REVISOR.${NC}" >&2
-    echo -e "${RED}   Sin revisor no hay cierre en régimen desatendido: parada a humano, sin tocar sprint ni task file.${NC}" >&2
-    exit 1
+    # Override declarado (T-289): con --override-reason no vacío la guardia
+    # previa no bloquea; el bypass se registra en la compuerta de diff (§1a
+    # inferior), que vuelve a dar SIN_REVISOR. Sin motivo, bloqueo intacto.
+    _override_trimmed="$(printf '%s' "$OVERRIDE_REASON" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+    if [ -z "$_override_trimmed" ]; then
+      RED='\033[0;31m'
+      NC='\033[0m'
+      echo -e "${RED}❌ CIERRE BLOQUEADO (T-287): deliberation ${DELIB_ACTIVE_FILE} con veredicto SIN_REVISOR.${NC}" >&2
+      echo -e "${RED}   Sin revisor no hay cierre en régimen desatendido: parada a humano, sin tocar sprint ni task file.${NC}" >&2
+      echo -e "${RED}   Usa --override-reason \"<motivo>\" para autorizar el cierre (queda en bypass-ledger.jsonl).${NC}" >&2
+      exit 1
+    fi
+    echo "⚠️  Deliberation SIN_REVISOR con override declarado: el bypass se registrará en la compuerta de diff."
   fi
 fi
 
