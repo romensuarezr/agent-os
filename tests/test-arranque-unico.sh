@@ -37,5 +37,8 @@ ok "T10 ningún documento de arranque repite checks"
   && ok "T11 onboarding sin lectura completa ni enlace roto" || ko "T11"
 grep -q "discover-fleet" "$ROOT_DIR/.agents/templates/AGENT_ONBOARDING.project.md" \
   && ok "T12 satélite: discover-fleet condicionado, no pre-flight" || ko "T12"
+grep -q "catálogo de arranque\|Arranque único" "$ROOT_DIR/.agents/templates/AGENT_ONBOARDING.project.md" \
+  && grep -q "fleet-doctor" "$ROOT_DIR/.agents/templates/AGENT_ONBOARDING.project.md" \
+  && ok "T13 satélite deriva al catálogo y fleet-doctor con consumidor" || ko "T13"
 echo "  PASS=$PASS FAIL=$FAIL"
 [ "$FAIL" -eq 0 ]
