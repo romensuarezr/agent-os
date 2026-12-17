@@ -139,7 +139,7 @@ if mode == "plan-draft":
     print(json.dumps({"status":"ok","step":"plan-draft","task":tid,
                       "draft":draft}, ensure_ascii=False)); sys.exit(0)
 if mode == "transition":
-    # Transición de estado: actualiza sprint file y roadmap en el mismo script.
+    # Transición de estado: solo el sprint file (única fuente, T-296).
     tid, to = arg_value("--transition"), arg_value("--to")
     if not tid or to not in ("done", "pending"):
         print(json.dumps({"status":"error","detail":"uso: --transition T-XXX --to done|pending"})); sys.exit(1)
@@ -162,12 +162,6 @@ if mode == "transition":
         if changed: break
     if not changed:
         print(json.dumps({"status":"error","detail":f"{tid} no está en ningún sprint"})); sys.exit(1)
-    roadmap = os.path.join(root, "roadmap.md")
-    if os.path.isfile(roadmap):
-        text = open(roadmap).read()
-        note = f"<!-- {tid}: {to} -->"
-        if note not in text:
-            with open(roadmap, "a") as f: f.write(note + "\n")
     ledger = os.path.join(root, ".agents/context/sprint-ledger.jsonl")
     os.makedirs(os.path.dirname(ledger), exist_ok=True)
     with open(ledger, "a") as f:

@@ -420,6 +420,11 @@ if [[ -z "$TASK_ID" || -z "$MODEL" || ( -z "$PROMPT_FILE" && -z "$INSTRUCTION" )
     exit 1
 fi
 
+# T-296: el worker no recibe la skill del coordinador (32 KB); perfil coder.
+if [[ "$SKILL_NAME" == "orchestrator" ]]; then
+    echo "{\"status\":\"SKILL_COORDINATOR_FORBIDDEN\",\"skill\":\"orchestrator\",\"exit_code\":23}"
+    exit 23
+fi
 # Resolución y validación de --skill
 if [[ -n "$SKILL_NAME" ]]; then
     SKILL_FILE="$REPO_ROOT/.agents/skills/${SKILL_NAME}/SKILL.md"
@@ -665,7 +670,7 @@ for f in "${TASK_FILES[@]}"; do
         break
     fi
 done
-if [[ -n "$TASK_FILE" && -f "$TASK_FILE" ]]; then
+if [[ -n "$TASK_FILE" && -f "$TASK_FILE" && "$INSTRUCTION" != *"Caja de archivos"* ]]; then
     task_content=$(cat "$TASK_FILE")
     if [[ -n "$PROMPT" ]]; then
         PROMPT="$PROMPT"$'\n'"$task_content"
@@ -683,6 +688,11 @@ if [[ -n "$INSTRUCTION" ]]; then
     fi
 fi
 
+if [[ -z "$SKILL_NAME" && -f "$REPO_ROOT/.agents/profiles/coder.md" ]]; then
+    # Perfil coder en extracto (titulares y reglas), no documento entero.
+    CODER_EXTRACT=$(grep -E "^#|^- " "$REPO_ROOT/.agents/profiles/coder.md" | head -40)
+    PROMPT="${PROMPT}"$'\n\n'"--- PERFIL CODER (extracto) ---"$'\n'"${CODER_EXTRACT}"
+fi
 if [[ -n "$SKILL_NAME" ]]; then
     SKILL_CONTENT=$(cat "$SKILL_FILE")
     PROMPT="${PROMPT}"$'\n\n'"--- SKILL: ${SKILL_NAME} ---"$'\n'"${SKILL_CONTENT}"$'\n'"--- FIN SKILL ---"$'\n'

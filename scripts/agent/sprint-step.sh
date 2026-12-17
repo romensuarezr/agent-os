@@ -461,13 +461,18 @@ print(json.dumps({"status":"ok","step":"production-report","models":rows},
 PYEOF
 }
 
+QUIET=false
 ARGS=()
-for a in "$@"; do case "$a" in --json|--quiet) ;; *) ARGS+=("$a");; esac; done
+for a in "$@"; do case "$a" in --json) ;; --quiet) QUIET=true;; *) ARGS+=("$a");; esac; done
 set -- "${ARGS[@]:-}"
 STEP="${1:-}"; [ $# -gt 0 ] && shift
 case "$STEP" in
   model-auto)
     out=$(model_auto "${1:-code}") || fail "model-auto sin candidato"
+    if [ "$QUIET" = true ]; then
+      model=$(printf '%s' "$out" | python3 -c 'import json,sys; print(json.load(sys.stdin)["model"])')
+      ok ",\"model\":\"$model\""
+    fi
     ok ",\"detail\":$out" ;;
   evaluate|dispatch|close|merge-close|amplify-box)
     TASK="${1:-}"; [ -n "$TASK" ] || fail "falta task-id"; shift

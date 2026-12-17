@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   # T-290: solo el runner unificado (conteo > 0). Sin duplicar lo que ya
   # corre en agent-os-hygiene.yml en main: job "Control Plane"
