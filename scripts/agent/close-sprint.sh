@@ -418,10 +418,16 @@ if [ "$CREATE_RELEASE" = true ]; then
       capture && /^## \[/ { capture=0 }
       capture { print }
     ' "$CHANGELOG" > "$NOTES_TMP" 2>/dev/null || true
-    if [ -s "$NOTES_TMP" ]; then
-      gh release create "v$REL_VER" --title "v$REL_VER" --notes-file "$NOTES_TMP" || echo "⚠️  No se pudo crear la release v$REL_VER (¿push pendiente?)."
+    # T-293: release solo sobre el SHA pusheado en origin/main.
+    # shellcheck source=scripts/agent/lib/release-notes.sh
+    source "$SCRIPT_DIR/lib/release-notes.sh"
+    TARGET_SHA=$(release_target_sha "$ROOT") || TARGET_SHA=""
+    if [ -z "$TARGET_SHA" ]; then
+      echo "⚠️  Release v$REL_VER bloqueada: HEAD no está en origin/main."
+    elif [ -s "$NOTES_TMP" ]; then
+      gh release create "v$REL_VER" --target "$TARGET_SHA" --title "v$REL_VER" --notes-file "$NOTES_TMP" || echo "⚠️  No se pudo crear la release v$REL_VER."
     else
-      gh release create "v$REL_VER" --title "v$REL_VER" --generate-notes || echo "⚠️  No se pudo crear la release v$REL_VER (¿push pendiente?)."
+      gh release create "v$REL_VER" --target "$TARGET_SHA" --title "v$REL_VER" --generate-notes || echo "⚠️  No se pudo crear la release v$REL_VER."
     fi
     rm -f "$NOTES_TMP"
   fi

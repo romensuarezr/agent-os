@@ -747,10 +747,16 @@ if [ "$CREATE_RELEASE" = true ]; then
         log "  ℹ️  La release $TAG_NAME ya existe en GitHub."
         RELEASE_URL="$(gh release view "$TAG_NAME" --json url -q .url 2>/dev/null || true)"
       else
-        if [ -s "$NOTES_TMP" ]; then
-          RELEASE_URL="$(gh release create "$TAG_NAME" --title "$TAG_NAME" --notes-file "$NOTES_TMP" 2>/dev/null || true)"
+        # T-293: release solo sobre el SHA pusheado en origin/main.
+        # shellcheck source=scripts/agent/lib/release-notes.sh
+        source "$SCRIPT_DIR/lib/release-notes.sh"
+        TARGET_SHA=$(release_target_sha "$ROOT") || TARGET_SHA=""
+        if [ -z "$TARGET_SHA" ]; then
+          log "  ⚠️  Release $TAG_NAME bloqueada: HEAD no está en origin/main."
+        elif [ -s "$NOTES_TMP" ]; then
+          RELEASE_URL="$(gh release create "$TAG_NAME" --target "$TARGET_SHA" --title "$TAG_NAME" --notes-file "$NOTES_TMP" 2>/dev/null || true)"
         else
-          RELEASE_URL="$(gh release create "$TAG_NAME" --title "$TAG_NAME" --generate-notes 2>/dev/null || true)"
+          RELEASE_URL="$(gh release create "$TAG_NAME" --target "$TARGET_SHA" --title "$TAG_NAME" --generate-notes 2>/dev/null || true)"
         fi
         log "  ✅ Release publicada en GitHub: ${RELEASE_URL:-$TAG_NAME}"
       fi
