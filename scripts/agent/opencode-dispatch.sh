@@ -679,6 +679,11 @@ if [[ -n "$TASK_FILE" && -f "$TASK_FILE" && "$INSTRUCTION" != *"Caja de archivos
     fi
 fi
 
+# T-297: planificación única. Si la instrucción ya trae el contrato y
+# además el prompt base lo contiene, no se inyecta dos veces.
+if [[ -n "$INSTRUCTION" && "$PROMPT" == *"Caja de archivos"* && "$INSTRUCTION" == *"Caja de archivos"* ]]; then
+    INSTRUCTION="${INSTRUCTION#*Caja de archivos}"
+fi
 # Si se pasa --instruction, añadir literalmente su texto
 if [[ -n "$INSTRUCTION" ]]; then
     if [[ -n "$PROMPT" ]]; then
