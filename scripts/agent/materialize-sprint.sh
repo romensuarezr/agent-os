@@ -78,6 +78,8 @@ sprint_md = f"""# Sprint {num} — {title}
 |---|---|---|---|
 {chr(10).join(decision_rows) or '| (sin decisiones) | | | |'}
 """
+if p.get("issue"):
+    sprint_md = sprint_md.replace("## Objetivo", f"Fuente: issue #{p['issue']}\n\n## Objetivo", 1)
 research_md = research if research.strip().startswith("#") else f"# Sprint {num} — Research\n\n{research}\n"
 
 def task_md(t):
