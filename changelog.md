@@ -9,6 +9,119 @@ Historial de cambios y releases del núcleo de Agent OS.
 4. **Única fuente de verdad**: `changelog.md` es la única fuente canónica de versiones; no se duplica la versión estática en ningún otro archivo.
 5. **Breaking Changes**: Los cambios breaking incrementan `MAJOR` (ej. `2.0.0`), documentándose con su correspondiente ADR en `docs/adrs/`.
 
+## [1.50.0] — sprint-55 — 2026-12-17
+
+### ✨ Features
+
+- feat(T-297): cierre de tarea T-297 [override: deliberación SIN_REVISOR; entrega hecha con el operador y mergeada por él en PR #83 con CI 5/5]
+- feat(T-297): satélite al catálogo único y huecos a idea-inbox
+- feat(T-297): discover-fleet condicionado en plantilla de satélite
+- feat(T-297): onboarding y coordinator-boot derivan al catálogo único
+- feat(T-297): completar arranque único tras auditoría
+- feat(T-297): planificación y arranque únicos
+- feat(T-296): cierre de tarea T-296 [override: deliberación SIN_REVISOR; entrega hecha con el operador y mergeada por él en PR #82 con CI 5/5]
+- feat(T-296): estados en un solo sitio y salidas con consumidor
+- feat(T-296): worker sin skill del coordinador y model-auto quiet
+- feat(T-295): cierre de tarea T-295 [override: deliberación SIN_REVISOR; entrega hecha con el operador y mergeada por él en PR #81 con CI 5/5]
+- feat(T-295): completar planning determinista tras auditoría
+- feat(T-295): planning y arranque deterministas
+- feat(T-294): cierre de tarea T-294 [override: deliberación SIN_REVISOR; entrega hecha con el operador y mergeada por él en PR #80 con CI 5/5]
+- feat(T-294): sprint-step completo y anotaciones de producción por rol
+- feat(T-294): sprint-step.sh con guardia de rol, ledger y model-auto en escalera
+- feat(T-293): cierre de tarea T-293 [override: deliberación SIN_REVISOR; entrega hecha con el operador y mergeada por él en PR #79 con CI verde]
+- feat(T-293): release determinista con rango validado, dedup y target por SHA
+- feat(T-292): cierre de tarea T-292 [override: deliberación SIN_REVISOR; entrega hecha con el operador y mergeada por él en PR #78 con CI 5/5]
+- feat(T-292): sync honesto, exit parcial, last-sync bloqueante y backup preventivo
+- feat(T-291): cierre de tarea T-291 [override: deliberación SIN_REVISOR; entrega hecha con el operador y mergeada por él en PR #77 con CI 5/5]
+- feat(T-291): redacción obligatoria, sufijos sensibles con prefijo público e ignores justificados
+- feat(T-289): cierre de tarea T-289 [override: deliberación SIN_REVISOR; aprobación del operador registrada; entrega verificada en PR #73 con CI 5/5]
+- feat(T-289): job Sprint planning gate en CI sobre el sprint activo
+- feat(T-289): fix close-task-override test to cd into temp repo
+- feat(T-289): commit changes to close-task.sh and validate-sprint-planning.sh
+- feat(T-289): add missing test files for worktree-dispatch, validate-sprint-planning, and close-task-override
+- feat(T-289): agrega log-bypass.sh, validate-sprint-planning.sh y test suites
+- feat(guard): juez desacoplado desde base protegida y strict real (T-288)
+- feat(idea-capture): tests/test-capture-idea.sh
+- feat(idea-capture): .agents/skills/idea-capture/SKILL.md
+- feat(idea-capture): scripts/agent/capture-idea.sh
+- feat(idea-capture): templates/workflows/idea.md
+- feat(guard): mocks/overrides solo en test-mode, cierre con juez y caja acotada (T-287)
+- feat(T-290): runner Python con conteo de tests >0 e inventario único de suites
+- feat(bench): model-benchmark por tipo de tarea, tabla en routing-policy (T-294 adelantada)
+- feat(T-286): cierre de tarea T-286
+- feat(merge): ruta única a main y merge-conditional ligado a SHA (T-286) (#62)
+- feat(T-285): cierre de tarea T-285
+- feat(orchestrator): delegación vía arnés con modelo del inventario (T-285) (#54)
+
+### 🐛 Bug Fixes
+
+- fix: PREV_TAG sin asignar e informe final de sprint determinista
+- fix(T-296): test sin borrar ledger y T3 real
+- fix(T-295): restaurar bits ejecutables de scripts de planning
+- fix(T-293): fixtures copian release-notes.sh y bootstrap sin tags acotado
+- fix(T-293): restaurar bits ejecutables de scripts de release
+- fix(T-291): restaurar bit ejecutable de security-scan.sh
+- fix(T-289): stagear el sprint file antes del check Nada en stage
+- fix(T-289): la guardia previa SIN_REVISOR respeta --override-reason con motivo
+- fix(T-289): suite worktree-dispatch aislada del repo y del disco; check 36 con --reason
+- fix(idea-capture): tests/test-capture-idea.sh
+- fix(idea-capture): scripts/agent/capture-idea.sh
+- fix(idea-capture): .agents/skills/idea-capture/SKILL.md
+- fix(idea-capture): .agents/rules/global/mvp-focus-redirect.md
+- fix(ci): runner unificado sin duplicar jobs de main, dedup por ruta (T-290)
+- fix(dispatch): definir log() antes de las guardias de sprint
+
+### 📚 Documentación
+
+- docs(mvp): refuerzo test y evidencia
+- docs(idea-inbox): compuerta de lanzamiento MVP tracker
+- docs(rules): prueba de foco en mvp-focus-redirect
+- docs(tasks): consolida caja y criterios de T-289 (override declarado y materialización)
+- docs(close): cierre T-288 con override declarado (SIN_REVISOR)
+- docs(inventory): actualiza gratuitos de OpenCode — 78 visibles / 65 free, +7 FreeLLMAPI (2026-12-16)
+- docs(rules): caveman deriva a skill idea-capture
+- docs: mover idea a idea-inbox
+- docs(idea-inbox): adaptadores de harness
+- docs(ideas): adaptadores de harness
+- docs(tasks): herramientas de cauce en T-289
+- docs(tasks): override declarado en T-289
+- docs(tasks): sellar T-286b en el sprint 55 (fixture status CheckRun)
+- docs(sprint-55): corregir registro T-294..T-297 (#61)
+- docs(tasks): ampliar T-294 con la auditoría de tokens del coordinador (#60)
+- docs(inventory): reprobe de modelos gratuitos — 37 tool_ok, 0 sin probe
+- docs(tasks): T-294 sprint-step.sh, transiciones deterministas del coordinador (#59)
+- docs(tasks): sellar en la base la ampliación de caja de T-285 (test-orchestration-delegation) (#56)
+- docs(tasks): caja y criterios de la compuerta de materialización en T-289 (#55)
+- docs(sprint): planificar Sprint 55 — endurecimiento del core, compuertas, CI y delegación (#53)
+- docs(orchestrator): registrar T-285 (delegación vía arnés) y sprint-55 en el cierre del 54
+
+### 🔧 Mantenimiento
+
+- chore(bypass): registra override de cierre T-297 en el ledger (T-297)
+- chore(bypass): registra override de cierre T-296 en el ledger (T-296)
+- chore(bypass): registra override de cierre T-295 en el ledger (T-295)
+- chore(bypass): registra override de cierre T-294 en el ledger (T-294)
+- chore(bypass): registra override de cierre T-293 en el ledger (T-293)
+- chore(bypass): registra override de cierre T-292 en el ledger (T-292)
+- chore(bypass): registra override de cierre T-291 en el ledger (T-291)
+- chore(sprint-55): registro T-294..T-297 en tabla y ampliación escalera de modelos en T-294
+- chore(bypass): registra override de cierre T-289 en el ledger (T-289)
+- chore(bypass): registra override de cierre T-288 en el ledger (T-288)
+- chore: archive sprint-54 [v1.49.0]
+
+### 📦 Otros
+
+- ci(T-296): ignorar docs y markdown en el trigger de hygiene
+- ci(T-296): dedup de workflows con concurrency y sin repeticiones
+- test(T-292): exit parcial 3 es el contrato honesto con omisiones
+- test(T-291): fixture de ignore con formato justificado
+- test(rules): prueba de foco
+- --task-id (T-287)
+- --task-id (T-290)
+- --task-id (T-286b)
+- test(merge): fixture con status real de CheckRun + caso legacy (T-286b)
+- test(orchestrator): suite determinista de delegación y enrutamiento (T-285) (#57)
+
 ## [1.49.0] — sprint-54 — 2026-12-15
 
 ### ✨ Features
@@ -2518,6 +2631,7 @@ Historial de cambios y releases del núcleo de Agent OS.
   - `inventory-check.sh` y `update-mvp-tracker.sh`.
 - **Workflows Base**: `session-start.md`, `session-close.md`, `sprint-planning.md`, `changelog.md`, `honesto.md`.
 
+[1.50.0]: https://github.com/romensuarezr/agent-os/compare/v1.49.0...v1.50.0
 [1.49.0]: https://github.com/romensuarezr/agent-os/compare/v1.41.0...v1.49.0
 [1.48.0]: https://github.com/romensuarezr/agent-os/compare/v1.41.0...v1.48.0
 [1.47.0]: https://github.com/romensuarezr/agent-os/compare/v1.41.0...v1.47.0

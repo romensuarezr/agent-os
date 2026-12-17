@@ -95,6 +95,10 @@ skills:
     scope: universal
     description: Judge independiente (Ralph Loop) para validación desacoplada mediante
       verify-goal.sh y diffs.
+  idea-capture:
+    scope: universal
+    description: Captura ideas fuera de foco a docs/idea-inbox/ con capture-idea.sh
+      y sigue con la tarea activa.
   idea-validator:
     scope: universal
     description: Filtro de viabilidad objetiva para docs/idea-inbox/ con veredicto
