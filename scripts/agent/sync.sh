@@ -319,7 +319,20 @@ fi
 is_declared_override() {
     local rel="$1" manifest="$TARGET_PROJECT/.agents/config/sync-overrides.yaml"
     [ -f "$manifest" ] || return 1
-    grep -qE "^[[:space:]]*-?[[:space:]]*path:[[:space:]]*${rel}[[:space:]]*$" "$manifest"
+    local line declared
+    while IFS= read -r line || [ -n "$line" ]; do
+        case "$line" in
+            *path:*) ;;
+            *) continue ;;
+        esac
+        declared="${line#*path:}"
+        declared="${declared#"${declared%%[![:space:]]*}"}"
+        declared="${declared%"${declared##*[![:space:]]}"}"
+        declared="${declared%\"}"; declared="${declared#\"}"
+        declared="${declared%\'}"; declared="${declared#\'}"
+        [ "$declared" = "$rel" ] && return 0
+    done < "$manifest"
+    return 1
 }
 
 sync_file() {
