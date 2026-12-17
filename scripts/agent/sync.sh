@@ -384,6 +384,10 @@ sync_file() {
     fi
 
     if [ "$FORCE" = true ]; then
+        if is_declared_override "${dst#"$TARGET_PROJECT/"}"; then
+            echo "    [override declarado] $label (respetado incluso con --force)"
+            return 0
+        fi
         # T-292: backup preventivo de la personalización local.
         cp "$dst" "$dst.bak-sync-$(date -u +%Y%m%dT%H%M%SZ)"
         cp "$src" "$dst"
