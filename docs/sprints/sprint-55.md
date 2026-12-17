@@ -11,7 +11,7 @@
 | T-286b | Fixture de merge-conditional con `status` real de CheckRun (regresión del parser de T-286) | S | ✅ Hecho | T-286 | `.agents/tasks/task-286b.md` |
 | T-287 | Revisor y cierre no autoaprobables: `--mock` y overrides solo en test-mode registrado; `close-task.sh` con verificación previa de juez, sin `git add -A` ciego y `SIN_REVISOR` bloqueante | M | ✅ Hecho | T-286 | `.agents/tasks/task-287.md` |
 | T-288 | Juez desacoplado desde la base protegida (`origin/main`) y `--strict` real en `verify-goal.sh` (rechazo de omisiones, diff vacío = FAIL, escáner ausente = FAIL) | M | ✅ Hecho | T-287 | `.agents/tasks/_archived/task-288.md` |
-| T-289 | Registro obligatorio de bypasses en `bypass-ledger.jsonl`, despacho con sprint obligatorio y `rm -rf` acotado exclusivamente a subdirectorios de `.worktrees/` | M | ⬜ Pendiente | T-288 | `.agents/tasks/task-289.md` |
+| T-289 | Registro obligatorio de bypasses en `bypass-ledger.jsonl`, despacho con sprint obligatorio y `rm -rf` acotado exclusivamente a subdirectorios de `.worktrees/` | M | ✅ Hecho | T-288 | `.agents/tasks/task-289.md` |
 | T-290 | Runner Python con conteo de tests >0 e inventario único de suites; corregir `test_web_compliance_geo.py` sin punto de entrada | S | ✅ Hecho | — | `.agents/tasks/task-290.md` |
 | T-291 | Escáner de seguridad con redacción estricta (`lib/redact.sh`), detección de secretos sin exenciones ciegas de prefijo e ignores estructurados con motivo y caducidad | M | ⬜ Pendiente | T-290 | `.agents/tasks/task-291.md` |
 | T-292 | Sincronización honesta: `sync.sh` con exit parcial honesto, ledger no adelantado falsamente y backup preventivo de configuraciones locales | M | ⬜ Pendiente | T-291 | `.agents/tasks/task-292.md` |
