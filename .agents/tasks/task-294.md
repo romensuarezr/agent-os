@@ -143,3 +143,13 @@ reescribir la deliberación, usar routers agregados— no están
 cubiertas por el sprint. Candidatas a valorar en esta tarea o en
 backlog: guardia de rol, deliberación inmutable, despacho
 idempotente y modelo concreto obligatorio en el dispatcher.
+
+## Ampliación (2026-12-17): desempeño en producción anotado por roles
+
+Documento separado del benchmark de probe:
+`.agents/config/model-production.yaml`. Cada rol anota trabajo real con
+`sprint-step.sh annotate-model` (modelo, rol, tarea, tipo, score 1-5,
+outcome, nota de qué se le mandó). `model-auto` lo tiene en cuenta
+(≥2 notas: media ≤2 demueve, ≥4 promueve) y `production-report` compara
+rango en benchmark contra media en producción. Caja ampliada con ese
+archivo.
