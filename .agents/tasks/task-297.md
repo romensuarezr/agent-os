@@ -12,6 +12,7 @@ Criterios con test por pieza.
 - .agents/workflows/session-start.md
 - AGENTS.md
 - .agents/AGENT_ONBOARDING.md
+- .agents/templates/AGENT_ONBOARDING.project.md
 - .agents/rules/global/coordinator-boot.md
 - .agents/profiles/coordinator.md
 - scripts/agent/opencode-dispatch.sh

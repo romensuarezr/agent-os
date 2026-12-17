@@ -35,5 +35,7 @@ done
 ok "T10 ningún documento de arranque repite checks"
 ! grep -q "Lee \[AGENTS.md\](AGENTS.md) completo" "$ROOT_DIR/.agents/AGENT_ONBOARDING.md" \
   && ok "T11 onboarding sin lectura completa ni enlace roto" || ko "T11"
+grep -q "discover-fleet" "$ROOT_DIR/.agents/templates/AGENT_ONBOARDING.project.md" \
+  && ok "T12 satélite: discover-fleet condicionado, no pre-flight" || ko "T12"
 echo "  PASS=$PASS FAIL=$FAIL"
 [ "$FAIL" -eq 0 ]
