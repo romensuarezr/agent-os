@@ -46,7 +46,7 @@ class TestSecurityScan(unittest.TestCase):
         # Create .security-scan-ignore file
         ignore_file = os.path.join(self.tmpdir, ".security-scan-ignore")
         with open(ignore_file, "w") as f:
-            f.write("Component2.tsx\n")
+            f.write("Component2.tsx # fixture de test (expira: 2027-06-30)\n")
 
         # Create a .tsx file with inline security-scan-ignore comment on the same line
         self.tsx_inline_same_line = os.path.join(self.tmpdir, "Component3.tsx")

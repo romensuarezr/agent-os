@@ -28,6 +28,8 @@ patrones genéricos sin exenciones laxas por prefijo, y estructurar el formato d
 - `scripts/agent/security-scan.sh`
 - `tests/validate-control-plane.sh`
 - `tests/fixtures/security/`
+- `tests/test-security-scan.sh`
+- `.security-scan-ignore`
 - `.agents/tasks/task-291.md`
 
 ## Dependencias

@@ -164,12 +164,31 @@ else:
     ignore_file = os.path.join(os.path.dirname(target_path) or ".", ".security-scan-ignore")
 
 ignore_rules = []
+ignore_errors = []
+# T-291: formato exigido `ruta:regla # justificación (expira: YYYY-MM-DD)`.
+# Ignore sin justificación, sin caducidad o expirado = fallo del escaneo,
+# nunca exención silenciosa.
+import datetime
+IGNORE_RE = re.compile(r"^(?P<pat>.+?)\s+#\s+(?P<why>.+?)\s+\(expira:\s*(?P<exp>\d{4}-\d{2}-\d{2})\)\s*$")
 if os.path.isfile(ignore_file):
     with open(ignore_file, "r", encoding="utf-8", errors="ignore") as igf:
         for raw_ig in igf:
             ig = raw_ig.strip()
-            if ig and not ig.startswith("#"):
-                ignore_rules.append(ig)
+            if not ig or ig.startswith("#"):
+                continue
+            m = IGNORE_RE.match(ig)
+            if not m:
+                ignore_errors.append(f"ignore sin formato ruta:regla # justificación (expira: YYYY-MM-DD): {ig}")
+                continue
+            try:
+                exp = datetime.date.fromisoformat(m.group("exp"))
+            except ValueError:
+                ignore_errors.append(f"ignore con caducidad inválida: {ig}")
+                continue
+            if exp < datetime.date.today():
+                ignore_errors.append(f"ignore expirado el {exp.isoformat()}: {ig}")
+                continue
+            ignore_rules.append(m.group("pat").strip())
 
 def is_ignored(f_path_val, line_text, rule_id, prev_line_text=""):
     """
@@ -225,9 +244,19 @@ PUBLIC_ENV_PATTERNS = [
      "EXPOSED_SECRET_CLIENT", "CRITICAL", "Secreto explícitamente exportado al cliente (no es NEXT_PUBLIC)"),
     (r"\bprocess\.env\.(SECRET|PRIVATE_KEY|CLEAR_TEXT)\b",
      "EXPOSED_SECRET_REF_CLIENT", "CRITICAL", "Referencia a secreto que podría filtrarse al bundle"),
-    # Las siguientes variables son públicas por diseño en Next.js/Vite, NO son secrets
-    # Ej: NEXT_PUBLIC_API_KEY, NEXT_PUBLIC_CHATWOOT_WEBSITE_TOKEN, NEXT_PUBLIC_CF_ACCOUNT_ID
+    # T-291: el prefijo público no exime sufijos sensibles. Una variable
+    # NEXT_PUBLIC_*SERVICE_ROLE_KEY / *SECRET* / *PRIVATE* se publica en el
+    # bundle del cliente igual que cualquier NEXT_PUBLIC_*: es fuga, no diseño.
+    (r"\b(NEXT_PUBLIC_|VITE_|REACT_APP_|PUBLIC_)[A-Z0-9_]*(SERVICE_ROLE|SECRET|PRIVATE|CLEAR_TEXT)[A-Z0-9_]*\b",
+     "EXPOSED_SECRET_PUBLIC_PREFIX", "CRITICAL", "Sufijo sensible con prefijo público: se publica en el bundle del cliente"),
 ]
+
+# T-291: redacción obligatoria de snippets. Ningún hallazgo imprime el
+# valor: se enmascara todo literal entrecomillado y todo token largo.
+def redact_snippet(text):
+    text = re.sub(r"(['\"])[^'\"]{4,}\1", r"\1<redacted>\1", text)
+    text = re.sub(r"\b[A-Za-z0-9_\-]{24,}\b", "<redacted>", text)
+    return text
 
 # C. Políticas CSP inseguras
 CSP_PERMISSIVE = [
@@ -277,7 +306,7 @@ for f_path in files_to_scan:
                     "severity": sev,
                     "file": f_path,
                     "line": idx,
-                    "snippet": clean_line[:120],
+                    "snippet": redact_snippet(clean_line[:120]),
                     "description": desc
                 })
 
@@ -289,7 +318,7 @@ for f_path in files_to_scan:
                     "severity": sev,
                     "file": f_path,
                     "line": idx,
-                    "snippet": clean_line[:120],
+                    "snippet": redact_snippet(clean_line[:120]),
                     "description": desc
                 })
 
@@ -301,7 +330,7 @@ for f_path in files_to_scan:
                     "severity": sev,
                     "file": f_path,
                     "line": idx,
-                    "snippet": clean_line[:120],
+                    "snippet": redact_snippet(clean_line[:120]),
                     "description": desc
                 })
 
@@ -313,7 +342,7 @@ for f_path in files_to_scan:
                     "severity": sev,
                     "file": f_path,
                     "line": idx,
-                    "snippet": clean_line[:120],
+                    "snippet": redact_snippet(clean_line[:120]),
                     "description": desc
                 })
 
@@ -377,7 +406,7 @@ if not skip_tools:
                             "severity": norm_sev,
                             "file": item.get("path", target_path),
                             "line": item.get("start", {}).get("line", 1),
-                            "snippet": extra.get("message", "")[:120],
+                            "snippet": redact_snippet(extra.get("message", "")[:120]),
                             "description": f"Semgrep finding: {item.get('check_id')}"
                         })
                 except Exception:
@@ -417,6 +446,16 @@ if not skip_tools:
 # ==============================================================================
 # 5. SALIDA Y CÁLCULO DE CÓDIGOS DE FINALIZACIÓN
 # ==============================================================================
+for _ie in ignore_errors:
+    findings.append({
+        "rule": "IGNORE_INVALIDO",
+        "severity": "CRITICAL",
+        "file": ignore_file,
+        "line": 1,
+        "snippet": redact_snippet(_ie[:120]),
+        "description": "Ignore de .security-scan-ignore sin justificación/caducidad válida o expirado (T-291)"
+    })
+
 sev_counts = {"CRITICAL": 0, "HIGH": 0, "MED": 0, "LOW": 0}
 for f in findings:
     sev = f.get("severity", "LOW")
