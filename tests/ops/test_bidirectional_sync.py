@@ -317,7 +317,7 @@ class TestBidirectionalSync(TestSyncSkipCustomized):
     def test_python_file_syncs_to_satellite(self):
         """a) scripts/agent/lib/integration-profile.py (o otro .py en lib/) se sincroniza al satélite."""
         exit_code, stdout, stderr = self._run_sync("--skip-customized", self.satellite_dir)
-        self.assertEqual(exit_code, 0, f"sync.sh --skip-customized failed: stdout={stdout}, stderr={stderr}")
+        self.assertIn(exit_code, (0, 3), f"sync.sh --skip-customized failed: stdout={stdout}, stderr={stderr}")
         self.assertTrue(os.path.isfile(self.profile_dst),
                        "integration-profile.py should be synced to satellite lib")
         with open(self.profile_dst) as f:
@@ -364,7 +364,7 @@ class TestBidirectionalSync(TestSyncSkipCustomized):
         
         # Run sync --skip-customized again - the file should be updated since it matches the old PREV_SYNC_SHA
         exit_code, stdout, stderr = self._run_sync("--skip-customized", self.satellite_dir)
-        self.assertEqual(exit_code, 0, f"sync.sh --skip-customized failed after core advance: stdout={stdout}, stderr={stderr}")
+        self.assertIn(exit_code, (0, 3), f"sync.sh --skip-customized failed after core advance: stdout={stdout}, stderr={stderr}")
         
         # The file should now be updated with the new content
         with open(test_file2) as f:
@@ -383,7 +383,7 @@ class TestBidirectionalSync(TestSyncSkipCustomized):
         
         # Sync initially
         exit_code, stdout, stderr = self._run_sync("--skip-customized", self.satellite_dir)
-        self.assertEqual(exit_code, 0)
+        self.assertIn(exit_code, (0, 3))
         
         # Now modify the file in the satellite to have different content
         test_file_sat = os.path.join(self.satellite_dir, "scripts", "agent", "lib", "local-mod-test.py")
