@@ -791,7 +791,10 @@ if [ "$DRY_RUN" = false ]; then
                 esac
                 if [ "$in_active" = true ]; then
                     rel="$mline"
-                    [ "$mline" = "scripts/agent/assets-manifest.txt" ] && rel=".agents/context/assets-manifest.txt"
+                    case "$mline" in
+                        scripts/agent/assets-manifest.txt) rel=".agents/context/assets-manifest.txt" ;;
+                        .agents/rules/global/*) rel=".agents/rules/$(basename "$mline")" ;;
+                    esac
                     if [ -e "$TARGET_PROJECT/$rel" ]; then echo "$mline"; fi
                 fi
             done < "$AGENT_OS_PATH/scripts/agent/assets-manifest.txt"
