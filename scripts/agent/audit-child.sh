@@ -343,6 +343,45 @@ else
 fi
 
 # ------------------------------------------------------------------------------
+# Check 7: Activos del manifiesto presentes en el satélite
+# El manifiesto vive en .agents/context/assets-manifest.txt tras la sync.
+# Mapeo de rutas core -> satélite: reglas globales se aplanan a
+# .agents/rules/ y el propio manifiesto a .agents/context/.
+# ------------------------------------------------------------------------------
+echo ""
+echo "▶ 7. Activos del manifiesto (assets-manifest)..."
+MANIFEST_COPY="$TARGET_DIR/.agents/context/assets-manifest.txt"
+if [ ! -f "$MANIFEST_COPY" ]; then
+    echo "  ⚠️  [MANIFIESTO] No existe .agents/context/assets-manifest.txt en el satélite."
+    WARN_COUNT=$((WARN_COUNT + 1))
+else
+    MISSING_ASSETS=()
+    in_active=false
+    while IFS= read -r line || [ -n "$line" ]; do
+        line=$(echo "$line" | xargs)
+        if [ "$line" = "[active]" ]; then in_active=true; continue; fi
+        if [[ "$line" =~ ^\[.*\]$ ]]; then in_active=false; continue; fi
+        [ "$in_active" = true ] || continue
+        [ -n "$line" ] || continue
+        case "$line" in
+            .agents/rules/global/*) rel=".agents/rules/$(basename "$line")" ;;
+            scripts/agent/assets-manifest.txt) rel=".agents/context/assets-manifest.txt" ;;
+            *) rel="$line" ;;
+        esac
+        [ -e "$TARGET_DIR/$rel" ] || MISSING_ASSETS+=("$rel")
+    done < "$MANIFEST_COPY"
+    if [ ${#MISSING_ASSETS[@]} -gt 0 ]; then
+        for m in "${MISSING_ASSETS[@]}"; do
+            echo "  ❌ [MANIFIESTO] Activo del manifiesto ausente en el satélite: $m"
+            CRITICAL_COUNT=$((CRITICAL_COUNT + 1))
+        done
+    else
+        echo "  ✅ [MANIFIESTO] Todos los activos del manifiesto presentes."
+        OK_COUNT=$((OK_COUNT + 1))
+    fi
+fi
+
+# ------------------------------------------------------------------------------
 # Resumen y Código de Retorno
 # ------------------------------------------------------------------------------
 echo ""
