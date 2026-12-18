@@ -6,8 +6,15 @@ Script determinista de arranque que devuelve JSON 1 línea: rol, sprint, régime
 ## Caja de archivos
 - scripts/agent/session-start.sh
 - scripts/agent/check-session.sh
+- scripts/agent/close-session.sh
+- scripts/agent/promote-to-main.sh
+- scripts/agent/git-gardener.sh
 - .agents/workflows/session-start.md
+- .agents/context/sprint-ledger.jsonl
 - tests/test-session-start.sh
+- tests/test-close-session.sh
+- tests/test-promote-to-main.sh
+- tests/test-git-gardener.sh
 
 ## Criterios
 - [ ] Script session-start.sh devuelve JSON en una línea con rol, sprint, régimen, siguiente tarea y regla de despacho — test: `bash tests/test-session-start.sh`
@@ -15,6 +22,10 @@ Script determinista de arranque que devuelve JSON 1 línea: rol, sprint, régime
 - [ ] Informe de situación y confirmación antes de trabajar — test: `bash tests/test-session-start.sh --confirm`
 - [ ] Norma única frente a la regla de 3 archivos — test: `bash tests/test-session-start.sh --single-norm`
 - [ ] Check de origin en check-session.sh consumido también por sprint-planning — test: `bash tests/test-session-start.sh --origin-check`
+- [ ] Cierre de sesión deja el árbol limpio o clasificado — test: `bash tests/test-close-session.sh --clean-tree`
+- [ ] Vuelta a main con pull tras merge sin reset duro sin declarar — test: `bash tests/test-promote-to-main.sh --no-reset`
+- [ ] Propuesta de borrado de ramas mergeadas — test: `bash tests/test-git-gardener.sh --dry-run`
+- [ ] Ledgers fuera del árbol — test: `bash tests/test-ledgers.sh --out-of-tree`
 
 ## Diseño macro aprobado en planning
 - **Sprint / Fecha**: Sprint 56 / 2026-12-18
@@ -24,3 +35,9 @@ Script determinista de arranque que devuelve JSON 1 línea: rol, sprint, régime
 
 ## Dependencias
 —
+
+## Huecos observados (criterios de aceptación)
+- Cierre de sesión con árbol limpio o clasificado → test `bash tests/test-close-session.sh --clean-tree`.
+- Vuelta a main con pull tras merge sin reset duro sin declarar → test `bash tests/test-promote-to-main.sh --no-reset`.
+- Propuesta de borrado de ramas mergeadas → test `bash tests/test-git-gardener.sh --dry-run`.
+- Ledgers fuera del árbol → test `bash tests/test-ledgers.sh --out-of-tree`.
