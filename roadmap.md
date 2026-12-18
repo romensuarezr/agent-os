@@ -124,3 +124,4 @@ OmniRoute, FreeLLMAPI u OpenCode vía tooling-advisor, con decisión
 del operador. El enrutamiento por tipo de tarea (T-294) es
 agnóstico: mecanismo en el core, tabla de modelos en la
 configuración local del satélite.
+- **Sprint 56**: Session-start Gateway, MVP Tracker Gate, Hexagonal Adapters, Deliberation, Install/Sync Refactor. 🟡 En curso. Ver `docs/sprints/sprint-56.md`.
