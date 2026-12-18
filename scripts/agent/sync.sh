@@ -470,7 +470,7 @@ fi
 if [ -d "$TARGET_SCRIPTS" ]; then
     echo "  Sincronizando scripts..."
     if [ -d "$AGENT_OS_SCRIPTS" ]; then
-        for script in "$AGENT_OS_SCRIPTS"/*.sh; do
+        for script in "$AGENT_OS_SCRIPTS"/*.sh "$AGENT_OS_SCRIPTS"/*.py; do
             [ -f "$script" ] || continue
             scname=$(basename "$script")
             sync_file "$script" "$TARGET_SCRIPTS/$scname" "script: $scname"
