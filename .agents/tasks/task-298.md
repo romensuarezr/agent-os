@@ -9,12 +9,21 @@ Script determinista de arranque que devuelve JSON 1 línea: rol, sprint, régime
 - scripts/agent/close-session.sh
 - scripts/agent/promote-to-main.sh
 - scripts/agent/git-gardener.sh
+- scripts/agent/materialize-sprint.sh
+- scripts/agent/validate-sprint-planning.sh
+- scripts/agent/opencode-dispatch.sh
+- scripts/agent/worktree-dispatch.sh
 - .agents/workflows/session-start.md
 - .agents/context/sprint-ledger.jsonl
 - tests/test-session-start.sh
 - tests/test-close-session.sh
 - tests/test-promote-to-main.sh
 - tests/test-git-gardener.sh
+- tests/test-ledgers.sh
+- tests/test-box-validation.sh
+- tests/test-sprint-regime.sh
+- tests/test-dispatch-concurrency.sh
+- tests/test-close-classify.sh
 
 ## Criterios
 - [ ] Script session-start.sh devuelve JSON en una línea con rol, sprint, régimen, siguiente tarea y regla de despacho — test: `bash tests/test-session-start.sh`
@@ -26,6 +35,10 @@ Script determinista de arranque que devuelve JSON 1 línea: rol, sprint, régime
 - [ ] Vuelta a main con pull tras merge sin reset duro sin declarar — test: `bash tests/test-promote-to-main.sh --no-reset`
 - [ ] Propuesta de borrado de ramas mergeadas — test: `bash tests/test-git-gardener.sh --dry-run`
 - [ ] Ledgers fuera del árbol — test: `bash tests/test-ledgers.sh --out-of-tree`
+- [ ] Validación determinista de la caja contra el repo al materializar y al despachar: cada archivo existe o está declarado nuevo de verdad, ningún archivo marcado nuevo ya existe, cada criterio tiene su test en la caja; si algo no cuadra, se para con el hueco literal — test: `bash tests/test-box-validation.sh --repo-check`
+- [ ] El régimen sellado en planning se escribe en la misma sección del sprint file que la compuerta de session-start comprueba, para no preguntar dos veces — test: `bash tests/test-sprint-regime.sh --single-section`
+- [ ] Si el harness de despacho da límite de concurrencia o error, parar y escalar a humano; nunca sustituir el despacho por subagente nativo de sesión sin worktree ni juez — test: `bash tests/test-dispatch-concurrency.sh --no-fallback`
+- [ ] El cierre de sesión clasifica la implementación dejada en el árbol por un agente parado y propone borrarla; no queda para el siguiente — test: `bash tests/test-close-classify.sh --propose-delete`
 
 ## Diseño macro aprobado en planning
 - **Sprint / Fecha**: Sprint 56 / 2026-12-18
