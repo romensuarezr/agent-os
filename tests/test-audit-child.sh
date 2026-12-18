@@ -105,6 +105,17 @@ create_mock_satellite() {
 echo "mock"
 EOF
   chmod +x "$target/scripts/agent/mock-tool.sh"
+  cp "$ROOT_DIR/scripts/agent/audit-child.sh" "$target/scripts/agent/audit-child.sh"
+  chmod +x "$target/scripts/agent/audit-child.sh"
+
+  # Manifesto de activos (requerido por check 7 de audit-child)
+  mkdir -p "$target/.agents/context"
+  cat << 'EOF' > "$target/.agents/context/assets-manifest.txt"
+[active]
+scripts/agent/assets-manifest.txt
+scripts/agent/mock-tool.sh
+scripts/agent/lib/detect-stack.sh
+EOF
 
   # Onboarding personalizado
   cat << 'EOF' > "$target/.agents/AGENT_ONBOARDING.md"

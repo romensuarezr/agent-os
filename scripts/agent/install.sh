@@ -856,6 +856,10 @@ fi
 
 # 12. Registrar ledger de sincronización / versión en .agents/context/last-sync.md
 mkdir -p "$TARGET_PROJECT/.agents/context"
+# Ensure assets-manifest.txt exists in .agents/context for audit-child check 7
+if [ -f "$AGENT_OS_PATH/scripts/agent/assets-manifest.txt" ]; then
+    cp "$AGENT_OS_PATH/scripts/agent/assets-manifest.txt" "$TARGET_PROJECT/.agents/context/assets-manifest.txt"
+fi
 CORE_SHA=$(git -C "$AGENT_OS_PATH" rev-parse HEAD 2>/dev/null || echo "unknown")
 CORE_VER=""
 if [ -n "$LOCAL_CANONICAL_VERSION" ]; then
