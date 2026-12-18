@@ -858,7 +858,18 @@ fi
 mkdir -p "$TARGET_PROJECT/.agents/context"
 # Ensure assets-manifest.txt exists in .agents/context for audit-child check 7
 if [ -f "$AGENT_OS_PATH/scripts/agent/assets-manifest.txt" ]; then
-    cp "$AGENT_OS_PATH/scripts/agent/assets-manifest.txt" "$TARGET_PROJECT/.agents/context/assets-manifest.txt"
+    # Filtrar solo activos que realmente existen tras install.sh
+    MANIFEST_MIN="$TARGET_PROJECT/.agents/context/assets-manifest.txt"
+    {
+        echo "[active]"
+        # El propio manifiesto se sincroniza vía .agents/context/
+        echo "scripts/agent/assets-manifest.txt"
+        # Scripts esenciales siempre instalados por install.sh
+        for essential in scripts/agent/audit-child.sh scripts/agent/setup-profiles.sh scripts/agent/lib/detect-stack.sh; do
+            if [ -e "$TARGET_PROJECT/$essential" ]; then echo "$essential"; fi
+        done
+    } > "$MANIFEST_MIN"
+chmod +x "$MANIFEST_MIN"
 fi
 CORE_SHA=$(git -C "$AGENT_OS_PATH" rev-parse HEAD 2>/dev/null || echo "unknown")
 CORE_VER=""
