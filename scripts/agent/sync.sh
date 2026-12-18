@@ -773,12 +773,35 @@ if [ "$DRY_RUN" = false ]; then
     fi
     rm -f "$NEW_LAST_SYNC"
 
+    # El manifiesto del satélite lo genera esta sync listando lo entregado:
+    # activos del manifiesto del core que existen en el satélite tras sincronizar.
+    # Así audit-child caza un activo que desaparezca después, sin falsos
+    # críticos por activos que esta sync no entrega.
     if [ -f "$AGENT_OS_PATH/scripts/agent/assets-manifest.txt" ]; then
-        if [ ! -f "$TARGET_PROJECT/.agents/context/assets-manifest.txt" ] || ! cmp -s "$AGENT_OS_PATH/scripts/agent/assets-manifest.txt" "$TARGET_PROJECT/.agents/context/assets-manifest.txt"; then
-            cp "$AGENT_OS_PATH/scripts/agent/assets-manifest.txt" "$TARGET_PROJECT/.agents/context/assets-manifest.txt"
+        NEW_MANIFEST=$(mktemp)
+        {
+            echo "[active]"
+            in_active=false
+            while IFS= read -r mline || [ -n "$mline" ]; do
+                mline=$(echo "$mline" | xargs)
+                case "$mline" in
+                    "[active]") in_active=true; continue ;;
+                    "[deprecated]") in_active=false; continue ;;
+                    ""|"#"*) continue ;;
+                esac
+                if [ "$in_active" = true ]; then
+                    rel="$mline"
+                    [ "$mline" = "scripts/agent/assets-manifest.txt" ] && rel=".agents/context/assets-manifest.txt"
+                    if [ -e "$TARGET_PROJECT/$rel" ]; then echo "$mline"; fi
+                fi
+            done < "$AGENT_OS_PATH/scripts/agent/assets-manifest.txt"
+        } > "$NEW_MANIFEST"
+        if [ ! -f "$TARGET_PROJECT/.agents/context/assets-manifest.txt" ] || ! cmp -s "$NEW_MANIFEST" "$TARGET_PROJECT/.agents/context/assets-manifest.txt"; then
+            cp "$NEW_MANIFEST" "$TARGET_PROJECT/.agents/context/assets-manifest.txt"
             echo "  Sincronizando manifiesto de assets..."
             TOUCHED_FILES+=(".agents/context/assets-manifest.txt")
         fi
+        rm -f "$NEW_MANIFEST"
     fi
 else
     echo "  [dry-run] marcas de contexto omitidas (last-sync.md, changelog.md, assets-manifest.txt)."
