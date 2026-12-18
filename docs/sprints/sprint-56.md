@@ -17,6 +17,17 @@
 - **Regla vinculante de planificación**: El PR de planning de este sprint lo mergea el operador personalmente en GitHub; el coordinador no lo mergea.
 - Research: `docs/sprints/sprint-56-research.md`.
 
+## Régimen Operativo del Sprint
+- **Régimen**: Tarea a tarea (Clásico)
+- **Orden de Carriles (DAG de dependencias)**:
+  - Carril 1: [T-298 → T-301]
+  - Carril 2: [T-299]
+  - Carril 3: [T-300]
+  - Carril 4: [T-302]
+- **Sello**: sealed (2026-12-18 19:54 UTC)
+
+<!-- sealed -->
+
 ## Ventanas de decisión
 | Decisión | Opciones | Recomendación | Decidido |
 |---|---|---|---|
