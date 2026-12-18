@@ -9,6 +9,10 @@ Script determinista de arranque que devuelve JSON 1 línea: rol, sprint, régime
 - scripts/agent/close-session.sh
 - scripts/agent/promote-to-main.sh
 - scripts/agent/git-gardener.sh
+- scripts/agent/materialize-sprint.sh
+- scripts/agent/validate-sprint-planning.sh
+- scripts/agent/opencode-dispatch.sh
+- scripts/agent/worktree-dispatch.sh
 - .agents/workflows/session-start.md
 - .agents/context/sprint-ledger.jsonl
 - tests/test-session-start.sh
