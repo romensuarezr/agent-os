@@ -6,7 +6,7 @@
 ## Tareas
 | ID | Descripción | Tamaño | Estado | Dependencias | Task file |
 |---|---|:---:|---|---|---|
-| T-298 | session-start como puerta única con evidencia | M | ⬜ Pendiente | — | `.agents/tasks/task-298.md` |
+| T-298 | session-start como puerta única con evidencia | M | ✅ Hecho | — | `.agents/tasks/task-298.md` |
 | T-299 | Compuerta de lanzamiento desde el MVP tracker | M | ⬜ Pendiente | — | `.agents/tasks/task-299.md` |
 | T-300 | Adaptadores de harness (arquitectura hexagonal) | S | ⬜ Pendiente | — | `.agents/tasks/task-300.md` |
 | T-301 | Deliberación en planning (formalización) | S | ⬜ Pendiente | T-298 | `.agents/tasks/task-301.md` |
