@@ -38,6 +38,12 @@ emit() {
   printf '%s\n' "$out"; exit "$rc"
 }
 fail() { emit error ",\"detail\":\"$1\"" 1; }
+# T-298: concurrencia se propaga en el JSON de una línea, no enterrada en el log.
+fail_if_concurrency() {
+  if [ -n "${LOG_FILE:-}" ] && grep -q 'CONCURRENCY_LIMIT_REACHED' "$LOG_FILE" 2>/dev/null; then
+    emit error ",\"code\":\"CONCURRENCY_LIMIT_REACHED\",\"detail\":\"Límite de concurrencia alcanzado: parada y escalada al operador; sin subagente nativo ni implementación del coordinador (log: $LOG_FILE)\"" 29
+  fi
+}
 ok() { emit ok "$1" 0; }
 
 role_guard() {
@@ -239,8 +245,10 @@ EOF
     git -C "$ROOT" worktree add "$wt" "$branch" >/dev/null 2>&1 || fail "no se pudo recrear worktree registrado"
   fi
   if [ -z "$wt" ] || [ ! -d "$wt" ]; then
-    run_logged "worktree-$TASK" bash "$WORKTREE_BIN" --task-id "$TASK" --profile coder --json \
-      || fail "worktree-dispatch falló (log: $LOG_FILE)"
+    if ! run_logged "worktree-$TASK" bash "$WORKTREE_BIN" --task-id "$TASK" --profile coder --json; then
+      fail_if_concurrency
+      fail "worktree-dispatch falló (log: $LOG_FILE)"
+    fi
     wt=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("worktree_path",""))' "$LOG_FILE" 2>/dev/null || true)
     [ -n "$wt" ] || fail "worktree-dispatch sin worktree_path"
   fi
@@ -248,6 +256,7 @@ EOF
        --instruction "$instruction" --worktree "$wt" --timeout "$timeout_s" --json; then
     ok ",\"detail\":\"despachado\",\"model\":\"$model\",\"worktree\":\"$wt\",\"log\":\"$LOG_FILE\""
   else
+    fail_if_concurrency
     fail "opencode-dispatch falló (log: $LOG_FILE)"
   fi
 }

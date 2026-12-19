@@ -625,6 +625,16 @@ PYEOF
             continue
         fi
 
+        # T-298: concurrencia no se disfraza ni se reintenta: parada y escalada.
+        if echo "$wt_out" | grep -q 'CONCURRENCY_LIMIT_REACHED'; then
+            if [[ "$JSON_OUTPUT" == "true" ]]; then
+                echo "{\"task_id\": \"$TASK_ID\", \"model\": \"$MODEL\", \"status\": \"CONCURRENCY_LIMIT_REACHED\", \"error\": \"Límite de concurrencia alcanzado: parada y escalada al operador; sin subagente nativo ni implementación del coordinador\", \"exit_code\": 29}"
+            else
+                echo "Error: límite de concurrencia alcanzado. Parada y escalada al operador; sin subagente nativo ni implementación del coordinador." >&2
+            fi
+            exit 29
+        fi
+
         # Fallo definitivo
         if [[ "$JSON_OUTPUT" == "true" ]]; then
             # Escapar el error para JSON válido

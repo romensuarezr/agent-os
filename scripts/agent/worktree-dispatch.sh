@@ -498,12 +498,12 @@ if [[ "$MAX_CONCURRENCY" =~ ^[0-9]+$ ]] && [ "$MAX_CONCURRENCY" -gt 0 ]; then
 
   if [ "$IS_CURRENT_EXISTING" = false ] && [ "$ACTIVE_WT_COUNT" -ge "$MAX_CONCURRENCY" ]; then
     if [ "$JSON_MODE" = true ]; then
-      python3 -c "import json, sys; print(json.dumps({'task_id': sys.argv[1], 'status': 'CONCURRENCY_LIMIT_REACHED', 'error': 'Límite de concurrencia alcanzado', 'active_worktrees': int(sys.argv[2]), 'max_concurrency': int(sys.argv[3]), 'exit_code': 1}))" "$TASK_ID" "$ACTIVE_WT_COUNT" "$MAX_CONCURRENCY"
+      python3 -c "import json, sys; print(json.dumps({'task_id': sys.argv[1], 'status': 'CONCURRENCY_LIMIT_REACHED', 'error': 'Límite de concurrencia alcanzado: parada y escalada al operador; sin subagente nativo ni implementación del coordinador', 'active_worktrees': int(sys.argv[2]), 'max_concurrency': int(sys.argv[3]), 'exit_code': 29}))" "$TASK_ID" "$ACTIVE_WT_COUNT" "$MAX_CONCURRENCY"
     else
       log "❌ ERROR: Límite de concurrencia alcanzado ($ACTIVE_WT_COUNT worktrees activos, máximo: $MAX_CONCURRENCY)."
-      log "   Política: C=2 (T-240/T-243). Espera a que finalice un carril e intégralo con worktree-merge.sh."
+      log "   Política: C=2 (T-240/T-243). Parada y escalada al operador: sin subagente nativo ni implementación del coordinador. Espera a que finalice un carril e intégralo con worktree-merge.sh."
     fi
-    exit 1
+    exit 29
   fi
 fi
 
