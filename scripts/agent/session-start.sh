@@ -43,8 +43,12 @@ for num, path in cands:
     text = open(path, encoding="utf-8", errors="replace").read()
     rows = []
     for line in text.splitlines():
-        m = re.match(r"\|\s*`?(T-\d+)`?\s*\|[^|]*\|[^|]*\|\s*([^|]+?)\s*\|\s*([^|]*?)\s*\|", line)
-        if m: rows.append((m.group(1), m.group(2).strip(), m.group(3).strip()))
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        m = re.fullmatch(r"`?(T-\d+)`?", cells[0]) if cells else None
+        if m and len(cells) >= 4:
+            estado = next((c for c in cells[1:] if "✅" in c or "⬜" in c or "Hecho" in c or "Pendiente" in c), cells[-1])
+            deps = cells[4] if len(cells) >= 5 else ""
+            rows.append((m.group(1), estado, deps))
     done = {t for t,s,_ in rows if "✅" in s or "Hecho" in s}
     pend = [(t,s,d) for t,s,d in rows if "✅" not in s and "Hecho" not in s]
     if pend: otros.append(num)

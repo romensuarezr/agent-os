@@ -113,4 +113,17 @@ EOF3
   fi
   echo "PASS sprint objetivo, backticks/negritas y fail-closed"
 fi
+if [ "$MODE" = all ]; then
+  # Tabla de 4 columnas ID/Fase/Objetivo/Estado (actas viejas de satélite)
+  cat > "$TMP/repo/docs/sprints/sprint-97.md" <<'EOF4'
+# Sprint 97 — fixture 4 columnas
+| ID | Fase | Objetivo | Estado |
+|---|---|---|---|
+| `T-700` | Cierre | hecho | ✅ Hecho |
+| `T-701` | Cierre | pendiente | ⬜ Pendiente |
+EOF4
+  FOUT="$(cd "$TMP/repo" && bash scripts/agent/session-start.sh --sprint 97)"
+  assert_json "$FOUT" "d['sprint']=='sprint-97' and d['siguiente_tarea']=='T-701' and d['tareas_pendientes']==1"
+  echo "PASS tabla de 4 columnas"
+fi
 echo "OK test-session-start ($MODE)"

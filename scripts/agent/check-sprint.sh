@@ -192,11 +192,13 @@ if objetivo:
 for path in reversed(sprints):
     tasks = {}
     for line in open(path, errors="ignore"):
-        m = re.match(r"\|\s*`?(T-[\w]+)`?\s*\|([^|]*)\|[^|]*\|\s*([^|]*)\|\s*([^|]*)\|", line)
-        if m:
-            tasks[m.group(1)] = {"title": m.group(2).strip(),
-                                 "done": "✅" in m.group(3),
-                                 "deps": re.findall(r"T-[\w]+", m.group(4))}
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        m = re.fullmatch(r"`?(T-[\w]+)`?", cells[0]) if cells else None
+        if m and len(cells) >= 4:
+            estado = next((c for c in cells[1:] if "✅" in c or "⬜" in c or "Hecho" in c or "Pendiente" in c), cells[-1])
+            tasks[m.group(1)] = {"title": cells[1] if len(cells) > 1 else "",
+                                 "done": "✅" in estado or "Hecho" in estado,
+                                 "deps": re.findall(r"T-[\w]+", cells[4]) if len(cells) >= 5 else []}
     text = open(path, errors="ignore").read()
     sec = re.search(r"## Régimen Operativo del Sprint(.*?)(?=\n## |\Z)", text, re.S)
     lanes = [re.findall(r"T-[\w]+", lm.group(1)) for lm in
