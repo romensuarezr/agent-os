@@ -37,6 +37,13 @@ bash scripts/agent/check-session.sh
   origin, sin red salvo `--fetch`); lo consumen esta fase y sprint-planning,
   que ya ejecuta el mismo script. Si `detras` > 0, actualizar antes de seguir.
 
+- Fontanería de arranque según `accion_arranque` del JSON: `volver_a_main`
+  (rama limpia ya mergeada) → ejecutar sin preguntar
+  `bash scripts/agent/promote-to-main.sh --return-to-main` y repetir fase 0;
+  `clasificar_y_preguntar` (rama sucia) → ejecutar
+  `bash scripts/agent/close-session.sh`, presentar la clasificación y
+  preguntar, nunca checkout a ciegas sobre trabajo sin commitear;
+  `quedarse_en_rama`/`quedarse_en_main` → seguir.
 - `NO_ACTIVE_SESSION` → ir a Fase 1.
 - **JSON devuelto** → sesión sin cerrar. Leer `task`, `sprint`, `opened`. Avisar: `"⚠️ Sesión anterior sin cerrar: [task] desde [opened]. Preparando cierre para aprobación."` No commitear aún. Reflejar rescate en el plan. Continuar a Fase 1.
 - `CORE_UPDATE_AVAILABLE: true` (solo satélites) → El agente no se bloquea; toma nota de la versión disponible para evaluarla mediante `sync.sh --dry-run` y Plan de Impacto en el siguiente ritual de planning.
@@ -315,6 +322,13 @@ Mostrar: `"🔒 Sesión abierta. Ejecución autorizada para [T-XXX] en [worktree
 > Si completas todos los criterios de done antes de que el usuario lo indique: ver **Fase 5b** en Casos especiales.
 
 ### FASE 6 — Cierre de sesión
+
+#### C-1. Vuelta a main tras merge (T-298)
+Tras un merge, antes de seguir:
+```bash
+bash scripts/agent/promote-to-main.sh --return-to-main
+```
+Checkout a main y pull `--ff-only` con JSON de una línea y suciedad clasificada. Nunca `reset --hard` sin declararlo antes; si el pull no es fast-forward, parada y escalada.
 
 #### C0. Árbol limpio o clasificado (T-298)
 Antes de cerrar, ejecutar y presentar la salida literal:

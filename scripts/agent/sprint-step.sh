@@ -8,7 +8,9 @@
 set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-LEDGER="${SPRINT_LEDGER:-$ROOT/.agents/context/sprint-ledger.jsonl}"
+if [ -n "${SPRINT_LEDGER:-}" ]; then LEDGER="$SPRINT_LEDGER";
+else LEDGER="$(git -C "$ROOT" rev-parse --git-common-dir 2>/dev/null || echo "$ROOT/.git")/agent-os/sprint-ledger.jsonl";
+  case "$LEDGER" in /*) ;; *) LEDGER="$ROOT/$LEDGER";; esac; fi
 LOG_DIR="$ROOT/.agents/context/sprint-step-logs"
 START_MS=$(python3 -c 'import time; print(int(time.time()*1000))')
 STEP="unknown"; TASK=""; DELIB_HASH=""; LOG_FILE=""

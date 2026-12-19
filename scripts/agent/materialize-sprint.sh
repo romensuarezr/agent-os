@@ -152,7 +152,10 @@ else:
 
 out = json.dumps({"status":"ok","step":"materialize-sprint","sprint":num,
                   "written":written}, ensure_ascii=False)
-ledger = os.path.join(root, ".agents/context/sprint-ledger.jsonl")
+import subprocess as _sp
+_common = _sp.run(["git","-C",root,"rev-parse","--git-common-dir"],capture_output=True,text=True).stdout.strip() or ".git"
+if not os.path.isabs(_common): _common = os.path.join(root, _common)
+ledger = os.environ.get("SPRINT_LEDGER") or os.path.join(_common, "agent-os", "sprint-ledger.jsonl")
 os.makedirs(os.path.dirname(ledger), exist_ok=True)
 with open(ledger, "a") as f:
     f.write(json.dumps({"step":"materialize-sprint","result":"ok",
