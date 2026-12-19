@@ -1,0 +1,3 @@
+{"step": "materialize-sprint", "result": "ok", "duration_ms": 16, "output_bytes": 299}
+{"step": "materialize-sprint", "result": "ok", "duration_ms": 1, "output_bytes": 285}
+{"step": "materialize-sprint", "result": "ok", "duration_ms": 1, "output_bytes": 299}
