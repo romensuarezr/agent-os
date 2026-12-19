@@ -467,6 +467,17 @@ if [[ $validation_exit -ne 0 ]]; then
     exit $validation_exit
 fi
 
+# T-298: caja validada contra el repo antes de despachar; hueco literal y parada.
+for _tf in "$REPO_ROOT/.agents/tasks/task-${TASK_ID}.md" "$REPO_ROOT/.agents/tasks/task-${TASK_ID#T-}.md"; do
+    if [[ -f "$_tf" && -f "$REPO_ROOT/scripts/agent/validate-sprint-planning.sh" ]]; then
+        if ! bash "$REPO_ROOT/scripts/agent/validate-sprint-planning.sh" --box "$_tf" --root "$REPO_ROOT" >&2; then
+            echo "{\"task_id\": \"$TASK_ID\", \"status\": \"BOX_INVALID\", \"exit_code\": 28}"
+            exit 28
+        fi
+        break
+    fi
+done
+
 # Si se proporciona --worktree, el dry-run también pasa la validación
 # (T-281): dry-run simula el despacho real, no lo salta. Se ejecuta antes
 # del atajo DRY_RUN_OK y, si es válido, el flujo sigue hasta ese atajo.

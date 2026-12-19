@@ -18,6 +18,7 @@
 set -uo pipefail
 
 SPRINT_ARG=""
+BOX_ARG=""
 ROOT_ARG=""
 JSON_MODE=false
 
@@ -43,6 +44,10 @@ while [ $# -gt 0 ]; do
       if [ $# -ge 2 ]; then SPRINT_ARG="$2"; shift 2; else shift; fi
       ;;
     --sprint=*) SPRINT_ARG="${1#--sprint=}"; shift ;;
+    --box)
+      if [ $# -ge 2 ]; then BOX_ARG="$2"; shift 2; else shift; fi
+      ;;
+    --box=*) BOX_ARG="${1#--box=}"; shift ;;
     --root)
       if [ $# -ge 2 ]; then ROOT_ARG="$2"; shift 2; else shift; fi
       ;;
@@ -61,6 +66,58 @@ elif GIT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" && [ -n "$GIT_ROOT"
   ROOT_DIR="$GIT_ROOT"
 else
   ROOT_DIR="$(cd "$SCRIPT_DIR/../.." 2>/dev/null && pwd -P || echo ".")"
+fi
+
+# --- Modo --box (T-298): validación determinista de la caja contra el repo ---
+if [ -n "$BOX_ARG" ]; then
+  python3 - "$BOX_ARG" "$ROOT_DIR" "$JSON_MODE" <<'PYEOF'
+import json, os, re, sys
+box_arg, root, json_mode = sys.argv[1], sys.argv[2], sys.argv[3] == "true"
+path = box_arg if os.path.isabs(box_arg) else os.path.join(root, box_arg)
+errors = []
+try:
+    text = open(path, encoding="utf-8").read()
+except OSError:
+    print(json.dumps({"status":"FAIL","errors":[f"falta el task file: {box_arg}"]}, ensure_ascii=False) if json_mode else f"❌ ERROR: falta el task file: {box_arg}")
+    sys.exit(1)
+sec = re.search(r"^## Caja de archivos[^\n]*\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+if not sec:
+    errors.append("sin sección ## Caja de archivos")
+    entries = []
+else:
+    entries = []
+    for line in sec.group(1).splitlines():
+        m = re.match(r"\s*-\s+`?([^`\s]+)`?\s*(\((?:NUEVO|nuevo)\))?\s*$", line)
+        if m: entries.append((m.group(1), bool(m.group(2))))
+        elif line.strip().startswith("-"):
+            errors.append(f"entrada de caja ilegible: {line.strip()}")
+if not entries: errors.append("caja vacía")
+box_paths = set()
+for rel, declared_new in entries:
+    box_paths.add(rel)
+    norm = os.path.normpath(rel)
+    if os.path.isabs(rel) or norm == ".." or norm.startswith("../"):
+        errors.append(f"{rel} sale de la raíz del repo: la caja solo admite rutas relativas dentro del repo")
+        continue
+    exists = os.path.exists(os.path.join(root, rel))
+    if declared_new and exists:
+        errors.append(f"{rel} declarado (NUEVO) pero ya existe en el repo")
+    elif not declared_new and not exists:
+        errors.append(f"{rel} no existe en el repo ni está declarado (NUEVO)")
+crit = re.search(r"^## Criterios[^\n]*\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+if crit:
+    for test in sorted(set(re.findall(r"(tests/[A-Za-z0-9_./-]+\.(?:sh|py|mjs|js))", crit.group(1)))):
+        if test not in box_paths:
+            errors.append(f"test de criterio fuera de la caja: {test}")
+if errors:
+    if json_mode: print(json.dumps({"status":"FAIL","task_file":box_arg,"errors":errors}, ensure_ascii=False))
+    else:
+        for e in errors: print(f"❌ ERROR caja: {e}", file=sys.stderr)
+    sys.exit(1)
+if json_mode: print(json.dumps({"status":"PASS","task_file":box_arg,"box":sorted(box_paths)}, ensure_ascii=False))
+else: print(f"✅ PASS: caja de {box_arg} válida contra el repo ({len(box_paths)} archivos).")
+PYEOF
+  exit $?
 fi
 
 emit_result() {
@@ -162,6 +219,33 @@ PYEOF
     done <<EOF_TASKS
 $TASK_PATHS
 EOF_TASKS
+  fi
+fi
+
+# 3b. Régimen en una sola sección (T-298): la que lee session-start
+if [ "$CHECK_SPRINT" = true ]; then
+  REGIME_ERRORS="$(python3 - "$SPRINT_ABS" <<'PYEOF'
+import re, sys
+text = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+sec = re.search(r"^## Régimen Operativo del Sprint\s*\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+if not sec:
+    print("falta la sección ## Régimen Operativo del Sprint (la que lee session-start)")
+else:
+    m = re.search(r"\*\*Régimen\*\*:\s*(.+)", sec.group(1))
+    if not m:
+        print("sección de régimen sin línea **Régimen**:")
+    else:
+        notas = re.search(r"^## Notas de planning\s*\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+        if notas:
+            nm = re.search(r"\*\*Régimen Operativo\*\*:\s*([^.\n]+)", notas.group(1))
+            if nm and nm.group(1).strip() != m.group(1).strip():
+                print(f"régimen duplicado y distinto: notas='{nm.group(1).strip()}' sección='{m.group(1).strip()}'")
+PYEOF
+)"
+  if [ -n "$REGIME_ERRORS" ]; then
+    while IFS= read -r _re; do [ -n "$_re" ] && ERRORS_LIST+=("$_re"); done <<EOF_REGIME
+$REGIME_ERRORS
+EOF_REGIME
   fi
 fi
 

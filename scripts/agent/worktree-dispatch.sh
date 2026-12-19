@@ -321,6 +321,14 @@ print(json.dumps({'error': 'Tarea ' + '$TASK_ID' + ' está en el sprint activo p
   fi
 fi
 
+# T-298: caja validada contra el repo antes de despachar; hueco literal y parada.
+if [ -n "$TASK_FILE_PATH" ] && [ -f "$ROOT_DIR/scripts/agent/validate-sprint-planning.sh" ]; then
+  if ! bash "$ROOT_DIR/scripts/agent/validate-sprint-planning.sh" --box "$TASK_FILE_PATH" --root "$ROOT_DIR" >&2; then
+    echo "❌ ERROR: caja de $TASK_ID inválida contra el repo; despacho detenido." >&2
+    exit 28
+  fi
+fi
+
 # Auto-tracking: si la tarea está ⬜ Pendiente en el sprint, cámbialo a 🔄 En ejecución
 # Solo en el repo principal, nunca dentro del worktree paralelo
 if [ "$SPRINT_GUARDAR" = true ] && [ "$FORCE_ADHOC" = false ] && [ -n "$ACTIVE_SPRINT" ] && [ -f "$ACTIVE_SPRINT" ]; then
