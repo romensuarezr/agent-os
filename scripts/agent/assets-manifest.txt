@@ -26,6 +26,7 @@
 .agents/skills/web-compliance/SKILL.md
 .agents/context/agent-os-changelog.md
 scripts/agent/derive-lanes.py
+scripts/agent/infisical-var.sh
 scripts/agent/contribute.sh
 scripts/agent/update-mvp-tracker.sh
 scripts/agent/check-inbox.sh
