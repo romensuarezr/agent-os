@@ -32,6 +32,33 @@ done
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$ROOT"
 
+# T-298 criterio 7: vuelta a main tras merge, sin reset duro sin declarar.
+for _a in "$@"; do
+  if [ "$_a" = "--return-to-main" ] || [ "$_a" = "--no-reset" ]; then
+    python3 - "$ROOT" "$SCRIPT_DIR" <<'PYEOF'
+import json, subprocess, sys
+root, script_dir = sys.argv[1], sys.argv[2]
+def git(*a):
+    r = subprocess.run(["git","-C",root,*a],capture_output=True,text=True)
+    return r.returncode, (r.stdout+r.stderr).strip()
+rc, out = git("checkout","main")
+if rc != 0:
+    print(json.dumps({"status":"error","detail":f"checkout main falló, parada y escalada sin reset: {out[-300:]}"},ensure_ascii=False)); sys.exit(1)
+rc, out = git("pull","--ff-only")
+if rc != 0:
+    print(json.dumps({"status":"error","detail":f"pull --ff-only falló, parada y escalada sin reset duro: {out[-300:]}"},ensure_ascii=False)); sys.exit(1)
+_, head = git("rev-parse","--short","HEAD")
+clasificado = None
+r = subprocess.run(["bash",f"{script_dir}/close-session.sh","--root",root],capture_output=True,text=True)
+try: clasificado = json.loads(r.stdout)
+except Exception: pass
+print(json.dumps({"status":"ok","rama":"main","head":head,"reset_duro":False,
+                  "cierre":clasificado},ensure_ascii=False))
+PYEOF
+    exit $?
+  fi
+done
+
 GREEN='\033[0;32m'
 RED='\033[0;31m'
 BLUE='\033[0;34m'

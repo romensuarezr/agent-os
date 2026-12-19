@@ -67,13 +67,13 @@ bash "$ROOT_DIR/scripts/agent/materialize-sprint.sh" "$TMP/malo.json" --root "$R
 python3 -c "import json; p=json.load(open('$TMP/propuesta.json')); p['sprint']['number']=95; p['tasks']=[dict(p['tasks'][0], id='T-904')]; p['decisions']=[{'decision':'régimen','options':'A/B','recommendation':'A','decided':'A'}]; json.dump(p, open('$TMP/decisiones.json','w'))"
 bash "$ROOT_DIR/scripts/agent/materialize-sprint.sh" "$TMP/decisiones.json" --root "$R" >/dev/null 2>&1; RC=$?
 [ "$RC" -eq 0 ] && grep -q "| régimen | A/B | A | A |" "$R/docs/sprints/sprint-95.md" \
-  && grep -q '"step": "materialize-sprint"' "$R/.agents/context/sprint-ledger.jsonl" \
+  && grep -q '"step": "materialize-sprint"' "$R/.git/agent-os/sprint-ledger.jsonl" \
   && ok "T8 ventanas desde propuesta y telemetría" || ko "T8 rc=$RC"
 
 # T9 plan-draft, rendición y transición sprint+roadmap
 OUT=$(cd "$R" && bash "$ROOT_DIR/scripts/agent/check-sprint.sh" --plan-draft T-901 --json)
 echo "$OUT" | grep -q '"step": "plan-draft"' && ok "T9 plan-draft desde task file" || ko "T9 $OUT"
-printf '{"task_id":"T-901","branch":"feat/T-901","status":"CREATED"}\n' > "$R/.agents/context/dispatched.jsonl"
+mkdir -p "$R/.agents/context"; printf '{"task_id":"T-901","branch":"feat/T-901","status":"CREATED"}\n' > "$R/.agents/context/dispatched.jsonl"
 OUT=$(cd "$R" && bash "$ROOT_DIR/scripts/agent/check-sprint.sh" --rendicion --json)
 echo "$OUT" | grep -q '"total": 1' && ok "T9b tabla de rendición" || ko "T9b $OUT"
 OUT=$(cd "$R" && bash "$ROOT_DIR/scripts/agent/check-sprint.sh" --transition T-901 --to done --json)

@@ -128,3 +128,8 @@ Thumbs.db
 .agents/context/dispatched.jsonl
 .agents/context/opencode-dispatches.jsonl
 .agents/config/satellites.yaml
+
+# Ledgers de sesión (T-298): viven fuera del árbol en el git-common-dir;
+# los viejos en .agents/context/ no deben ensuciar el checkout ni bloquear pull.
+.agents/context/sprint-ledger.jsonl
+.agents/context/bypass-ledger.jsonl

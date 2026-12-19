@@ -316,6 +316,13 @@ Mostrar: `"🔒 Sesión abierta. Ejecución autorizada para [T-XXX] en [worktree
 
 ### FASE 6 — Cierre de sesión
 
+#### C-1. Vuelta a main tras merge (T-298)
+Tras un merge, antes de seguir:
+```bash
+bash scripts/agent/promote-to-main.sh --return-to-main
+```
+Checkout a main y pull `--ff-only` con JSON de una línea y suciedad clasificada. Nunca `reset --hard` sin declararlo antes; si el pull no es fast-forward, parada y escalada.
+
 #### C0. Árbol limpio o clasificado (T-298)
 Antes de cerrar, ejecutar y presentar la salida literal:
 ```bash
