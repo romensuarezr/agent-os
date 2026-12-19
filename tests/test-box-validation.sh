@@ -68,3 +68,26 @@ grep -q "scripts/inventado.sh no existe" "$TMP/out" || { echo "FAIL materialize 
 [ ! -e "$TMP/docs/sprints/sprint-99.md" ] || { echo "FAIL materialize escribió pese al error"; exit 1; }
 echo "PASS materialize valida antes de escribir"
 echo "OK test-box-validation"
+# rutas que salen del repo rechazadas
+mk_task <<'EOF'
+# Task-1
+## Caja de archivos
+- /etc/hostname
+- ../fuera.txt (NUEVO)
+## Criterios
+- [ ] algo — test: `bash tests/test-ok.sh`
+EOF
+if run >"$TMP/out" 2>&1; then echo "FAIL ruta fuera del repo aceptada"; exit 1; fi
+grep -q "sale de la raíz del repo" "$TMP/out" || { echo "FAIL sin hueco literal"; cat "$TMP/out"; exit 1; }
+echo "PASS rutas absolutas y .. rechazadas"
+# test Python de criterio fuera de caja
+mk_task <<'EOF'
+# Task-1
+## Caja de archivos
+- scripts/existe.sh
+## Criterios
+- [ ] algo — test: `python3 tests/test_ok.py`
+EOF
+if run >"$TMP/out" 2>&1; then echo "FAIL test py fuera de caja aceptado"; exit 1; fi
+grep -q "test de criterio fuera de la caja: tests/test_ok.py" "$TMP/out" || { echo "FAIL sin hueco literal"; cat "$TMP/out"; exit 1; }
+echo "PASS test Python fuera de caja rechazado"

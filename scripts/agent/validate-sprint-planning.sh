@@ -95,6 +95,10 @@ if not entries: errors.append("caja vacía")
 box_paths = set()
 for rel, declared_new in entries:
     box_paths.add(rel)
+    norm = os.path.normpath(rel)
+    if os.path.isabs(rel) or norm == ".." or norm.startswith("../"):
+        errors.append(f"{rel} sale de la raíz del repo: la caja solo admite rutas relativas dentro del repo")
+        continue
     exists = os.path.exists(os.path.join(root, rel))
     if declared_new and exists:
         errors.append(f"{rel} declarado (NUEVO) pero ya existe en el repo")
@@ -102,7 +106,7 @@ for rel, declared_new in entries:
         errors.append(f"{rel} no existe en el repo ni está declarado (NUEVO)")
 crit = re.search(r"^## Criterios[^\n]*\n(.*?)(?=^## |\Z)", text, re.S | re.M)
 if crit:
-    for test in sorted(set(re.findall(r"(tests/[A-Za-z0-9_./-]+\.sh)", crit.group(1)))):
+    for test in sorted(set(re.findall(r"(tests/[A-Za-z0-9_./-]+\.(?:sh|py|mjs|js))", crit.group(1)))):
         if test not in box_paths:
             errors.append(f"test de criterio fuera de la caja: {test}")
 if errors:
