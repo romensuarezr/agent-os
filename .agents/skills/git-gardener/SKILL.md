@@ -12,6 +12,14 @@ Esta habilidad actúa como **Guardián del Repositorio**. Su misión es evitar l
 - **Post-Release**: Después de completar un sprint o una feature grande.
 - **Trigger Implícito**: Al ver demasiadas ramas en `git branch` (>15).
 
+## Comando determinista (T-298)
+La detección y la propuesta las hace el script, no el modelo con git suelto:
+```bash
+bash scripts/agent/git-gardener.sh --dry-run          # propuesta JSON, no borra
+bash scripts/agent/git-gardener.sh --confirm-delete   # solo tras aprobación explícita
+```
+El script propone solo ramas mergeadas en la base, sin worktree asociado y fuera de intocables (main, master, develop, staging, production, release/*, rama actual). Presenta su JSON literal como plan; no improvises comandos de borrado fuera de él. Las categorías GONE/STALE de abajo quedan como lectura de apoyo, nunca como borrado sin pasar por el script o aprobación explícita nombrando la rama.
+
 ## Flujo de Trabajo
 
 ### Fase 0: SINCRONIZACIÓN

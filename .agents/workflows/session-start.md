@@ -316,6 +316,14 @@ Mostrar: `"🔒 Sesión abierta. Ejecución autorizada para [T-XXX] en [worktree
 
 ### FASE 6 — Cierre de sesión
 
+#### C0. Árbol limpio o clasificado (T-298)
+Antes de cerrar, ejecutar y presentar la salida literal:
+```bash
+bash scripts/agent/close-session.sh
+bash scripts/agent/git-gardener.sh --dry-run
+```
+La sesión termina con árbol limpio o con cada cambio clasificado y su propuesta; la implementación dejada por un agente parado se propone borrar, no queda para el siguiente. Borrados solo con confirmación explícita del operador (`--delete <ruta> --confirm-delete`, `--confirm-delete` en git-gardener).
+
 #### C1. Verificación de la Caja
 `git diff --name-only` → comparar con `authorized_files`. Si hay archivos fuera: informar y esperar instrucción.
 
