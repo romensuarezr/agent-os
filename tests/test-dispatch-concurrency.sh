@@ -48,3 +48,20 @@ else
   echo "FAIL opencode rc=$RC: $OUT"; exit 1
 fi
 echo "OK test-dispatch-concurrency"
+# sprint-step propaga concurrencia en su JSON de una línea (camino del coordinador)
+S="$TMP/step"; mkdir -p "$S/scripts/agent" "$S/tests"
+cp "$ROOT/scripts/agent/sprint-step.sh" "$S/scripts/agent/"
+cat > "$S/tests/stub-worktree.sh" <<'EOF'
+#!/usr/bin/env bash
+echo '{"status":"CONCURRENCY_LIMIT_REACHED","exit_code":29}'
+exit 29
+EOF
+git -C "$S" init -q -b main; git -C "$S" config user.email t@t.t; git -C "$S" config user.name t
+git -C "$S" add -A; git -C "$S" commit -qm base
+OUT="$(cd "$S" && AGENT_OS_TEST_MODE=1 SPRINT_STEP_WORKTREE_BIN="$S/tests/stub-worktree.sh" \
+  bash scripts/agent/sprint-step.sh dispatch T-903 --instruction fixture --model freellmapi/gemma-4-31b 2>&1)"; RC=$?
+[ "$RC" -eq 29 ] || { echo "FAIL sprint-step rc=$RC: $OUT"; exit 1; }
+echo "$OUT" | grep -q '"code":"CONCURRENCY_LIMIT_REACHED"' || { echo "FAIL sprint-step sin código: $OUT"; exit 1; }
+echo "$OUT" | grep -q 'escalada al operador' || { echo "FAIL sprint-step sin escalada: $OUT"; exit 1; }
+echo "$OUT" | grep -q 'sin subagente nativo' || { echo "FAIL sprint-step sin prohibición: $OUT"; exit 1; }
+echo "PASS sprint-step propaga concurrencia con escalada"
