@@ -9,6 +9,20 @@ Esta habilidad proporciona el protocolo operativo, runbooks y comandos necesario
 
 Infisical opera como el gestor centralizado de secretos de la flota de **Agent OS**, alojado en el nodo de infraestructura PaaS (Coolify/Docker).
 
+## Comando determinista: una variable de principio a fin
+
+```bash
+printf '%s' "$VALOR" | bash scripts/agent/infisical-var.sh set <CLAVE> \
+  --node <nodo> --env-file <ruta-del-.env-consumidor> --stdin
+```
+
+Crea/actualiza la variable en Infisical, la propaga al `.env` del nodo
+consumidor y verifica presencia por nombre y hash truncado, sin imprimir el
+valor nunca. Salud del endpoint (`/api/status` 200) antes de tocar
+credenciales; si no responde, para y resuelve el endpoint vigente desde
+fleet.yaml/Coolify. Ejemplo genérico: `API_URL_EJEMPLO`. Los casos reales
+(clave y nodo concretos) viven en la tarea/runbook del satélite, no aquí.
+
 ## Cuándo usar
 - Inyectar secretos o variables de entorno efímeramente en subprocesos (`infisical run`) sin persistir archivos `.env` en disco.
 - Configurar autenticación Universal Auth (Machine Identity: Client ID + Secret) para agentes o servicios de la flota.
