@@ -262,8 +262,14 @@ if [ ${#ALLOWLIST[@]} -eq 0 ]; then
           elif [[ "$line" =~ ^##[[:space:]] ]] && [ "$in_box" = true ]; then
             break
           fi
-          if [ "$in_box" = true ] && [[ "$line" =~ ^[[:space:]]*-[[:space:]]*\`([^\`]+)\` ]]; then
-            ALLOWLIST+=("${BASH_REMATCH[1]}")
+          if [ "$in_box" = true ]; then
+            # Formato con o sin backticks: - `path/to/file.sh` o - path/to/file.sh
+            # materialize-sprint.sh escribe la caja sin backticks; verificar-goal
+            # debe aceptar ambos para no ver caja vacía en tareas materializadas.
+            stripped=$(echo "$line" | sed 's/`//g' | sed 's/^[[:space:]]*-[[:space:]]*//' | xargs)
+            if [ -n "$stripped" ] && [[ "$stripped" != "#"* ]] && [[ "$stripped" != *"|"* ]]; then
+              ALLOWLIST+=("$stripped")
+            fi
           fi
         done < <(git show "${BASE_COMMIT}:${TASK_FILE}" 2>/dev/null || true)
         if [ ${#ALLOWLIST[@]} -gt 0 ]; then
