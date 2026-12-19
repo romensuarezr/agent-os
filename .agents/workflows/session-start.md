@@ -25,6 +25,9 @@ description: Inicia una sesión de desarrollo. Detecta sesiones colgadas, selecc
 ```bash
 bash scripts/agent/session-start.sh
 bash scripts/agent/check-session.sh
+# Si el operador nombra un sprint (p. ej. /session-start sprint-42), pasar
+# --sprint 42 a session-start.sh y a check-sprint.sh --next; sin argumento,
+# el mayor con pendientes. El JSON avisa otros_sprints_con_pendientes.
 ```
 
 - `session-start.sh` es la puerta única con evidencia: una línea JSON con
