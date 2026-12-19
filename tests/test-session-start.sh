@@ -70,4 +70,16 @@ if [ "$MODE" = all ] || [ "$MODE" = --origin-check ]; then
     || fail "sprint-planning no consume check-session.sh"
   echo "PASS criterio5 check de origin consumido por sprint-planning"
 fi
+if [ "$MODE" = all ]; then
+  # Fontanería: rama sucia clasifica y pregunta; limpia mergeada vuelve a main
+  git -C "$TMP/repo" checkout -qb feat/sucia 2>/dev/null || git -C "$TMP/repo" checkout -q feat/sucia
+  echo resto > "$TMP/repo/resto.txt"
+  SOUT="$(cd "$TMP/repo" && bash scripts/agent/session-start.sh)"
+  assert_json "$SOUT" "d['accion_arranque'] == 'clasificar_y_preguntar'"
+  rm "$TMP/repo/resto.txt"
+  SOUT="$(cd "$TMP/repo" && bash scripts/agent/session-start.sh)"
+  assert_json "$SOUT" "d['accion_arranque'] == 'volver_a_main'"
+  grep -q "accion_arranque" "$ROOT/.agents/workflows/session-start.md" || fail "workflow sin fontanería de arranque"
+  echo "PASS fontanería de arranque sucia/mergeada"
+fi
 echo "OK test-session-start ($MODE)"

@@ -73,13 +73,22 @@ behind = ahead = None
 if git("rev-parse","--verify","--quiet",ref):
     counts = git("rev-list","--left-right","--count",f"HEAD...{ref}").split()
     if len(counts) == 2: ahead, behind = int(counts[0]), int(counts[1])
+# Fontanería de arranque (T-298): qué hacer si no estamos en main.
+if branch == "main":
+    accion = "quedarse_en_main"
+elif dirty:
+    accion = "clasificar_y_preguntar"
+else:
+    base = "origin/main" if git("rev-parse","--verify","--quiet","origin/main") else "main"
+    merged = subprocess.run(["git","-C",root,"merge-base","--is-ancestor","HEAD",base]).returncode == 0
+    accion = "volver_a_main" if merged else "quedarse_en_rama"
 out = {
   "status": "ok", "rol": rol, "sprint": sprint, "regimen": regimen,
   "regimen_sellado": sealed, "siguiente_tarea": next_task,
   "tareas_pendientes": pending, "regla_despacho": regla,
   "rama": branch, "head": head, "arbol_sucio": dirty,
   "origin_ref": ref if behind is not None else None,
-  "origin_detras": behind, "origin_delante": ahead,
+  "origin_detras": behind, "origin_delante": ahead, "accion_arranque": accion,
   "informe": f"{rol} en {branch}@{head}; sprint {sprint} régimen {regimen}; siguiente {next_task}; sucio={dirty}; origin_detras={behind}",
   "confirmacion_requerida": True,
 }

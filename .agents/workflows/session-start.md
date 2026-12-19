@@ -37,6 +37,13 @@ bash scripts/agent/check-session.sh
   origin, sin red salvo `--fetch`); lo consumen esta fase y sprint-planning,
   que ya ejecuta el mismo script. Si `detras` > 0, actualizar antes de seguir.
 
+- Fontanería de arranque según `accion_arranque` del JSON: `volver_a_main`
+  (rama limpia ya mergeada) → ejecutar sin preguntar
+  `bash scripts/agent/promote-to-main.sh --return-to-main` y repetir fase 0;
+  `clasificar_y_preguntar` (rama sucia) → ejecutar
+  `bash scripts/agent/close-session.sh`, presentar la clasificación y
+  preguntar, nunca checkout a ciegas sobre trabajo sin commitear;
+  `quedarse_en_rama`/`quedarse_en_main` → seguir.
 - `NO_ACTIVE_SESSION` → ir a Fase 1.
 - **JSON devuelto** → sesión sin cerrar. Leer `task`, `sprint`, `opened`. Avisar: `"⚠️ Sesión anterior sin cerrar: [task] desde [opened]. Preparando cierre para aprobación."` No commitear aún. Reflejar rescate en el plan. Continuar a Fase 1.
 - `CORE_UPDATE_AVAILABLE: true` (solo satélites) → El agente no se bloquea; toma nota de la versión disponible para evaluarla mediante `sync.sh --dry-run` y Plan de Impacto en el siguiente ritual de planning.
