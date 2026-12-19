@@ -189,8 +189,17 @@ for path in reversed(sprints):
             tasks[m.group(1)] = {"title": m.group(2).strip(),
                                  "done": "✅" in m.group(3),
                                  "deps": re.findall(r"T-[\w]+", m.group(4))}
-    for tid, t in tasks.items():
-        if not t["done"] and all(tasks.get(d, {}).get("done", True) for d in t["deps"]):
+    text = open(path, errors="ignore").read()
+    sec = re.search(r"## Régimen Operativo del Sprint(.*?)(?=\n## |\Z)", text, re.S)
+    lanes = [re.findall(r"T-[\w]+", lm.group(1)) for lm in
+             re.finditer(r"Carril\s*\d+:\s*\[([^\]]+)\]", sec.group(1))] if sec else []
+    ready = [tid for tid, t in tasks.items()
+             if not t["done"] and all(tasks.get(d, {}).get("done", True) for d in t["deps"])]
+    ordered = [t for lane in lanes for t in lane if t in ready]
+    ordered += [t for t in ready if t not in ordered]
+    for tid in ordered:
+        t = tasks[tid]
+        if True:
             extract = ""
             task_path = os.path.join(root, ".agents/tasks", f"task-{tid[2:]}.md")
             if os.path.isfile(task_path):
