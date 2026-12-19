@@ -33,6 +33,24 @@ for t in tasks:
     if not t.get("title") or "|" in str(t["title"]) or "\n" in str(t["title"]):
         errors.append(f"{tid} título inválido (sin | ni saltos)")
     if not t.get("box"): errors.append(f"{tid} sin caja de archivos")
+    # T-298: caja validada contra el repo antes de escribir nada.
+    box_paths = set()
+    for entry in t.get("box") or []:
+        if isinstance(entry, dict):
+            rel, declared_new = entry.get("path",""), bool(entry.get("new"))
+        else:
+            m = re.match(r"`?([^`\s]+)`?\s*(\((?:NUEVO|nuevo)\))?$", str(entry).strip())
+            rel, declared_new = (m.group(1), bool(m.group(2))) if m else (str(entry), False)
+        box_paths.add(rel)
+        exists = os.path.exists(os.path.join(root, rel))
+        if declared_new and exists:
+            errors.append(f"{tid} caja: {rel} declarado (NUEVO) pero ya existe en el repo")
+        elif not declared_new and not exists:
+            errors.append(f"{tid} caja: {rel} no existe en el repo ni está declarado (NUEVO)")
+    for c in t.get("criteria") or []:
+        for test in re.findall(r"(tests/[A-Za-z0-9_./-]+\.sh)", str(c.get("test",""))):
+            if test not in box_paths:
+                errors.append(f"{tid} test de criterio fuera de la caja: {test}")
     criteria = t.get("criteria") or []
     if not criteria: errors.append(f"{tid} sin criterios")
     for c in criteria:
@@ -68,8 +86,11 @@ sprint_md = f"""# Sprint {num} — {title}
 |---|---|:---:|---|---|---|
 """ + "\n".join(rows) + f"""
 
+## Régimen Operativo del Sprint
+- **Régimen**: {regime}
+- **Sello**: pendiente de confirmación del operador
+
 ## Notas de planning
-- **Régimen Operativo**: {regime}.
 - **Regla vinculante de planificación**: El PR de planning de este sprint lo mergea el operador personalmente en GitHub; el coordinador no lo mergea.
 - Research: `{research_rel}`.
 

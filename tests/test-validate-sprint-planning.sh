@@ -39,6 +39,8 @@ R=$(mk_repo)
 # Sprint file
 cat > "$R/docs/sprints/sprint-55.md" <<'EOF'
 # Sprint 55
+## Régimen Operativo del Sprint
+- **Régimen**: Tarea a tarea (Clásico)
 ## Estado
 🟡 En curso
 ## Tareas
@@ -55,6 +57,8 @@ EOF
 cat > "$R/roadmap.md" <<'EOF'
 # Roadmap
 ## Sprint 55
+## Régimen Operativo del Sprint
+- **Régimen**: Tarea a tarea (Clásico)
 - T-289 Bypass ledger
 EOF
 # NO creamos sprint-55-research.md — ESTA ES LA OMISIÓN REAL DEL SPRINT 55
@@ -75,6 +79,8 @@ echo "=== T2 (VERDE): Sprint 55 CON research file -> PASS ==="
 R=$(mk_repo)
 cat > "$R/docs/sprints/sprint-55.md" <<'EOF'
 # Sprint 55
+## Régimen Operativo del Sprint
+- **Régimen**: Tarea a tarea (Clásico)
 ## Estado
 🟡 En curso
 ## Tareas
@@ -89,6 +95,8 @@ EOF
 cat > "$R/roadmap.md" <<'EOF'
 # Roadmap
 ## Sprint 55
+## Régimen Operativo del Sprint
+- **Régimen**: Tarea a tarea (Clásico)
 - T-289 Bypass ledger
 EOF
 # AHORA SÍ creamos el research file
@@ -110,6 +118,8 @@ echo "=== T3 (ROJO): Sprint 55 SIN task file declarado -> FAIL ==="
 R=$(mk_repo)
 cat > "$R/docs/sprints/sprint-55.md" <<'EOF'
 # Sprint 55
+## Régimen Operativo del Sprint
+- **Régimen**: Tarea a tarea (Clásico)
 ## Estado
 🟡 En curso
 ## Tareas
@@ -120,6 +130,8 @@ EOF
 cat > "$R/roadmap.md" <<'EOF'
 # Roadmap
 ## Sprint 55
+## Régimen Operativo del Sprint
+- **Régimen**: Tarea a tarea (Clásico)
 - T-289 Bypass ledger
 EOF
 printf '# Research\n' > "$R/docs/sprints/sprint-55-research.md"
@@ -140,6 +152,8 @@ echo "=== T4 (ROJO): Sprint 55 SIN entrada en roadmap.md -> FAIL ==="
 R=$(mk_repo)
 cat > "$R/docs/sprints/sprint-55.md" <<'EOF'
 # Sprint 55
+## Régimen Operativo del Sprint
+- **Régimen**: Tarea a tarea (Clásico)
 ## Estado
 🟡 En curso
 ## Tareas
@@ -177,6 +191,8 @@ R=$(mk_repo)
 cat > "$R/roadmap.md" <<'EOF'
 # Roadmap
 ## Sprint 55
+## Régimen Operativo del Sprint
+- **Régimen**: Tarea a tarea (Clásico)
 - T-289 Bypass ledger
 EOF
 
@@ -196,6 +212,8 @@ echo "=== T6: Task file archivado en _archived/ cuenta como presente ==="
 R=$(mk_repo)
 cat > "$R/docs/sprints/sprint-55.md" <<'EOF'
 # Sprint 55
+## Régimen Operativo del Sprint
+- **Régimen**: Tarea a tarea (Clásico)
 ## Estado
 🟡 En curso
 ## Tareas
@@ -212,6 +230,8 @@ EOF
 cat > "$R/roadmap.md" <<'EOF'
 # Roadmap
 ## Sprint 55
+## Régimen Operativo del Sprint
+- **Régimen**: Tarea a tarea (Clásico)
 - T-289 Bypass ledger
 EOF
 printf '# Research\n' > "$R/docs/sprints/sprint-55-research.md"
@@ -232,6 +252,8 @@ echo "=== T7: --json emite JSON válido con checks y errors ==="
 R=$(mk_repo)
 cat > "$R/docs/sprints/sprint-55.md" <<'EOF'
 # Sprint 55
+## Régimen Operativo del Sprint
+- **Régimen**: Tarea a tarea (Clásico)
 ## Estado
 🟡 En curso
 ## Tareas
@@ -265,6 +287,8 @@ echo "=== T8: roadmap.md con 'Sprint 55' (formato alternativo) ==="
 R=$(mk_repo)
 cat > "$R/docs/sprints/sprint-55.md" <<'EOF'
 # Sprint 55
+## Régimen Operativo del Sprint
+- **Régimen**: Tarea a tarea (Clásico)
 ## Estado
 🟡 En curso
 ## Tareas

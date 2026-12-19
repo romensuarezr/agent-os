@@ -14,11 +14,11 @@ cat > "$TMP/propuesta.json" <<'EOF'
 {"sprint":{"number":99,"title":"Fixture","regime":"Régimen Desatendido A"},
  "research":"Evidencia del fixture.",
  "tasks":[
-  {"id":"T-901","title":"Primera","size":"S","deps":[],"box":["scripts/a.sh"],
+  {"id":"T-901","title":"Primera","size":"S","deps":[],"box":["scripts/a.sh (NUEVO)","tests/test-a.sh (NUEVO)"],
    "criteria":[{"text":"funciona","test":"bash tests/test-a.sh"}]},
-  {"id":"T-902","title":"Segunda","size":"M","deps":["T-901"],"box":["scripts/a.sh"],
+  {"id":"T-902","title":"Segunda","size":"M","deps":["T-901"],"box":["scripts/a.sh (NUEVO)","tests/test-b.sh (NUEVO)"],
    "criteria":[{"text":"funciona","test":"bash tests/test-b.sh"}]},
-  {"id":"T-903","title":"Paralela","size":"S","deps":[],"box":["scripts/a.sh"],
+  {"id":"T-903","title":"Paralela","size":"S","deps":[],"box":["scripts/a.sh (NUEVO)","tests/test-c.sh (NUEVO)"],
    "criteria":[{"text":"funciona","test":"bash tests/test-c.sh"}]}]}
 EOF
 
