@@ -23,8 +23,19 @@ description: Inicia una sesión de desarrollo. Detecta sesiones colgadas, selecc
 ### FASE 0 — Detección de sesión anterior (Modo Rescate) y salud de la plataforma
 
 ```bash
+bash scripts/agent/session-start.sh
 bash scripts/agent/check-session.sh
 ```
+
+- `session-start.sh` es la puerta única con evidencia: una línea JSON con
+  rol, sprint, régimen, siguiente tarea y regla de despacho, leídos del repo.
+  Sin esa línea no se trabaja. El informe se presenta al operador y se espera
+  confirmación antes de tocar nada, salvo OK ya dado en el prompt.
+- Rol `coordinador`: no implementa, despacha worker con modelo concreto por
+  el harness. Rol `worker`: implementa solo dentro de la caja de su tarea.
+- `check-session.sh` emite `ORIGIN_STATUS ... detras=N delante=N` (check de
+  origin, sin red salvo `--fetch`); lo consumen esta fase y sprint-planning,
+  que ya ejecuta el mismo script. Si `detras` > 0, actualizar antes de seguir.
 
 - `NO_ACTIVE_SESSION` → ir a Fase 1.
 - **JSON devuelto** → sesión sin cerrar. Leer `task`, `sprint`, `opened`. Avisar: `"⚠️ Sesión anterior sin cerrar: [task] desde [opened]. Preparando cierre para aprobación."` No commitear aún. Reflejar rescate en el plan. Continuar a Fase 1.
@@ -34,7 +45,8 @@ bash scripts/agent/check-session.sh
 
 | Script | Consumidor | Salida |
 |---|---|---|
-| `check-session.sh` | Fase 0 | una línea JSON |
+| `session-start.sh` | Fase 0 | una línea JSON: rol/sprint/régimen/siguiente/regla |
+| `check-session.sh` | Fase 0 | ORIGIN_STATUS + NO_ACTIVE_SESSION o JSON de lock |
 | `sprint-step.sh digest` | Fase 1 | una línea JSON |
 | `check-sprint.sh --next --json` | Fase 1 | siguiente tarea + extracto |
 
@@ -131,11 +143,15 @@ desde ahí, nunca la redefinen.
 ### FASE 3 — Declaración de la Caja, Selección de Playbook y Cláusula de Skills
 
 1. Leer `## Caja de archivos` del task file y mostrar archivos autorizados.
-2. **Selección Declarativa de Playbook y Regla de Umbral (<= 3 archivos)**:
+2. **Selección Declarativa de Playbook y norma única de despacho**:
    - Consultar `.agents/config/orchestration-playbooks.yaml` (si existe).
    - Evaluar el número de archivos autorizados en `## Caja de archivos`:
      - **Modo `direct`**: norma canónica en la skill `orchestrator` (solo tras parada a humano con autorización registrada). Este workflow no redefine la norma; el tamaño de la caja no fuerza `direct`.
-     - **Caja > 3 archivos o cambios transversales**:
+     - **Norma única**: el coordinador no implementa sea cual sea el tamaño
+       de la caja; el umbral de archivos no autoriza implementación directa.
+       Solo tras parada a humano con autorización registrada puede implementar
+       el coordinador. En cualquier otro caso despacha worker con modelo
+       concreto. Playbooks según el caso:
        - Si existe incertidumbre arquitectónica o dependencias externas nuevas: playbook `scout-then-build`.
        - Si combina diseño conceptual exigente con código mecánico intensivo: playbook `plan-big-execute-small`.
        - Si pertenece a un carril DAG independiente y concurrente del sprint: playbook `parallel-worktrees` (despacho mediante `worktree-dispatch.sh`). Concurrencia máxima operativa acotada a `C=2` (T-240/T-243), con degradación secuencial automática si se alcanza el tope. La consolidación y merge hacia la rama base corresponde exclusivamente al Coordinador en la sesión principal mediante `worktree-merge.sh`.
