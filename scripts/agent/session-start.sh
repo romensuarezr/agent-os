@@ -34,7 +34,7 @@ for p in glob.glob(os.path.join(root,"docs/sprints/sprint-*.md")):
     m = re.fullmatch(r"sprint-(\d+)\.md", os.path.basename(p))
     if m: cands.append((int(m.group(1)), p))
 cands.sort(reverse=True)
-sprint = regimen = None; sealed = False; next_task = None; pending = 0
+sprint = regimen = None; sealed = False; next_task = None; pending = 0; siguientes = []
 for num, path in cands:
     text = open(path, encoding="utf-8", errors="replace").read()
     rows = []
@@ -51,10 +51,20 @@ for num, path in cands:
             if rm: regimen = rm.group(1).strip()
             sealed = "sealed" in sec.group(1) or "Sellado" in sec.group(1) or "Sello" in sec.group(1)
         pending = len(pend)
-        for t,s,d in pend:
-            deps = re.findall(r"T-\d+", d)
-            if all(dep in done for dep in deps):
-                next_task = t; break
+        ready = {t for t,s,d in pend if all(dep in done for dep in re.findall(r"T-\d+", d))}
+        lanes = []
+        if sec:
+            for lm in re.finditer(r"Carril\s*\d+:\s*\[([^\]]+)\]", sec.group(1)):
+                lanes.append(re.findall(r"T-\d+", lm.group(1)))
+        for lane in lanes:
+            nxt = next((t for t in lane if t in ready), None)
+            if nxt: siguientes.append(nxt)
+        if siguientes:
+            next_task = siguientes[0]
+        else:
+            for t,s,d in pend:
+                if t in ready:
+                    next_task = t; break
         if pend: break
 worker = bool(re.match(r"(feat|fix)/T-\d+.*-coder$", branch)) or "-T-" in os.path.basename(root)
 if worker:
@@ -85,7 +95,7 @@ else:
 out = {
   "status": "ok", "rol": rol, "sprint": sprint, "regimen": regimen,
   "regimen_sellado": sealed, "siguiente_tarea": next_task,
-  "tareas_pendientes": pending, "regla_despacho": regla,
+  "tareas_pendientes": pending, "siguientes_por_carril": siguientes, "regla_despacho": regla,
   "rama": branch, "head": head, "arbol_sucio": dirty,
   "origin_ref": ref if behind is not None else None,
   "origin_detras": behind, "origin_delante": ahead, "accion_arranque": accion,

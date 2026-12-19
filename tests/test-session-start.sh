@@ -82,4 +82,15 @@ if [ "$MODE" = all ]; then
   grep -q "accion_arranque" "$ROOT/.agents/workflows/session-start.md" || fail "workflow sin fontanería de arranque"
   echo "PASS fontanería de arranque sucia/mergeada"
 fi
+if [ "$MODE" = all ]; then
+  # Carriles sellados mandan sobre el orden de tabla
+  cat >> "$TMP/repo/docs/sprints/sprint-99.md" <<'EOF2'
+- Carril 1: [T-900 → T-902]
+- Carril 2: [T-901]
+EOF2
+  sed -i 's/| T-902 | bloqueada | S | ⬜ Pendiente | T-901 |/| T-902 | bloqueada | S | ⬜ Pendiente | T-900 |/' "$TMP/repo/docs/sprints/sprint-99.md"
+  LOUT="$(cd "$TMP/repo" && bash scripts/agent/session-start.sh)"
+  assert_json "$LOUT" "d['siguiente_tarea']=='T-902' and d['siguientes_por_carril']==['T-902','T-901']"
+  echo "PASS siguiente tarea por carriles sellados"
+fi
 echo "OK test-session-start ($MODE)"
