@@ -68,6 +68,19 @@ write_task_expanded() {
 EOF
 }
 
+# Task con caja plana (sin backticks) para materialize-sprint.sh
+write_task_flat() {
+  local r="$1"
+  cat > "$r/.agents/tasks/task-950.md" <<'EOF'
+# Task-950 fixture
+
+## Caja de archivos
+- allowed.txt
+- tests/test-dummy.sh
+- scripts/agent/security-scan.sh
+EOF
+}
+
 # Extrae el status de una condición del JSON de merge-conditional.
 get_cond() {
   printf '%s' "$1" | python3 -c 'import json,sys
@@ -472,6 +485,28 @@ if [ $RC -ne 0 ] && [ "$ST" = "FAIL" ] && grep -q 'Diff toca el task file de la 
   pass "T22-sin-strict exit=$RC status=$ST"
 else
   fail "T22-sin-strict exit=$RC status=$ST out=$OUT"
+fi
+rm -rf "$R"
+
+# T23 (flat: no backticks in box, materialize-sprint.sh style)
+R=$(mk_repo)
+printf '#!/bin/bash\nexit 0\n' > "$R/tests/validate-control-plane.sh" 2>/dev/null || true
+cat > "$R/.agents/tasks/task-950.md" <<'EOF'
+# Task-950 fixture
+
+## Caja de archivos
+- allowed.txt
+- tests/test-dummy.sh
+- scripts/agent/security-scan.sh
+EOF
+commit_all "$R" "base"
+git -C "$R" checkout -q -b feat/T-950-coder
+OUT=$(cd "$R" && bash scripts/agent/verify-goal.sh --task-id T-950 --base main --json 2>/dev/null); RC=$?
+ST=$(python3 -c "import json,sys; print(json.load(sys.stdin).get('status',''))" <<< "$OUT" 2>/dev/null || echo "")
+if [ $RC -eq 0 ] && [ "$ST" = "PASS" ]; then
+  pass "T23 flat-format (no backticks) accepted as PASS"
+else
+  fail "T23 flat-format rejected RC=$RC ST=$ST out=$OUT"
 fi
 rm -rf "$R"
 
