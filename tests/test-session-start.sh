@@ -93,4 +93,24 @@ EOF2
   assert_json "$LOUT" "d['siguiente_tarea']=='T-902' and d['siguientes_por_carril']==['T-902','T-901']"
   echo "PASS siguiente tarea por carriles sellados"
 fi
+if [ "$MODE" = all ]; then
+  # Sprint objetivo, filas/carriles con backticks y negritas, fail-closed
+  cat > "$TMP/repo/docs/sprints/sprint-98.md" <<'EOF3'
+# Sprint 98 — fixture menor
+## Tareas
+| ID | Descripción | Tamaño | Estado | Dependencias | Task file |
+|---|---|:---:|---|---|---|
+| `T-800` | menor | S | ⬜ Pendiente | — | `.agents/tasks/task-800.md` |
+## Régimen Operativo del Sprint
+- **Régimen**: Tarea a tarea (Clásico)
+- **Sello**: sealed (2026-12-19 00:00 UTC)
+- **Carril 1:** [`T-800`]
+EOF3
+  OOUT="$(cd "$TMP/repo" && bash scripts/agent/session-start.sh --sprint 98)"
+  assert_json "$OOUT" "d['sprint']=='sprint-98' and d['siguiente_tarea']=='T-800' and d['siguientes_por_carril']==['T-800'] and 99 in d['otros_sprints_con_pendientes']"
+  if (cd "$TMP/repo" && bash scripts/agent/session-start.sh --sprint 97 >/dev/null 2>&1); then
+    fail "--sprint inexistente no falló cerrado"
+  fi
+  echo "PASS sprint objetivo, backticks/negritas y fail-closed"
+fi
 echo "OK test-session-start ($MODE)"

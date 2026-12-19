@@ -8,19 +8,22 @@
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel 2>/dev/null || (cd "$SCRIPT_DIR/../.." && pwd))"
-FETCH=false
-for arg in "$@"; do
+FETCH=false; SPRINT_OBJETIVO=""
+while [ $# -gt 0 ]; do
+  arg="$1"; shift
   case "$arg" in
     --fetch) FETCH=true ;;
+    --sprint) SPRINT_OBJETIVO="${1:-}"; shift ;;
     --role-check|--confirm|--single-norm|--origin-check) ;; # modos de test: misma salida
     -h|--help) echo "Uso: bash scripts/agent/session-start.sh [--fetch]"; exit 0 ;;
     *) echo "{\"status\":\"error\",\"error\":\"flag desconocido: $arg\"}"; exit 2 ;;
   esac
 done
 if [ "$FETCH" = true ]; then git -C "$ROOT" fetch --quiet origin 2>/dev/null || true; fi
-python3 - "$ROOT" <<'PYEOF'
+python3 - "$ROOT" "$SPRINT_OBJETIVO" <<'PYEOF'
 import json, os, re, subprocess, sys, glob
 root = sys.argv[1]
+objetivo = sys.argv[2].replace("sprint-","") if len(sys.argv) > 2 else ""
 def git(*a):
     r = subprocess.run(["git","-C",root,*a], capture_output=True, text=True)
     return r.stdout.strip() if r.returncode == 0 else ""
@@ -35,14 +38,19 @@ for p in glob.glob(os.path.join(root,"docs/sprints/sprint-*.md")):
     if m: cands.append((int(m.group(1)), p))
 cands.sort(reverse=True)
 sprint = regimen = None; sealed = False; next_task = None; pending = 0; siguientes = []
+otros = []; carriles_no_parseados = False; objetivo_visto = False
 for num, path in cands:
     text = open(path, encoding="utf-8", errors="replace").read()
     rows = []
     for line in text.splitlines():
-        m = re.match(r"\|\s*(T-\d+)\s*\|[^|]*\|[^|]*\|\s*([^|]+?)\s*\|\s*([^|]*?)\s*\|", line)
+        m = re.match(r"\|\s*`?(T-\d+)`?\s*\|[^|]*\|[^|]*\|\s*([^|]+?)\s*\|\s*([^|]*?)\s*\|", line)
         if m: rows.append((m.group(1), m.group(2).strip(), m.group(3).strip()))
     done = {t for t,s,_ in rows if "✅" in s or "Hecho" in s}
     pend = [(t,s,d) for t,s,d in rows if "✅" not in s and "Hecho" not in s]
+    if pend: otros.append(num)
+    if objetivo and str(num) != objetivo:
+        continue
+    if objetivo: objetivo_visto = True
     if pend or sprint is None:
         sprint = f"sprint-{num}"
         sec = re.search(r"## Régimen Operativo del Sprint(.*?)(?=\n## |\Z)", text, re.S)
@@ -54,8 +62,9 @@ for num, path in cands:
         ready = {t for t,s,d in pend if all(dep in done for dep in re.findall(r"T-\d+", d))}
         lanes = []
         if sec:
-            for lm in re.finditer(r"Carril\s*\d+:\s*\[([^\]]+)\]", sec.group(1)):
+            for lm in re.finditer(r"\*{0,2}Carril\s*\d+\*{0,2}:\*{0,2}\s*\[([^\]]+)\]", sec.group(1)):
                 lanes.append(re.findall(r"T-\d+", lm.group(1)))
+        if sec and sealed and not lanes: carriles_no_parseados = True
         for lane in lanes:
             nxt = next((t for t in lane if t in ready), None)
             if nxt: siguientes.append(nxt)
@@ -66,6 +75,8 @@ for num, path in cands:
                 if t in ready:
                     next_task = t; break
         if pend: break
+if objetivo and (not objetivo_visto or not pending):
+    print(json.dumps({"status":"error","error":f"sprint-{objetivo} no existe o no tiene pendientes; no se cae a otro sprint"}, ensure_ascii=False)); sys.exit(1)
 worker = bool(re.match(r"(feat|fix)/T-\d+.*-coder$", branch)) or "-T-" in os.path.basename(root)
 if worker:
     rol = "worker"
@@ -95,7 +106,7 @@ else:
 out = {
   "status": "ok", "rol": rol, "sprint": sprint, "regimen": regimen,
   "regimen_sellado": sealed, "siguiente_tarea": next_task,
-  "tareas_pendientes": pending, "siguientes_por_carril": siguientes, "regla_despacho": regla,
+  "tareas_pendientes": pending, "siguientes_por_carril": siguientes, "otros_sprints_con_pendientes": otros, "carriles_no_parseados": carriles_no_parseados, "regla_despacho": regla,
   "rama": branch, "head": head, "arbol_sucio": dirty,
   "origin_ref": ref if behind is not None else None,
   "origin_detras": behind, "origin_delante": ahead, "accion_arranque": accion,

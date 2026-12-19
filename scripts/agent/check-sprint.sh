@@ -180,11 +180,19 @@ if not next_mode:
                               "item": line.strip()[6:][:160]})
     print(json.dumps({"status":"ok","step":"spillover","total":len(spill),
                       "items":spill[:20]}, ensure_ascii=False)); sys.exit(0)
-# Sprint activo: el de mayor número con tareas pendientes.
+# Sprint activo: el de mayor número con tareas pendientes, o el pedido con --sprint NN.
+objetivo = ""
+args = sys.argv[4:]
+if "--sprint" in args:
+    objetivo = args[args.index("--sprint")+1].replace("sprint-","") if args.index("--sprint")+1 < len(args) else ""
+if objetivo:
+    sprints = [s for s in sprints if os.path.basename(s) == f"sprint-{objetivo}.md"]
+    if not sprints:
+        print(json.dumps({"status":"error","detail":f"sprint-{objetivo} no existe; no se cae a otro sprint"}, ensure_ascii=False)); sys.exit(1)
 for path in reversed(sprints):
     tasks = {}
     for line in open(path, errors="ignore"):
-        m = re.match(r"\|\s*(T-[\w]+)\s*\|([^|]*)\|[^|]*\|\s*([^|]*)\|\s*([^|]*)\|", line)
+        m = re.match(r"\|\s*`?(T-[\w]+)`?\s*\|([^|]*)\|[^|]*\|\s*([^|]*)\|\s*([^|]*)\|", line)
         if m:
             tasks[m.group(1)] = {"title": m.group(2).strip(),
                                  "done": "✅" in m.group(3),
@@ -192,7 +200,7 @@ for path in reversed(sprints):
     text = open(path, errors="ignore").read()
     sec = re.search(r"## Régimen Operativo del Sprint(.*?)(?=\n## |\Z)", text, re.S)
     lanes = [re.findall(r"T-[\w]+", lm.group(1)) for lm in
-             re.finditer(r"Carril\s*\d+:\s*\[([^\]]+)\]", sec.group(1))] if sec else []
+             re.finditer(r"\*{0,2}Carril\s*\d+\*{0,2}:\*{0,2}\s*\[([^\]]+)\]", sec.group(1))] if sec else []
     ready = [tid for tid, t in tasks.items()
              if not t["done"] and all(tasks.get(d, {}).get("done", True) for d in t["deps"])]
     ordered = [t for lane in lanes for t in lane if t in ready]
@@ -215,6 +223,8 @@ for path in reversed(sprints):
                               "sprint": os.path.basename(path), "next": tid,
                               "title": t["title"], "extract": extract},
                              ensure_ascii=False)); sys.exit(0)
+if objetivo:
+    print(json.dumps({"status":"error","detail":f"sprint-{objetivo} sin tareas pendientes; no se cae a otro sprint"}, ensure_ascii=False)); sys.exit(1)
 print(json.dumps({"status":"ok","step":"check-sprint-next","next":None}))
 PYEOF
   exit 0
