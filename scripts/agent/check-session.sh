@@ -14,6 +14,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/lib/cli-help.sh"
 NON_INTERACTIVE=false
+FETCH_ORIGIN=false
 for arg in "$@"; do
   if [ "$arg" = "-h" ] || [ "$arg" = "--help" ]; then
     show_help "check-session.sh" \
@@ -24,6 +25,8 @@ for arg in "$@"; do
       "ejemplo: bash scripts/agent/check-session.sh"
   elif [ "$arg" = "--non-interactive" ] || [ "$arg" = "--batch" ]; then
     NON_INTERACTIVE=true
+  elif [ "$arg" = "--fetch" ]; then
+    FETCH_ORIGIN=true
   fi
 done
 
@@ -73,29 +76,23 @@ fi
 
 ORIGIN_URL=$(git config --get remote.origin.url 2>/dev/null || git remote get-url origin 2>/dev/null || echo "")
 
-# §5: Comprobar desfase contra origin/main (T-nueva)
-# Si existe origin/main, verificar si la rama actual está desfasada
-ORIGIN_MAIN_CHECK=""
-if git rev-parse --verify origin/main >/dev/null 2>&1; then
-  CURRENT_BRANCH_SESSION="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo '')"
-  # Verificar si la rama actual no es main/multi-agent/master/staging
-  IS_SAFE_BRANCH=false
-  case "$CURRENT_BRANCH_SESSION" in
-    main|multi-agent|master|staging) IS_SAFE_BRANCH=true ;;
-  esac
-
-  # Contar commits que HEAD está detrás de origin/main
-  BEHIND_COUNT="$(git rev-list --count HEAD..origin/main 2>/dev/null || echo 0)"
-
-  if [ "$IS_SAFE_BRANCH" = false ] || [ "$BEHIND_COUNT" -gt 0 ]; then
-    ORIGIN_MAIN_CHECK="⚠️  Rama actual '$CURRENT_BRANCH_SESSION' ($BEHIND_COUNT commits detrás de origin/main). El repo principal debe permanecer en main actualizado; los worktrees nuevos nacen de origin/main."
+# §5: Check de origin (T-298): línea determinista consumible por
+# session-start y sprint-planning, que ya ejecutan este script.
+# Sin red salvo --fetch explícito.
+if [ "$FETCH_ORIGIN" = true ]; then git fetch --quiet origin 2>/dev/null || true; fi
+CURRENT_BRANCH_SESSION="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo '')"
+ORIGIN_REF="origin/$CURRENT_BRANCH_SESSION"
+git rev-parse --verify --quiet "$ORIGIN_REF" >/dev/null 2>&1 || ORIGIN_REF="origin/main"
+if git rev-parse --verify --quiet "$ORIGIN_REF" >/dev/null 2>&1; then
+  read -r AHEAD_COUNT BEHIND_COUNT <<EOF_COUNTS
+$(git rev-list --left-right --count "HEAD...$ORIGIN_REF" 2>/dev/null || echo "0 0")
+EOF_COUNTS
+  echo "ORIGIN_STATUS rama=$CURRENT_BRANCH_SESSION ref=$ORIGIN_REF detras=$BEHIND_COUNT delante=$AHEAD_COUNT"
+  if [ "$BEHIND_COUNT" -gt 0 ]; then
+    echo "⚠️  Rama actual '$CURRENT_BRANCH_SESSION' ($BEHIND_COUNT commits detrás de $ORIGIN_REF). Actualiza antes de trabajar; los worktrees nuevos nacen de origin/main."
   fi
-fi
-
-if [ -n "$ORIGIN_MAIN_CHECK" ]; then
-  YELLOW='\033[0;33m'
-  NC='\033[0m'
-  echo -e "${YELLOW}${ORIGIN_MAIN_CHECK}${NC}"
+else
+  echo "ORIGIN_STATUS rama=$CURRENT_BRANCH_SESSION ref=ninguna detras=desconocido delante=desconocido"
 fi
 
 if [ "$CURRENT_REPO_NAME" = "agent-os" ] || \
