@@ -8,6 +8,7 @@ INVENTORY_FILE=${INVENTORY_FILE:-$REPO_ROOT/.agents/config/model-inventory.yaml}
 DENYLIST_FILE=${DENYLIST_FILE:-$REPO_ROOT/.agents/config/model-denylist.yaml}
 MAX_AGE_DAYS=${MAX_AGE_DAYS:-7}
 TIMEOUT=${TIMEOUT:-300}
+HEARTBEAT_SECONDS="${HEARTBEAT_SECONDS:-180}"
 MAX_ATTEMPTS=${MAX_ATTEMPTS:-3}
 MAX_FALLBACKS=${MAX_FALLBACKS:-3}
 LOG_DIR=${LOG_DIR:-/tmp/opencode-dispatch}
@@ -351,6 +352,10 @@ while [[ $# -gt 0 ]]; do
             MAX_AGE_DAYS="$2"
             shift 2
             ;;
+        --heartbeat-seconds)
+            HEARTBEAT_SECONDS="$2"
+            shift 2
+            ;;
         --timeout)
             TIMEOUT="$2"
             shift 2
@@ -412,7 +417,7 @@ while [[ $# -gt 0 ]]; do
             shift 2
             ;;
         --help)
-            echo "Uso: $0 --task-id <ID> --model <provider/model> --prompt-file <ruta> [--instruction <texto>] [--worktree <ruta>] [--inventory <ruta>] [--denylist <ruta>] [--max-age-days <N>] [--timeout <seg>] [--max-attempts <N>] [--max-fallbacks <N>] [--log-dir <ruta>] [--dry-run] [--json] [--allow-dirty] [--skip-judge] [--auto-fallback] [--skill <nombre>] [--allowlist <lista>] [--context-file <ruta>] [--force-adhoc --reason <motivo>]"
+            echo "Uso: $0 --task-id <ID> --model <provider/model> --prompt-file <ruta> [--instruction <texto>] [--worktree <ruta>] [--inventory <ruta>] [--denylist <ruta>] [--max-age-days <N>] [--timeout <seg>] [--heartbeat-seconds <seg>] [--max-attempts <N>] [--max-fallbacks <N>] [--log-dir <ruta>] [--dry-run] [--json] [--allow-dirty] [--skip-judge] [--auto-fallback] [--skill <nombre>] [--allowlist <lista>] [--context-file <ruta>] [--force-adhoc --reason <motivo>]"
             exit 0
             ;;
         *)
@@ -761,7 +766,19 @@ while true; do
     
     # Ejecutar opencode (stdout -> stderr/log para modo --json)
     set +e
-    (cd "$WORKTREE" && timeout "$TIMEOUT" "${OPENCODE_BIN:-opencode}" run --archived --auto -m "$CURRENT_MODEL" "$PROMPT") > "$log_file" 2>&1
+    (cd "$WORKTREE" && timeout "$TIMEOUT" "${OPENCODE_BIN:-opencode}" run --archived --auto -m "$CURRENT_MODEL" "$PROMPT") > "$log_file" 2>&1 &
+    worker_pid=$!
+    if [ "${HEARTBEAT_SECONDS:-0}" -gt 0 ] 2>/dev/null; then
+        hb_start=$(date +%s)
+        while kill -0 "$worker_pid" 2>/dev/null; do
+            sleep "$HEARTBEAT_SECONDS"
+            kill -0 "$worker_pid" 2>/dev/null || break
+            hb_files=$(git -C "$WORKTREE" status --porcelain 2>/dev/null | wc -l | tr -d ' ')
+            printf '{"heartbeat":true,"task_id":"%s","model":"%s","minutos":%s,"archivos_tocados":%s,"proceso_vivo":true}\n' \
+                "$TASK_ID" "$CURRENT_MODEL" "$(( ($(date +%s) - hb_start) / 60 ))" "${hb_files:-0}" >&2
+        done
+    fi
+    wait "$worker_pid"
     exit_code=$?
     set -e
     

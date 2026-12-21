@@ -84,7 +84,9 @@ import glob, json, os, re, sys
 root, next_mode = sys.argv[1], sys.argv[2] == "true"
 if len(sys.argv) > 3 and sys.argv[3] == "heartbeat":
     # Heartbeat solo ante bloqueo o cambio de estado, desde registros.
-    ledger = os.path.join(root, ".agents/context/sprint-ledger.jsonl")
+    import subprocess
+    gcd = subprocess.run(["git","-C",root,"rev-parse","--git-common-dir"],capture_output=True,text=True).stdout.strip()
+    ledger = os.path.join(gcd if os.path.isabs(gcd) else os.path.join(root,gcd), "agent-os", "sprint-ledger.jsonl") if gcd else os.path.join(root, ".agents/context/sprint-ledger.jsonl")
     last = None
     if os.path.isfile(ledger):
         for line in open(ledger, errors="ignore"):
@@ -162,7 +164,9 @@ if mode == "transition":
         if changed: break
     if not changed:
         print(json.dumps({"status":"error","detail":f"{tid} no está en ningún sprint"})); sys.exit(1)
-    ledger = os.path.join(root, ".agents/context/sprint-ledger.jsonl")
+    import subprocess
+    gcd = subprocess.run(["git","-C",root,"rev-parse","--git-common-dir"],capture_output=True,text=True).stdout.strip()
+    ledger = os.path.join(gcd if os.path.isabs(gcd) else os.path.join(root,gcd), "agent-os", "sprint-ledger.jsonl") if gcd else os.path.join(root, ".agents/context/sprint-ledger.jsonl")
     os.makedirs(os.path.dirname(ledger), exist_ok=True)
     with open(ledger, "a") as f:
         f.write(json.dumps({"step":"transition","task":tid,"result":"ok","to":to}) + "\n")

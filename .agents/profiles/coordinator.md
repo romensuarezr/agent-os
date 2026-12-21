@@ -149,7 +149,7 @@ Para evitar la degradación del contexto en el Coordinador:
    - En ejecuciones concurrentes (`parallel-worktrees`) o tareas intensivas de compilación y pruebas que superen 3–5 minutos de tiempo de reloj, el Coordinador tiene la obligación activa de no mantener al operador en la incertidumbre.
    - Queda terminantemente prohibido el silencio prolongado ("black box anxiety") que fuerce al operador humano a preguntar qué ocurre.
 2. **Cadencia y Umbrales**:
-   - **Cadencia estándar**: Emisión de latido (*Heartbeat*) cada 3 a 5 minutos mientras los subagentes o workers continúen trabajando.
+El latido lo emite `opencode-dispatch.sh` solo (JSON cada 3 min, `--heartbeat-seconds`); el coordinador espera en primer plano el JSON final, sin sondear.
    - **Disparo por hito**: Cada vez que un worker complete una fase intermedia significativa (ej. linter superado, build de rutas terminado, o suite de tests en verde), el Coordinador emite un latido inmediato.
 3. **Estructura Estándar de Latido**:
    - Estado conciso por tarea y worktree.
