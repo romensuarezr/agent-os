@@ -9,7 +9,7 @@
 #   bash scripts/ops/coolify.sh update-compose <uuid> <archivo_compose>
 #
 # Gestión de Credenciales y Endpoints:
-#   Prioridad 1: Variable de entorno COOLIFY_TOKEN (o COOLIFY_ACCESS_TOKEN / COOLIFY_API_TOKEN)
+#   Prioridad 1: Variable de entorno COOLIFY_TOKEN (o COOLIFY_API_KEY / COOLIFY_ACCESS_TOKEN / COOLIFY_API_TOKEN)
 #                Permite ejecución con: infisical run -- bash scripts/ops/coolify.sh ...
 #   Fallback 2:  $HOME/.config/agent-os/api_keys.env
 #   Endpoint:    COOLIFY_BASE_URL / COOLIFY_API_URL / COOLIFY_URL > .agents/config/fleet.yaml
@@ -40,7 +40,7 @@ show_coolify_help() {
     show_help "coolify.sh" \
       "bash scripts/ops/coolify.sh <subcomando> [argumentos]" \
       "CLI determinista para la API de Coolify (v4+): listar aplicaciones, inspeccionar estado, actualizar compose y forzar despliegues." \
-      "list [--json]                        Lista proyectos y aplicaciones en Coolify." \
+      "list [--json] [--name <patrón>]      Lista proyectos y aplicaciones en Coolify." \
       "get <uuid>                           Obtiene los detalles completos de una aplicación." \
       "deploy <uuid>                        Dispara un despliegue forzado (POST /deploy?uuid=<uuid>&force=true)." \
       "update-compose <uuid> <archivo.yml>  Actualiza la definición docker-compose de la app." \
@@ -53,7 +53,7 @@ show_coolify_help() {
 Uso: bash scripts/ops/coolify.sh <subcomando> [argumentos]
 
 Subcomandos:
-  list [--json]                        Lista proyectos y aplicaciones en Coolify.
+  list [--json] [--name <patrón>]      Lista proyectos y aplicaciones en Coolify.
   get <uuid>                           Obtiene los detalles completos de una aplicación.
   deploy <uuid>                        Dispara un despliegue forzado (POST /deploy?uuid=<uuid>&force=true).
   update-compose <uuid> <archivo.yml>  Actualiza la definición docker-compose de la app.
@@ -133,7 +133,7 @@ if [ -z "$COOLIFY_API_BASE" ]; then
 fi
 
 # ─── Resolución de Token ─────────────────────────────────────────────────────
-TOKEN="${COOLIFY_TOKEN:-${COOLIFY_ACCESS_TOKEN:-${COOLIFY_API_TOKEN:-}}}"
+TOKEN="${COOLIFY_TOKEN:-${COOLIFY_API_KEY:-${COOLIFY_ACCESS_TOKEN:-${COOLIFY_API_TOKEN:-}}}}"
 
 if [ -z "$TOKEN" ]; then
   ENV_FILE="${COOLIFY_ENV_FILE:-${HOME:-}/.config/agent-os/api_keys.env}"
@@ -153,14 +153,19 @@ AUTH_HEADER="Authorization: Bearer $TOKEN"
 
 # ─── Subcomandos ─────────────────────────────────────────────────────────────
 cmd_list() {
-  local json_mode=false
-  if [[ "${1:-}" == "--json" ]]; then
-    json_mode=true
-  fi
+  local json_mode=false name_filter=""
+  while [ $# -gt 0 ]; do case "$1" in
+    --json) json_mode=true; shift;;
+    --name) name_filter="${2:-}"; shift 2;;
+    *) echo "❌ ERROR: argumento no admitido: $1" >&2; exit 1;;
+  esac; done
 
   local apps_response
   apps_response=$(curl -fsSL -H "$AUTH_HEADER" "${COOLIFY_API_BASE}/applications" 2>/dev/null || echo "[]")
 
+  if [ -n "$name_filter" ]; then
+    apps_response=$(echo "$apps_response" | jq --arg n "$name_filter" '[.[] | select(.name | test($n; "i"))]')
+  fi
   if [ "$json_mode" = true ]; then
     echo "$apps_response" | jq '.'
     return 0
