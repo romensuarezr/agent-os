@@ -25,4 +25,24 @@ vals=dict(zip(["{{TITULO}}","{{FECHA}}","{{ORIGEN}}","{{CONTEXTO}}","{{COMPLEJID
 for k,v in vals.items(): tpl=tpl.replace(k,v)
 open(sys.argv[2],"w").write(tpl)
 PYEOF
+# Captura directa a main con guardas: solo este archivo, sin suciedad ajena
+# en stage, escaneo de secretos y push. Si algo falla, la idea queda en disco
+# y se reporta; nunca se commitea otra cosa.
+REL="docs/idea-inbox/$FECHA-$SLUG.md"
+if [ "$(git -C "$ROOT" branch --show-current)" != "main" ]; then
+  echo "idea capturada sin commitear (no estás en main): $DEST" >&2; echo "$DEST"; exit 0
+fi
+if [ -n "$(git -C "$ROOT" diff --cached --name-only)" ]; then
+  echo "idea capturada sin commitear (hay stage ajeno): $DEST" >&2; echo "$DEST"; exit 0
+fi
+if grep -Eqi '(api[_-]?key|password|secret|token)[[:space:]]*[:=][[:space:]]*[^[:space:]]{8,}' "$DEST"; then
+  echo "idea capturada sin commitear (posible secreto): $DEST" >&2; echo "$DEST"; exit 0
+fi
+git -C "$ROOT" add -- "$REL"
+git -C "$ROOT" commit -q -m "chore(idea): $TITLE" -- "$REL"
+if git -C "$ROOT" push -q origin main 2>/dev/null; then
+  echo "idea capturada y pusheada a main: $REL" >&2
+else
+  echo "idea commiteada en main local, push falló: $REL" >&2
+fi
 echo "$DEST"
