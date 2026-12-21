@@ -512,11 +512,11 @@ evidencia de uso que da `secret-locate.sh`.
 
 #### Caso real T-270 — `COOLIFY_API_KEY` no estaba en `/shared`
 
-En la subida T-270, `infisical run --path=/shared` inyectó 45 secretos y devolvió `COOLIFY_API_KEY=ausente`. El barrido por carpetas (solo presencia, sin valores) la localizó en **`prod/Agencia_IA`**, no en `/shared`. Regla operativa:
+En la subida T-270, `infisical run --path=/shared` inyectó 45 secretos y devolvió `COOLIFY_API_KEY=ausente`. El barrido por carpetas (solo presencia, sin valores) la localizó en **`prod/<carpeta-del-proyecto>`**, no en `/shared`. Regla operativa:
 
 - Si una clave «no aparece», **no asumir la carpeta**: enumerar carpetas (`infisical secrets folders get`) y probar presencia por `--path` en cada una.
 - `secret-locate.sh --name X` con `INFISICAL_API_URL` correcta es el primer paso determinista; si devuelve 403 al enumerar carpetas con la identidad de máquina, el barrido manual por `infisical export --path=/<carpeta>` contando solo nombres es el respaldo válido — nunca imprimir valores.
-- `COOLIFY_API_KEY` pertenece a la carpeta del proyecto que la consume (`Agencia_IA`), no a la transversal `shared`. No mover secretos entre carpetas sin decisión de alcance.
+- `COOLIFY_API_KEY` pertenece a la carpeta del proyecto que la consume (`<carpeta-del-proyecto>`), no a la transversal `shared`. No mover secretos entre carpetas sin decisión de alcance.
 
 #### Prohibición dura — ningún secreto en informes
 
