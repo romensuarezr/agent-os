@@ -36,11 +36,21 @@ REG="$BASE/.agents/context/dispatched.jsonl"; : > "$REG"
 WT_RESOLVED="$(cd "$WT" && pwd -P)"
 printf '{"task_id":"T-902","worktree_path":"%s","status":"CREATED"}\n' "$WT_RESOLVED" >> "$REG"
 
+FRESH=$(python3 -c "from datetime import datetime,timedelta,timezone; print((datetime.now(timezone.utc)-timedelta(hours=1)).isoformat())")
+cat > "$TMP/inv.yaml" <<EOF
+generated_at: "$FRESH"
+providers:
+  freellmapi:
+    models:
+      - id: command-a
+        probe: {status: tool_ok, date: "$FRESH"}
+EOF
+echo 'excluded: []' > "$TMP/deny.yaml"
 run_dispatch(){ # task base -- dry-run con worktree dado
   local t="$1" b="$2"
   ( cd "$BASE" && WORKTREE_REGISTRY="$REG" PLAN_GATE_BASE="$b" \
     bash "$DISPATCH" --task-id "$t" --model freellmapi/command-a \
-    --instruction x --worktree "$WT" --dry-run --json 2>&1 )
+    --instruction x --worktree "$WT" --inventory "$TMP/inv.yaml" --denylist "$TMP/deny.yaml" --dry-run --json 2>&1 )
 }
 echo "== (a) T-900 no registrado -> aborta (sin bypass) =="
 OUT="$(run_dispatch T-900 "$BASE_SHA")"; RC=$?
