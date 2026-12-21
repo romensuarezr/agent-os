@@ -769,10 +769,12 @@ while true; do
     (cd "$WORKTREE" && timeout "$TIMEOUT" "${OPENCODE_BIN:-opencode}" run --archived --auto -m "$CURRENT_MODEL" "$PROMPT") > "$log_file" 2>&1 &
     worker_pid=$!
     if [ "${HEARTBEAT_SECONDS:-0}" -gt 0 ] 2>/dev/null; then
-        hb_start=$(date +%s)
+        hb_start=$(date +%s); hb_next=$((hb_start + HEARTBEAT_SECONDS))
         while kill -0 "$worker_pid" 2>/dev/null; do
-            sleep "$HEARTBEAT_SECONDS"
+            sleep 2
             kill -0 "$worker_pid" 2>/dev/null || break
+            [ "$(date +%s)" -ge "$hb_next" ] || continue
+            hb_next=$(( $(date +%s) + HEARTBEAT_SECONDS ))
             hb_files=$(git -C "$WORKTREE" status --porcelain 2>/dev/null | wc -l | tr -d ' ')
             printf '{"heartbeat":true,"task_id":"%s","model":"%s","minutos":%s,"archivos_tocados":%s,"proceso_vivo":true}\n' \
                 "$TASK_ID" "$CURRENT_MODEL" "$(( ($(date +%s) - hb_start) / 60 ))" "${hb_files:-0}" >&2

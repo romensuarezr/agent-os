@@ -33,4 +33,12 @@ OPENCODE_BIN="$TMP/opencode-stub.sh" VERIFY_GOAL_BIN="$TMP/verify.sh" \
   --log-dir "$TMP/logs" --heartbeat-seconds 0 --json \
   > "$TMP/out2.json" 2> "$TMP/err2.log"
 grep -q '"heartbeat":true' "$TMP/err2.log" && { echo "FAIL: latido con 0"; exit 1; }
+# Regresión: worker rápido no espera el intervalo completo
+T0=$(date +%s)
+OPENCODE_BIN="$TMP/opencode-stub.sh" VERIFY_GOAL_BIN="$TMP/verify.sh" \
+  bash "$ROOT/scripts/agent/opencode-dispatch.sh" --task-id T-HB \
+  --model freellmapi/command-a --instruction test --worktree "$TMP/wt" \
+  --inventory "$TMP/inv.yaml" --denylist "$TMP/deny.yaml" \
+  --log-dir "$TMP/logs" --heartbeat-seconds 30 --json > /dev/null 2>&1
+[ $(( $(date +%s) - T0 )) -lt 10 ] || { echo "FAIL: despacho rápido esperó el latido"; exit 1; }
 echo "OK test-dispatch-heartbeat"
