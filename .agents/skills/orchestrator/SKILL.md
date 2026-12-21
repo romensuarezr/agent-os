@@ -287,32 +287,13 @@ El perfil `staging-gate` obliga a dos promociones consecutivas:
 
 ---
 
-## 9. Protocolo de Latidos Proactivos & Telemetría (/heartbeat)
+## 9. Latidos del despacho (deterministas)
 
-Cuando se ejecutan tareas intensivas o lotes paralelos (`/dispatch` múltiple), el Coordinador debe activar el latido proactivo para evitar el silencio de radio:
-
-### 9.1 Disparadores
-- Procesos de larga duración (>3–5 minutos) en workers (ej. compilación masiva de rutas estáticas, suites E2E, docker builds).
-- Superación de hitos técnicos intermedios por parte de algún worker.
-
-### 9.2 Formato Canónico del Latido de Progreso
-```markdown
-### 💓 Diagnóstico en Vivo & Latido de Progreso (Heartbeat)
-
-Ningún agente está bloqueado ni colgado. El tiempo transcurrido corresponde a la compilación y validación aislada en sus worktrees:
-
-#### 1. Coder T-XXX (<Título Tarea>)
-- **Entorno**: `<worktree-path>`
-- **Estado**: Código finalizado / Ejecutando validación
-- **Entregables listos**: `<lista de archivos modificados/creados>`
-- **Siguiente paso**: `verify-goal.sh` / compilación
-
-#### 2. Coder T-YYY (<Título Tarea>)
-- **Entorno**: `<worktree-path>`
-- **Estado**: En progreso / Tests superados
-...
-```
-
+El latido lo emite `opencode-dispatch.sh`, no el coordinador: mientras el
+worker corre, una línea JSON `{"heartbeat":true,...}` cada 3 minutos
+(`--heartbeat-seconds`, 0 lo apaga) con tarea, modelo, minutos y archivos
+tocados. El coordinador ejecuta el despacho en primer plano y espera su JSON
+final; nunca lo lanza en segundo plano ni sondea el worktree a mano.
 ---
 
 ## 10. Desacoplamiento de Build en Worktrees (Fast Verification vs Full Static Merge)

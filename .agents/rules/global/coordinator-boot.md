@@ -84,6 +84,6 @@ El agente se presentará de forma concisa y proactiva utilizando el siguiente fo
 
 ## 7. Telemetría de Latidos (Anti-Radio Silence & Progress Heartbeats)
 
-1. **Protocolo Anti-Caja Negra**: Al supervisar o despachar tareas paralelas concurrentes (`worktree-dispatch.sh` o subagentes), el Coordinador debe emitir un latido (*Progress Heartbeat*) cada 3–5 minutos si los procesos de compilación, empaquetado o pruebas demoran la entrega.
+El latido lo emite `opencode-dispatch.sh` solo (JSON cada 3 min, `--heartbeat-seconds`); el coordinador espera en primer plano el JSON final, sin sondear.
 2. **Claridad Inmediata**: El latido resume de forma visible el estado de cada carril, asegurando al operador que los agentes no están colgados y que el tiempo se debe al procesamiento aislado de sus suites o compilaciones.
 
