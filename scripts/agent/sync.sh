@@ -10,7 +10,7 @@ set -euo pipefail
 #                     sin sobrescribirlos, solo los avisa.
 #   --cleanup   Elimina archivos deprecados según assets-manifest.txt.
 #   --remote    Sincroniza remotamente descargando efímeramente el core desde GitHub.
-#   --commit    Crea un commit local atómico en el satélite con los archivos modificados.
+#   --commit    Sync en worktree temporal desde origin/main: rama sync/core-<sha>, push y PR en borrador. Nunca escribe en el checkout del operador.
 
 TARGET_PROJECT=""
 CLEANUP=false
@@ -156,6 +156,51 @@ REAL_AGENT_OS=$(realpath "$AGENT_OS_PATH" 2>/dev/null || echo "$AGENT_OS_PATH")
 REAL_TARGET=$(realpath "$TARGET_PROJECT" 2>/dev/null || echo "$TARGET_PROJECT")
 
 TEMP_CORE_DIR=""
+
+# --commit nunca escribe en el checkout del operador: worktree temporal
+# desde origin/main, rama sync/core-<sha>, push y PR en borrador.
+if [ "$COMMIT" = true ] && [ "${SYNC_WORKTREE_MODE:-}" != "1" ] && [ "$REMOTE" = false ] \
+   && git -C "$REAL_TARGET" rev-parse --is-inside-work-tree >/dev/null 2>&1 \
+   && git -C "$REAL_TARGET" rev-parse --verify -q origin/main >/dev/null; then
+    CORE_SHORT=$(git -C "$AGENT_OS_PATH" rev-parse --short HEAD 2>/dev/null || echo unknown)
+    SYNC_BRANCH="sync/core-$CORE_SHORT"
+    if git -C "$REAL_TARGET" show-ref --verify -q "refs/heads/$SYNC_BRANCH" \
+       || git -C "$REAL_TARGET" show-ref --verify -q "refs/remotes/origin/$SYNC_BRANCH"; then
+        echo "ℹ️  Ya existe la rama $SYNC_BRANCH: no se crea otro sync. Revisa su PR."
+        exit 0
+    fi
+    SYNC_WT_PARENT=$(mktemp -d); SYNC_WT="$SYNC_WT_PARENT/wt"
+    git -C "$REAL_TARGET" worktree add -q -b "$SYNC_BRANCH" "$SYNC_WT" origin/main
+    # Overrides locales sin trackear viajan al worktree para respetarlos.
+    [ -f "$REAL_TARGET/.agents/config/sync-overrides.yaml" ] && \
+        cp "$REAL_TARGET/.agents/config/sync-overrides.yaml" "$SYNC_WT/.agents/config/sync-overrides.yaml" 2>/dev/null || true
+    SYNC_FLAGS=(--commit)
+    [ "$SKIP_CUSTOMIZED" = true ] && SYNC_FLAGS+=(--skip-customized)
+    [ "$FORCE" = true ] && SYNC_FLAGS+=(--force)
+    [ "$CLEANUP" = true ] && SYNC_FLAGS+=(--cleanup)
+    set +e
+    SYNC_WORKTREE_MODE=1 AGENT_OS_PATH="$AGENT_OS_PATH" bash "$SCRIPT_DIR/sync.sh" "${SYNC_FLAGS[@]}" "$SYNC_WT"
+    SYNC_RC=$?
+    set -e
+    if [ "$(git -C "$SYNC_WT" rev-parse HEAD)" != "$(git -C "$REAL_TARGET" rev-parse origin/main)" ]; then
+        git -C "$REAL_TARGET" push -q origin "$SYNC_BRANCH" 2>/dev/null \
+            && echo "✅ Rama $SYNC_BRANCH pusheada." || echo "⚠️  Push falló: la rama $SYNC_BRANCH queda local."
+        if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+            (cd "$REAL_TARGET" && gh pr create --draft --base main --head "$SYNC_BRANCH" \
+                --title "chore(agent-os): sync core $CORE_SHORT" \
+                --body "Sync determinista desde core $CORE_SHORT en worktree temporal.") \
+                || echo "⚠️  PR no creado: abre el PR de $SYNC_BRANCH contra main."
+        else
+            echo "ℹ️  Sin gh autenticado: abre el PR de $SYNC_BRANCH contra main."
+        fi
+    else
+        echo "ℹ️  Sin cambios: no se crea commit ni PR."
+        git -C "$REAL_TARGET" branch -q -D "$SYNC_BRANCH" 2>/dev/null || true
+    fi
+    git -C "$REAL_TARGET" worktree remove --force "$SYNC_WT" 2>/dev/null || true
+    rm -rf "$SYNC_WT_PARENT"
+    exit $SYNC_RC
+fi
 
 # Salvaguarda: sync.sh nunca debe ejecutarse sobre el propio núcleo de Agent OS
 TARGET_ORIGIN="$(git -C "$REAL_TARGET" config --get remote.origin.url 2>/dev/null || true)"

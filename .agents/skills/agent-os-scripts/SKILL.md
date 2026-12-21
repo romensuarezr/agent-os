@@ -23,7 +23,7 @@ Se utiliza para **inicializar Agent OS** en un proyecto nuevo.
   3. Copia las reglas globales, workflows, habilidades y templates sin sobreescribir los archivos locales preexistentes (usa `-n` / `-rn`).
 
 ### 2. `sync.sh`
-Sincroniza y propaga las reglas globales, scripts y habilidades desde el núcleo de Agent OS hacia el proyecto destino.
+Sincroniza y propaga las reglas globales, scripts y habilidades desde el núcleo de Agent OS hacia el proyecto destino. Con `--commit` trabaja en un worktree temporal desde `origin/main` del satélite, rama `sync/core-<sha>`, push y PR en borrador contra main; nunca escribe en el checkout del operador ni commitea en su rama.
 
 - **Cuándo usar**: Cuando se actualizan reglas o scripts globales en el core y se desea propagar el cambio a los satélites, o tras promover una mejora con `contribute.sh`.
 - **Modos de ejecución**:
